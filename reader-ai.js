@@ -191,7 +191,7 @@ var CSS=[
 '#rai-ft{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--border,#ccc);background:var(--bg2,#eee);align-items:center;flex-wrap:wrap}',
 '#rai-q{flex:1 1 160px;min-width:0;padding:9px 10px;font-size:15px;border:1px solid var(--border,#ccc);border-radius:4px;background:var(--bg,#fff);color:var(--text,#111);font-family:inherit}',
 '#rai-ft .tbtn{min-height:40px;font-size:14px}',
-'#rai-set{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);direction:rtl}',
+'#rai-set{position:fixed;inset:0;z-index:10002;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);direction:rtl}',
 '#rai-set.show{display:flex}',
 '#rai-set .box{background:var(--bg,#fff);color:var(--text,#111);border:1px solid var(--border,#ccc);border-radius:8px;padding:14px;width:min(92vw,440px);max-height:90vh;overflow:auto}',
 '#rai-set label{display:block;margin:10px 0 3px;font-size:13px;font-family:sans-serif;color:var(--text2,#555)}',
@@ -885,6 +885,9 @@ function buildAskBook(){
   bqEls.kw=mk('input',{id:'rai-bq-kw',type:'text',dir:'ltr',autocomplete:'off',autocapitalize:'off',spellcheck:'false',
     placeholder:'Origen, salvation, restoration…',onkeydown:function(e){ if(e.key==='Enter'){ e.preventDefault(); bqRun(); } }});
   bqEls.go=mk('button',{type:'button',class:'tbtn',text:'🔍 ابحث عن الفقرات',onclick:bqRun});
+  bqEls.dl=mk('button',{type:'button',class:'tbtn',text:'🌐 ترجمة عبر DeepL',title:'يفتح DeepL والسؤال فيه جاهز',onclick:bqDeepl});
+  bqEls.pst=mk('button',{type:'button',class:'tbtn',text:'📥 لصق الترجمة وابحث',title:'يلصق ما نسخته من DeepL في حقل الكلمات ويبدأ البحث',onclick:bqPaste});
+  bqEls.cfgb=mk('button',{type:'button',class:'tbtn',text:'⚙ إعداد الترجمة التلقائية',onclick:function(){ openSettings(); }});
   bqEls.st=mk('div',{id:'rai-bq-st'});
   bqEls.cnt=mk('div',{class:'hint'});
   bqEls.list=mk('div',{id:'rai-bq-list'});
@@ -902,7 +905,8 @@ function buildAskBook(){
     mk('label',{text:'سؤالك'}),bqEls.q,bqEls.selNote,
     mk('label',{text:'نطاق البحث'}),bqEls.seg,
     mk('label',{text:'كلمات البحث بلغة الكتاب — تُملأ بالترجمة تلقائياً، ويمكنك كتابتها أو تعديلها'}),bqEls.kw,
-    mk('div',{class:'row'},[bqEls.go]),
+    mk('div',{class:'row'},[bqEls.dl,bqEls.pst]),
+    mk('div',{class:'row'},[bqEls.go,bqEls.cfgb]),
     bqEls.st,bqEls.listWrap,bqEls.acts
   ]);
   bq=mk('div',{id:'rai-bq',translate:'no',dir:'rtl',role:'dialog','aria-modal':'true',
@@ -947,20 +951,44 @@ function bqRender(){
   bqEls.listWrap.style.display=has?'':'none'; bqEls.acts.style.display=has?'':'none';
   bqEls.cnt.textContent=has?('الفقرات المختارة: '+bqPass.length+' — اضغط ✕ لاستبعاد ما لا يلزم'):'';
 }
+// بديل الترجمة التلقائية: DeepL يترجم السؤال، ثم تُلصق ترجمته في حقل الكلمات (النافذة تُفتح أولاً قبل أي نسخ)
+function bqDeepl(){
+  var q=bqEls.q.value.trim();
+  if(!q){ bqEls.st.textContent='اكتب سؤالك بالعربية أولاً.'; return; }
+  var w=window.open('https://www.deepl.com/translator#ar/en/'+encodeURIComponent(q),'_blank');
+  try{ copyText(q); }catch(e){}
+  bqEls.st.textContent=(w?'فُتح DeepL.':'تعذّر فتح DeepL تلقائياً: افتحه يدوياً.')+' السؤال منسوخ للصقه فيه إن لم يظهر. بعد الترجمة انسخ النص الإنجليزي وارجع هنا، ثم اضغط «📥 لصق الترجمة وابحث».';
+}
+function bqUseKw(t){
+  t=String(t||'').trim();
+  if(!t){ bqEls.st.textContent='الحافظة فارغة: انسخ الترجمة من DeepL أولاً.'; return; }
+  if(arabicShare(t)>0.5){ bqEls.st.textContent='الحافظة فيها نص عربي: انسخ الترجمة الإنجليزية من DeepL أولاً.'; return; }
+  bqEls.kw.value=t.slice(0,600); bqRun();
+}
+function bqPaste(){
+  try{
+    if(navigator.clipboard&&navigator.clipboard.readText){
+      navigator.clipboard.readText().then(bqUseKw,function(){ bqEls.st.textContent='منع المتصفح قراءة الحافظة: الصق الترجمة بنفسك في حقل الكلمات ثم اضغط «ابحث».'; try{ bqEls.kw.focus(); }catch(e){} });
+      return;
+    }
+  }catch(e){}
+  bqEls.st.textContent='الصق الترجمة في حقل الكلمات ثم اضغط «ابحث».'; try{ bqEls.kw.focus(); }catch(e){}
+}
 function bqRun(){
   var q=bqEls.q.value.trim(), kw=bqEls.kw.value.trim();
   if(!q&&!kw&&!bqSel){ bqEls.st.textContent='اكتب سؤالك أولاً.'; return; }
   bqQ=q; bqPass=[]; bqRender(); bqEls.go.disabled=true;
   var sample=bqSample(bqScope), needTr=!kw&&/[؀-ۿ]/.test(q)&&arabicShare(sample)<0.3, token=bqToken+1;
   function fin(){ bqEls.go.disabled=false; }
-  var pr=Promise.resolve('');
-  if(needTr){
+  var pr=Promise.resolve(''), c0=cfg(), noCfg=needTr&&(!c0.url||c0.pass.length<16);
+  if(needTr&&!noCfg){
     bqEls.st.textContent='🌐 أترجم سؤالك إلى لغة الكتاب…';
-    pr=translateBookQuery(cfg(),q,sample);
+    pr=translateBookQuery(c0,q,sample);
   }
   pr.then(function(tr){
     if(tr){ kw=tr.replace(/\s*\n+\s*/g,' | '); bqEls.kw.value=kw; }
     var failedTr=needTr&&!tr;
+    if(noCfg){ fin(); bqEls.st.textContent='الترجمة التلقائية غير مفعّلة على هذا الجهاز: كلمة مرور الدالة تُحفظ في كل متصفح على حدة (اضغط ⚙ لإدخالها). أو استعمل «🌐 ترجمة عبر DeepL» ثم «📥 لصق الترجمة وابحث».'; return; }
     bqEls.st.textContent='🔎 أبحث في '+(bqScope==='all'?'كل كتب القارئ…':'الكتاب…');
     askSearch({question:q,kw:kw,sel:bqSel&&bqSel.text,scope:bqScope,pin:bqSel&&parseInt(bqSel.pid,10)||0},
       function(a,b){ if(b>1) bqEls.st.textContent='🔎 أبحث… كتاب '+a+' من '+b; },
