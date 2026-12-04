@@ -1,10 +1,12 @@
-/* reader-userbooks.js v1 — مزامنة الكتب المضافة يدوياً («➕ إضافة كتاب») عبر تخزين المزامنة الخاص.
-   صف واحد لكل قارئ في reader_sync (دالتا rs_get/rs_put، بنفس رمز المزامنة). لا شيء يُرفع إلى المستودع. */
+/* reader-userbooks.js v2 — مزامنة الكتب المضافة يدوياً («➕ إضافة كتاب») عبر تخزين المزامنة الخاص.
+   صف لكل كتاب + فهرس في reader_sync (دالتا rs_get/rs_put، بنفس رمز المزامنة). لا شيء يُرفع إلى المستودع. */
 (function(){
 'use strict';
 var C = window.ReaderCloud;
 if(!C || typeof submitAddBook !== 'function' || typeof library === 'undefined') return;
-var ROW = 'userbooks:' + LOCAL_STORAGE_KEY;
+var OLD = 'userbooks:' + LOCAL_STORAGE_KEY;     // صيغة v1: كل الكتب في صف واحد (تُقرأ مرة للنقل فقط)
+var ROW = 'userbooks2:' + LOCAL_STORAGE_KEY;    // فهرس v2: المعرّفات والمحذوفات
+function bookRow(id){ return 'ub:' + LOCAL_STORAGE_KEY + ':' + id; }   // صف مستقل لكل كتاب
 var PEND = LOCAL_STORAGE_KEY + '_userbooks_pending';
 var queue = Promise.resolve();
 
@@ -26,25 +28,67 @@ function apply(data){
   return changed;
 }
 
+function get(hash, key){ return C._rpc('rs_get', {p_hash:hash, p_reader:key}); }
+function put(hash, key, payload, tries){
+  return get(hash, key).then(function(r){
+    return C._rpc('rs_put', {p_hash:hash, p_reader:key, p_payload:payload, p_expected: r ? r.updated_at : null});
+  }).then(function(res){
+    if(res && res.ok) return;
+    if(res && res.error === 'conflict' && (tries || 0) < 4) return put(hash, key, payload, (tries || 0) + 1);
+    throw new Error((res && res.error) || 'put');
+  });
+}
+function each(list, fn){ return list.reduce(function(p, x){ return p.then(function(){ return fn(x); }); }, Promise.resolve()); }
+
 function run(attempt){
   return C._hash().then(function(hash){
-    return C._rpc('rs_get', {p_hash:hash, p_reader:ROW}).then(function(r){
-      var data = (r && r.payload) || {v:1, books:{}, del:{}};
-      var add = Object.keys(pend.add), del = Object.keys(pend.del);
-      add.forEach(function(id){ data.books[id] = pend.add[id]; delete data.del[id]; });
-      del.forEach(function(id){ delete data.books[id]; data.del[id] = pend.del[id]; });
-      if(!add.length && !del.length){ if(apply(data)) say('☁ وصلت كتبك المضافة'); return; }
-      return C._rpc('rs_put', {p_hash:hash, p_reader:ROW, p_payload:data, p_expected: r ? r.updated_at : null}).then(function(res){
-        if(!res || !res.ok){
-          if(res && res.error === 'conflict' && attempt < 4) return run(attempt + 1);
-          throw new Error((res && res.error) || 'put');
-        }
-        add.forEach(function(id){ delete pend.add[id]; });
-        del.forEach(function(id){ delete pend.del[id]; });
-        savePend(); apply(data);
-        say('☁ تمت مزامنة الكتب المضافة');
+    return get(hash, ROW).then(function(r){
+      // أول مرة: انقل كتب الصيغة القديمة إلى قائمة الانتظار فتُرفع كلٌّ في صفها
+      var old = r ? Promise.resolve() : get(hash, OLD).then(function(o){
+        var d = o && o.payload; if(!d) return;
+        Object.keys(d.books || {}).forEach(function(id){ if(!pend.del[id]) pend.add[id] = d.books[id]; });
+        Object.keys(d.del || {}).forEach(function(id){ if(!pend.del[id]) pend.del[id] = d.del[id]; });
+      });
+      return old.then(function(){
+        var idx = (r && r.payload) || {v:2, books:{}, del:{}};
+        var add = Object.keys(pend.add), del = Object.keys(pend.del), sent = [], tooBig = false;
+        // الكتب أولاً ثم الفهرس، فلا يشير الفهرس إلى كتاب لم يصل
+        return each(add, function(id){
+          return put(hash, bookRow(id), {book: pend.add[id]}).then(function(){ sent.push(id); })
+            .catch(function(e){ if(e.message !== 'invalid') throw e; tooBig = true; });
+        }).then(function(){
+          sent.forEach(function(id){ idx.books[id] = 1; delete idx.del[id]; });
+          del.forEach(function(id){ delete idx.books[id]; idx.del[id] = pend.del[id]; });
+          if(!sent.length && !del.length) return;
+          return C._rpc('rs_put', {p_hash:hash, p_reader:ROW, p_payload:idx, p_expected: r ? r.updated_at : null}).then(function(res){
+            if(!res || !res.ok) throw new Error((res && res.error) === 'conflict' ? 'conflict' : 'put');
+          });
+        }).then(function(){
+          // تفريغ صفوف الكتب المحذوفة لتحرير المساحة
+          return each(del, function(id){ return put(hash, bookRow(id), {deleted:true}); });
+        }).then(function(){
+          sent.forEach(function(id){ delete pend.add[id]; });
+          del.forEach(function(id){ delete pend.del[id]; });
+          savePend();
+          var got = 0;
+          var missing = Object.keys(idx.books).filter(function(id){ return !library.some(function(b){ return b.id === id; }) && !pend.del[id]; });
+          return each(missing, function(id){
+            return get(hash, bookRow(id)).then(function(x){
+              var bk = x && x.payload && x.payload.book;
+              if(bk){ var one = {}; one[id] = bk; apply({books:one, del:{}}); got++; }
+            });
+          }).then(function(){
+            apply({books:{}, del:idx.del});
+            if(tooBig) say('⚠ كتاب أكبر من حد الكتاب الواحد (نحو 4 ميجا) ولم يُرفع');
+            else if(sent.length || del.length) say('☁ تمت مزامنة الكتب المضافة');
+            else if(got) say('☁ وصلت كتبك المضافة');
+          });
+        });
       });
     });
+  }).catch(function(e){
+    if(e.message === 'conflict' && attempt < 4) return run(attempt + 1);
+    throw e;
   });
 }
 function sync(){
@@ -53,8 +97,8 @@ function sync(){
     if(Object.keys(pend.add).length) say('⚠ المزامنة غير مفعّلة: لم يُرفع الكتاب (فعّلها من الصفحة الرئيسية)');
     return queue;
   }
-  queue = queue.then(function(){ return run(1); }).catch(function(e){
-    say(e.message === 'invalid' ? '⚠ تعذّر الرفع: حجم الكتب المضافة أكبر من الحد' : '⚠ تعذّرت مزامنة الكتب المضافة، ستُعاد المحاولة');
+  queue = queue.then(function(){ return run(1); }).catch(function(){
+    say('⚠ تعذّرت مزامنة الكتب المضافة، ستُعاد المحاولة');
   });
   return queue;
 }
