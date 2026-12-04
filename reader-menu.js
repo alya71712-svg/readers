@@ -116,6 +116,9 @@ function injectCss(){
   /* كل اللوحات الجانبية: تكبير عام (zoom) لأن خطوطها 10–13px؛ لوحة التحليل العميق لها قواعدها الخاصة أدناه */
   '@media (max-width:700px){',
   '.rpanel{width:min(460px,97vw)!important}',
+  '.rpanel{height:100vh;height:100dvh}',
+  '.rpanel .rp-body{min-height:0;overscroll-behavior:contain}',
+  '#abp .rp-body{padding-bottom:110px!important}',
   '.rpanel:not(#aip)>*{zoom:1.3}',
   '.rpanel:not(#aip) .rp-head .tbtn{min-height:40px}',
   '}',
