@@ -1,7 +1,61 @@
-/* reader-userbooks.js v2 — مزامنة الكتب المضافة يدوياً («➕ إضافة كتاب») عبر تخزين المزامنة الخاص.
+/* reader-userbooks.js v3 — مزامنة الكتب المضافة يدوياً («➕ إضافة كتاب») عبر تخزين المزامنة الخاص.
    صف لكل كتاب + فهرس في reader_sync (دالتا rs_get/rs_put، بنفس رمز المزامنة). لا شيء يُرفع إلى المستودع. */
 (function(){
 'use strict';
+
+/* تقسيم فقرات الكتب المضافة يدوياً (حد 600 حرف) عند نهايات الجمل — يغيّر المسافات والأسطر فقط. */
+function reflowBook(text){
+  var MAX = 600;
+  function pack(block){
+    if(block.length <= MAX) return block;
+    var units = [], re = /[.?!][”’"')\]]*\d{0,3}(?=\s+[“‘"(\[]?[A-Z؀-ۿ])|\n(?=\d{1,3}\. )/g, last = 0, m;
+    while((m = re.exec(block))){
+      var end = m.index + m[0].length;
+      if(/(?:\b(?:Cf|cf|St|pp?|Op|Mund|Fug|Gen|[A-Z])\.|\b\d{1,2}\.)$/.test(block.slice(Math.max(0, end - 8), end))) continue;
+      units.push(block.slice(last, end)); last = end;
+    }
+    units.push(block.slice(last));
+    var out = [], cur = '';
+    units.forEach(function(u){
+      if(cur && (cur + u).trim().length > MAX){ out.push(cur.trim()); cur = ''; }
+      cur += u;
+      while(cur.trim().length > MAX){           // جملة أطول من الحد: نقطع عند أقرب مسافة
+        cur = cur.trim();
+        var k = Math.max(cur.lastIndexOf(' ', MAX), cur.lastIndexOf('\n', MAX));
+        if(k < 1) k = MAX;
+        out.push(cur.slice(0, k).trim()); cur = cur.slice(k);
+      }
+    });
+    if(cur.trim()) out.push(cur.trim());
+    return out.join('\n\n');
+  }
+  // أسطر فواصل الأقسام (====) وعناوينها تبقى كما هي
+  return String(text).split(/(^={4,}[ \t]*\n(?:.*\n)?={4,}[ \t]*$)/m).map(function(part, i){
+    if(i % 2) return part;
+    // نحفظ الأسطر الملاصقة لفاصل القسم كما هي
+    var lead = part.match(/^\s*/)[0], tail = part.slice(lead.length).match(/\s*$/)[0];
+    var core = part.slice(lead.length, part.length - tail.length);
+    return lead + core.split(/(\n[ \t\r]*\n)/).map(function(b, j){ return j % 2 ? b : pack(b); }).join('') + tail;
+  }).join('');
+}
+function reflowUserBooks(){
+  var changed = false;
+  library.forEach(function(b){
+    if(!/^b_/.test(b.id)) return;
+    var t = reflowBook(b.content);
+    if(t !== b.content){ b.content = t; changed = true; }
+  });
+  if(changed){ syncLibraryData(); buildSB(); }
+}
+if(typeof library !== 'undefined' && typeof submitAddBook === 'function'){
+  var rawAdd = window.submitAddBook;
+  window.submitAddBook = function(){
+    var box = document.getElementById('ab-content');
+    if(box && box.value.trim()) box.value = reflowBook(box.value.trim());
+    return rawAdd.apply(this, arguments);
+  };
+  reflowUserBooks();
+}
 var C = window.ReaderCloud;
 if(!C || typeof submitAddBook !== 'function' || typeof library === 'undefined') return;
 var OLD = 'userbooks:' + LOCAL_STORAGE_KEY;     // صيغة v1: كل الكتب في صف واحد (تُقرأ مرة للنقل فقط)
@@ -24,7 +78,7 @@ function apply(data){
   for(var i = library.length - 1; i >= 0; i--){
     if(data.del[library[i].id]){ library.splice(i, 1); changed = true; }
   }
-  if(changed){ syncLibraryData(); buildSB(); }
+  if(changed){ syncLibraryData(); buildSB(); reflowUserBooks(); }
   return changed;
 }
 
