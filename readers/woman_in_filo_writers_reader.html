@@ -1141,6 +1141,7 @@ let notes      = [];
 let savedThemes= [];
 let readStatus = {};   // مفتاحه id الكتاب الثابت، وليس ترتيبه في المصفوفة
 let readingPosition = {}; // نسبة موضع القراءة (0 إلى 1) لكل كتاب، لاستئناف القراءة من حيث توقفتِ
+let preferredLastBookId = null; // آخر كتاب محدد؛ يُحفظ محلياً وسحابياً مستقلاً عن ترتيب المكتبة
 let dataDirty = false;
 /* هدف قفز محدَّد (إشارة مرجعية/ملاحظة/نتيجة بحث عالمي) قيد التنفيذ حالياً.
    يُقرَأ من watchForLateContentRewrite ليعيد فرض القفزة نفسها بدل موضع
@@ -1169,7 +1170,7 @@ function saveUserDataLocal(){
     const payload = {
       _type:'my-reader-userdata', _version:1, savedAt:new Date().toISOString(),
       bookmarks, notes, savedThemes, readStatus, readingPosition,
-      lastBookId: (cur>=0 && library[cur]) ? library[cur].id : null
+      lastBookId: (cur>=0 && library[cur]) ? (preferredLastBookId = library[cur].id) : preferredLastBookId
     };
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
     try{ if(window.ReaderCloud) ReaderCloud.schedulePush(); }catch(_e){} // مزامنة سحابية (cloud-sync.js) — لا تؤثر على الحفظ المحلي إن غابت
@@ -1188,6 +1189,7 @@ function loadUserDataLocal(){
     savedThemes = data.savedThemes || [];
     readStatus  = data.readStatus  || {};
     readingPosition = data.readingPosition || {};
+    preferredLastBookId = data.lastBookId || preferredLastBookId || null;
     return data;
   }catch(err){
     localStorageOK = false;
@@ -2561,7 +2563,7 @@ function showBook(i, forceRebuild){
      الآن إن كان الكتاب نفسه مرسوماً بالفعل نُبقي عقد النص كما هي (المترجمة) ونُعيد فقط ضبط حالة البحث والموضع. */
   const _same = library[i], _btNow = document.getElementById('bookText');
   if(!forceRebuild && _same && _btNow && _btNow.dataset.bookId === _same.id && document.getElementById('cw1').contains(_btNow)){
-    cur = i; pendingNavTarget = null;
+    cur = i; pendingNavTarget = null; preferredLastBookId = _same.id;
     readStatus[_same.id] = true; markDirty();
     unwrapFindHighlights(_btNow); delete _btNow._hlSig;
     findMatchEls = null; lastFindQuery = '';
@@ -2573,6 +2575,7 @@ function showBook(i, forceRebuild){
     return;
   }
   cur = i; const book = library[i];
+  preferredLastBookId = book.id;
   pendingNavTarget = null; // فتح عادي ما لم تُحدَّد قفزة صريحة بعد هذا السطر مباشرة (jumpToSnippet/jumpToGlobalHit)
   readStatus[book.id] = true; markDirty();
   detectAndSetLang(book.content);
@@ -4643,11 +4646,13 @@ function init(){
   try{
     if(window.ReaderCloud) ReaderCloud.attach({
       readerKey: LOCAL_STORAGE_KEY,
-      getPayload: function(){ return { bookmarks:bookmarks, notes:notes, savedThemes:savedThemes, readStatus:readStatus, readingPosition:readingPosition }; },
-      setPayload: function(d){ bookmarks = d.bookmarks; notes = d.notes; savedThemes = d.savedThemes; readStatus = d.readStatus; readingPosition = d.readingPosition; },
+      getPayload: function(){ return { bookmarks:bookmarks, notes:notes, savedThemes:savedThemes, readStatus:readStatus, readingPosition:readingPosition, lastBookId:preferredLastBookId }; },
+      setPayload: function(d){ bookmarks = d.bookmarks; notes = d.notes; savedThemes = d.savedThemes; readStatus = d.readStatus; readingPosition = d.readingPosition; if(d.lastBookId) preferredLastBookId = d.lastBookId; },
       toast: toast,
       afterMerge: function(info){
         ReaderCloud.quiet(function(){ saveUserDataLocal(); });
+        // عند استعادة بيانات السحابة، افتح آخر كتاب محفوظ بالمعرّف الثابت لا أول كتاب في القائمة.
+        if(preferredLastBookId){ var _lastIdx = indexOfBookId(preferredLastBookId); if(_lastIdx >= 0 && (!library[cur] || library[cur].id !== preferredLastBookId)){ ReaderCloud.quiet(function(){ showBook(_lastIdx); }); } }
         if(info.readStatus) buildSB();
         try{ refreshBmNoteChips(); }catch(_e){}
         renderBM(); renderNotes(); renderSavedThemes();
