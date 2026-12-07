@@ -194,6 +194,17 @@ function publish(text, opts, progress){
   });
 }
 
+/* يعيد نشر نسخة القارئ نفسه مع الاحتفاظ ببيانات بطاقته ومعرّفه الثابت. */
+function update(id, text, progress){
+  if(!ID_RE.test(id || '')) return Promise.reject(new Error('معرّف غير صالح'));
+  return list().then(function(entries){
+    var entry=(entries||[]).filter(function(e){return e.id===id;})[0];
+    if(!entry) throw new Error('لا يوجد قارئ بهذا المعرّف في مكتبتك.');
+    var meta=entry.meta||{};
+    return publish(text,{id:id,title:meta.title||'قارئ جديد',sub:meta.sub||'',desc:meta.desc||'',accent:meta.accent||'#8b4e3a'},progress);
+  });
+}
+
 /* يجلب نص القارئ المنشور (من الذاكرة المحلية إن كانت نسخته مطابقة، وإلا من السحابة) */
 function getHtml(id, progress, hint){
   var say = function(t){ try{ if(progress) progress(t); }catch(e){} };
@@ -266,6 +277,6 @@ function toReader(e){
 
 window.ReaderCustom = {
   supported:supported, inspect:inspect, prepare:prepare, publish:publish, list:list, cached:cached,
-  getHtml:getHtml, remove:remove, toReader:toReader, keyFor:keyFor, idFromKey:function(k){ var m = KEY_RE.exec(k || ''); return m ? m[1] : ''; }
+  getHtml:getHtml, update:update, remove:remove, toReader:toReader, keyFor:keyFor, idFromKey:function(k){ var m = KEY_RE.exec(k || ''); return m ? m[1] : ''; }
 };
 })();

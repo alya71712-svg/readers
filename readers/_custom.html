@@ -62,7 +62,8 @@
     // مزامنة الكتب المضافة يدوياً: تُحقن في آخر الصفحة (تحتاج دوال القارئ)، وتُزال أي نسخة محفوظة منها أولاً
     html = html.replace(/<script\b[^>]*reader-userbooks\.js[^>]*><\/script>\s*/g, '');
     var end = html.lastIndexOf('</body>');
-    if(end >= 0) html = html.slice(0, end) + '<script data-rc-inject src="' + SITE + 'reader-userbooks.js?v=4"><\/script>\n' + html.slice(end);
+    if(end >= 0) html = html.slice(0, end) + '<script data-rc-inject src="' + SITE + 'reader-userbooks.js?v=4"><\/script>\n'
+      + '<script data-rc-inject src="' + SITE + 'reader-book-order.js?v=1"><\/script>\n' + html.slice(end);
     var at = html.search(/<\/head>/i);
     if(at < 0) throw new Error('الملف المحفوظ في السحابة غير مكتمل.');
     // بعد الرفع يعرف القارئ أنه مخصّص (زر التحميل يجلب نسخته من السحابة). data-rc-inject تُزال عند أي إعادة رفع.
