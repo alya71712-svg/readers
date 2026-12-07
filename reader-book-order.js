@@ -1,4 +1,4 @@
-/* reader-book-order.js — ترتيب يدوي لقائمة المصادر دون تغيير فهارس library الثابتة.
+/* reader-book-order.js v3 — ترتيب يدوي وتسمية عرض لقائمة المصادر دون تغيير فهارس library الثابتة.
    يدعم السحب بالفأرة، السحب باللمس على المقبض، وأزرار أعلى/أسفل المناسبة للهاتف. */
 (function(){
 'use strict';
@@ -86,9 +86,79 @@ function enhanceLegacyList(bl){
   });
   bl.replaceChildren(fragment);
 }
+function parseTitleMap(value){
+  try{
+    var data=typeof value==='string'?JSON.parse(value):value;
+    if(!data||typeof data!=='object'||Array.isArray(data))return Object.create(null);
+    var out=Object.create(null);
+    Object.keys(data).forEach(function(id){if(typeof data[id]==='string'){var title=data[id].trim().slice(0,300);if(title)out[id]=title;}});
+    return out;
+  }catch(_){return Object.create(null);}
+}
+function titleStorageKey(){return (typeof LOCAL_STORAGE_KEY==='string'?LOCAL_STORAGE_KEY:'reader')+'_book_titles_v1';}
+function readTitleSeed(){var node=document.getElementById('reader-book-title-data');return parseTitleMap(node?node.textContent:'{}');}
+var titleOverrides=readTitleSeed();
+try{var savedTitles=localStorage.getItem(titleStorageKey());if(savedTitles!==null)titleOverrides=parseTitleMap(savedTitles);}catch(_){ }
+function writeTitleSeed(){
+  var node=document.getElementById('reader-book-title-data');
+  if(!node){node=document.createElement('script');node.type='application/json';node.id='reader-book-title-data';(document.body||document.documentElement).appendChild(node);}
+  node.textContent=JSON.stringify(titleOverrides).replace(/</g,'\\u003c');
+}
+function applyTitleOverrides(bl){
+  var books=new Map();library.forEach(function(book){if(book&&book.id)books.set(book.id,book);});
+  bl.querySelectorAll('.bi[data-book-id]').forEach(function(row){
+    var id=row.getAttribute('data-book-id'),label=row.querySelector('.bi-title'),book=books.get(id);
+    if(label)label.textContent=titleOverrides[id]||(book?book.title:label.textContent);
+  });
+}
+var titleEditor=null;
+function ensureTitleEditor(){
+  if(titleEditor)return titleEditor;
+  var style=document.createElement('style');style.id='reader-book-title-style';
+  style.textContent='#reader-book-title-open{display:block;width:calc(100% - 20px);margin:8px 10px;padding:8px 10px;border:1px solid var(--gold);border-radius:5px;background:var(--bg2);color:var(--gold);font:12px sans-serif;cursor:pointer}#reader-book-title-overlay{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.65);direction:rtl}#reader-book-title-dialog{width:min(680px,100%);max-height:calc(100vh - 24px);display:flex;flex-direction:column;background:var(--bg2);color:var(--text);border:1px solid var(--gold);border-radius:9px;box-shadow:0 10px 40px #0009;padding:14px;box-sizing:border-box;font-family:sans-serif}#reader-book-title-head{display:flex;align-items:center;justify-content:space-between;gap:10px}#reader-book-title-head h2{font-size:16px;margin:0 0 8px;color:var(--gold)}#reader-book-title-close{font-size:20px;padding:4px 10px;border:1px solid var(--border);border-radius:5px;background:none;color:var(--text);cursor:pointer}#reader-book-title-help{font-size:12px;line-height:1.6;color:var(--text2);margin:4px 0 10px}#reader-book-title-search{box-sizing:border-box;width:100%;padding:10px;border:1px solid var(--border);border-radius:5px;background:var(--bg3);color:var(--text);font-size:16px;margin-bottom:8px}#reader-book-title-list{overflow:auto;min-height:80px;max-height:58vh;border:1px solid var(--border);border-radius:5px;padding:4px}#reader-book-title-list .rbt-row{display:block;padding:8px;border-bottom:1px solid var(--border)}#reader-book-title-list .rbt-row:last-child{border-bottom:0}#reader-book-title-list .rbt-original{display:block;color:var(--text2);font-size:11px;margin-bottom:4px;overflow-wrap:anywhere}#reader-book-title-list input{box-sizing:border-box;width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;background:var(--bg3);color:var(--text);font-size:16px}#reader-book-title-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}#reader-book-title-actions button{flex:1;min-width:110px;padding:9px;border:1px solid var(--border);border-radius:5px;background:var(--bg3);color:var(--text);font-size:13px;cursor:pointer}#reader-book-title-actions .rbt-save{border-color:var(--gold);color:var(--gold)}#reader-book-title-actions .rbt-reset{border-color:var(--red);color:var(--red)}';
+  (document.head||document.documentElement).appendChild(style);
+  var trigger=document.createElement('button');trigger.id='reader-book-title-open';trigger.type='button';trigger.textContent='✎ تغيير أسماء الكتب';trigger.title='تغيير الأسماء الظاهرة في فهرس هذا القارئ فقط';
+  var bl=document.getElementById('bl');if(bl&&bl.parentNode)bl.parentNode.insertBefore(trigger,bl);
+  var overlay=document.createElement('div');overlay.id='reader-book-title-overlay';
+  var dialog=document.createElement('div');dialog.id='reader-book-title-dialog';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','reader-book-title-heading');
+  var head=document.createElement('div');head.id='reader-book-title-head';
+  var heading=document.createElement('h2');heading.id='reader-book-title-heading';heading.textContent='✎ تغيير أسماء الكتب في الفهرس';
+  var close=document.createElement('button');close.id='reader-book-title-close';close.type='button';close.setAttribute('aria-label','إغلاق');close.textContent='×';head.appendChild(heading);head.appendChild(close);
+  var help=document.createElement('p');help.id='reader-book-title-help';help.textContent='اكتب الاسم الذي تريد ظهوره في فهرس هذا القارئ. التغيير لا يمس عنوان الكتاب الأصلي أو نصه، ويحفظ على هذا الجهاز. اترك الخانة فارغة لاستعادة اسم الكتاب الأصلي.';
+  var search=document.createElement('input');search.id='reader-book-title-search';search.type='search';search.placeholder='ابحث باسم الكتاب…';search.setAttribute('aria-label','ابحث عن كتاب لإعادة تسميته');
+  var list=document.createElement('div');list.id='reader-book-title-list';
+  var actions=document.createElement('div');actions.id='reader-book-title-actions';
+  var cancel=document.createElement('button');cancel.type='button';cancel.textContent='إلغاء';
+  var reset=document.createElement('button');reset.type='button';reset.className='rbt-reset';reset.textContent='استعادة كل الأسماء الأصلية';
+  var save=document.createElement('button');save.type='button';save.className='rbt-save';save.textContent='حفظ الأسماء';
+  actions.appendChild(cancel);actions.appendChild(reset);actions.appendChild(save);dialog.appendChild(head);dialog.appendChild(help);dialog.appendChild(search);dialog.appendChild(list);dialog.appendChild(actions);overlay.appendChild(dialog);document.body.appendChild(overlay);
+  var entries=[];
+  function filterRows(){var q=search.value.trim().toLocaleLowerCase();entries.forEach(function(entry){entry.row.hidden=!!q&&!(entry.book.title+' '+entry.input.value).toLocaleLowerCase().includes(q);});}
+  function fillRows(){list.replaceChildren();entries=[];library.forEach(function(book){
+    var row=document.createElement('label');row.className='rbt-row';
+    var original=document.createElement('span');original.className='rbt-original';original.textContent='الاسم الأصلي: '+book.title;
+    var input=document.createElement('input');input.type='text';input.maxLength=300;input.value=titleOverrides[book.id]||book.title;input.setAttribute('aria-label','الاسم الظاهر في الفهرس: '+book.title);
+    input.addEventListener('input',filterRows);row.appendChild(original);row.appendChild(input);list.appendChild(row);entries.push({row:row,input:input,book:book});
+  });filterRows();}
+  function hide(){overlay.style.display='none';document.removeEventListener('keydown',onKey);}
+  function onKey(e){if(e.key==='Escape')hide();}
+  function open(){fillRows();search.value='';filterRows();overlay.style.display='flex';document.addEventListener('keydown',onKey);search.focus();}
+  close.addEventListener('click',hide);cancel.addEventListener('click',hide);overlay.addEventListener('click',function(e){if(e.target===overlay)hide();});
+  trigger.addEventListener('click',open);search.addEventListener('input',filterRows);
+  save.addEventListener('click',function(){var next=Object.create(null);entries.forEach(function(entry){var value=entry.input.value.trim().slice(0,300);if(value&&value!==entry.book.title)next[entry.book.id]=value;});titleOverrides=next;writeTitleSeed();var ok=true;try{localStorage.setItem(titleStorageKey(),JSON.stringify(titleOverrides));}catch(_){ok=false;}if(typeof buildSB==='function')buildSB();hide();if(typeof toast==='function')toast(ok?'✓ تم حفظ أسماء الكتب في فهرس هذا القارئ.':'⚠ تعذّر الحفظ محلياً؛ اضغط «📚 حفظ» لتنزيل نسخة تحمل الأسماء.');});
+  reset.addEventListener('click',function(){if(!confirm('استعادة أسماء الكتب الأصلية في فهرس هذا القارئ؟'))return;titleOverrides=Object.create(null);writeTitleSeed();try{localStorage.removeItem(titleStorageKey());}catch(_){ }if(typeof buildSB==='function')buildSB();fillRows();if(typeof toast==='function')toast('تمت استعادة أسماء الكتب الأصلية.');});
+  titleEditor={overlay:overlay,open:open};return titleEditor;
+}
+function removeTitleEditorForSave(){
+  if(!titleEditor)return false;
+  if(titleEditor.overlay)titleEditor.overlay.remove();
+  var trigger=document.getElementById('reader-book-title-open');if(trigger)trigger.remove();
+  var style=document.getElementById('reader-book-title-style');if(style)style.remove();
+  titleEditor=null;return true;
+}
 function wrapLegacyBuilder(){
   var original=window.buildSB;if(typeof original!=='function'||original.__readerBookOrderWrapped)return;
-  var wrapped=function(){var result=original.apply(this,arguments),bl=document.getElementById('bl');if(bl)enhanceLegacyList(bl);return result;};
+  var wrapped=function(){var result=original.apply(this,arguments),bl=document.getElementById('bl');if(bl){applyTitleOverrides(bl);enhanceLegacyList(bl);}return result;};
   wrapped.__readerBookOrderWrapped=true;window.buildSB=wrapped;
 }
 function setDomOrder(bl){
@@ -119,6 +189,7 @@ function install(){
     if(typeof indexOfBookId==='function'&&typeof showBook==='function') showBook(indexOfBookId(list[next]));
   };
   var bl=document.getElementById('bl'); if(!bl)return;
+  ensureTitleEditor();
   bl.addEventListener('click',function(e){
     var btn=e.target.closest('.bi-order-btn'); if(!btn)return;
     e.preventDefault();e.stopPropagation();
@@ -170,8 +241,12 @@ function install(){
   var originalSave=window.saveReaderCopy;
   window.saveReaderCopy=function(){
     writeSeed();
-    if(window.__customReaderId&&window.ReaderCustom&&typeof ReaderCustom.update==='function') return saveCustom();
-    return typeof originalSave==='function'?originalSave.apply(this,arguments):undefined;
+    writeTitleSeed();
+    var restoreTitleUI=removeTitleEditorForSave();
+    try{
+      if(window.__customReaderId&&window.ReaderCustom&&typeof ReaderCustom.update==='function') return saveCustom();
+      return typeof originalSave==='function'?originalSave.apply(this,arguments):undefined;
+    }finally{if(restoreTitleUI)ensureTitleEditor();}
   };
   async function saveCustom(){
     try{
