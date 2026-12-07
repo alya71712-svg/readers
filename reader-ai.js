@@ -1280,6 +1280,14 @@ function installBar(){
   tb1.appendChild(b('💡 شرح','يشرح النص المحدد',function(){ start('explain'); }));
   tb1.appendChild(b('🔎 بحث','بحث بالنص المحدد (Gemini: على الويب مع مصادر — المجاني: من معرفة النموذج)',function(){ start('search'); }));
   tb1.appendChild(b('🔬 بحث عميق','Gemini: تخطيط وعدة عمليات بحث ثم تقرير بمصادر (نحو دقيقة) — المجاني: تقرير من معرفة النموذج',function(){ start('deep'); }));
+  function openToolPage(url){
+    var w=null;try{w=window.open(url,'_blank');}catch(e){}
+    if(w){try{w.opener=null;}catch(e){}}else location.href=url;
+  }
+  var organized=b('📑 تصدير مرتب','تصدير التظليل والملاحظات والإشارات مرتباً من مكتبتك',function(){openToolPage('../index.html?open=organized');});
+  organized.setAttribute('data-rm-group','ai');tb1.appendChild(organized);
+  var research=b('📁 ملفات البحث','فتح ملفات البحث ومقتطفاتها',function(){openToolPage('../research.html');});
+  research.setAttribute('data-rm-group','ai');tb1.appendChild(research);
   syncProv();
   return true;
 }

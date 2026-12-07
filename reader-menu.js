@@ -50,6 +50,10 @@ function classify(n){
   if(n.id==='rm-open'||n.id==='tb-title'||n.id==='tb-home') return null;   // يبقى في الشريط: ☰ و🏠 الرئيسية و🧰 الأدوات
   if(n.tagName==='INPUT'||n.tagName==='SCRIPT'||n.tagName==='STYLE') return null;
   if(n.tagName==='BUTTON'&&txt(n)==='☰') return null;            // مفتاح قائمة الكتب الجانبية: يبقى
+  if(n.hasAttribute('data-rm-group')){
+    var explicit=n.getAttribute('data-rm-group');
+    if(GROUPS.some(function(g){return g.id===explicit;})) return {g:explicit};
+  }
   if(has(n,/\b(openSP|toggleFind)\(/)) return {g:'search'};
   if(n.id==='reader-research-wrap') return {g:'ai'};   // منصات البحث العلمي ضمن الذكاء الاصطناعي
   if(has(n,/\b(openSearch2|openBookToc|openEntities)\(/)) return {g:'search'};
