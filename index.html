@@ -107,7 +107,7 @@ body.panel-hidden .panel-toggle{position:fixed;right:0;top:50%;transform:transla
   .today{font-size:15px}
   .grid{grid-template-columns:1fr}
 }
-/* ---------- محادثة Claude ---------- */
+/* ---------- المحادثة ---------- */
 .modal.chat-modal{width:min(820px,100%);height:88vh;max-height:860px;display:flex;flex-direction:column;overflow:hidden;padding:16px}
 .chat-modal .modal-head{margin-bottom:8px}
 .chat-modal .modal-head h2{font-size:19px}
@@ -459,14 +459,7 @@ function openCloud(){
   }
   openModal('المزامنة السحابية',body);
 }
-// ---------- محادثة مع Claude (مباشرة من المتصفح بمفتاح API خاص بك) ----------
-// المفتاح يُحفظ في localStorage على هذا الجهاز فقط — لا يُكتب في الكود ولا يدخل المزامنة السحابية.
-const CHAT_MODELS=[
- {id:'claude-sonnet-5-5',name:'Sonnet 5.5 — متوازن (موصى به)'},
- {id:'claude-opus-5-5',name:'Opus 5.5 — أعمق وأعلى تكلفة'},
- {id:'claude-haiku-5-5',name:'Haiku 5.5 — أسرع وأرخص'},
- {id:'claude-fable-5-1',name:'Fable 5.1 — الأقوى'}
-];
+// ---------- محادثة الصفحة الرئيسية (Grok وGemini والنماذج المفتوحة عبر دالة Supabase) ----------
 const K_CPROV='readers_chat_provider',K_GURL='readers_grok_url',K_GPASS='readers_grok_pass',K_GMODEL='readers_grok_model';
 // النماذج المفتوحة (DeepSeek وKimi وQwen وLlama…) عبر OpenRouter: تمرّ بنفس دالة Supabase وكلمة المرور نفسها كـ Grok
 const K_OMODEL='readers_open_model',OPEN_DEFAULT='openrouter/free';
@@ -495,7 +488,9 @@ function thinkFilter(emit){
   return f;
 }
 const K_GEMKEY='readers_gemini_key',K_GEMMODEL='readers_gemini_model',GEM_DEFAULT='gemini-3.8-flash',GEM_OLD='gemini-2.5-flash';
-const K_CKEY='readers_claude_key',K_CMODEL='readers_claude_model',K_CSYS='readers_claude_system',K_CHIST='readers_claude_history';
+const K_CSYS='readers_claude_system',K_CHIST='readers_claude_history'; // الاسمان قديمان لكنهما مشتركان بين كل المزوّدين
+// Claude أُزيل من الموقع: نحذف أي مفتاح Anthropic محفوظ على هذا الجهاز، ومن كان مزوّده 'claude' ننقله إلى النماذج المفتوحة
+try{localStorage.removeItem('readers_claude_key');localStorage.removeItem('readers_claude_model');if(localStorage.getItem(K_CPROV)==='claude')localStorage.setItem(K_CPROV,'open')}catch{}
 const CHAT_SYS_DEFAULT='أنت مساعد بحثي داخل موقع «القراء العشرة» لنصوص الإسكندرية القديمة (أوريجانوس وفيلون ويوسيفوس وهرقل ومصادرهم). أجب بالعربية، وأبقِ المصطلحات الفنية بين قوسين، وميّز بوضوح بين ما تقوله المصادر وما هو استنتاج، ولا تخترع اقتباسات أو أرقام فقرات.';
 const CHAT_MAX_SEND=30,CHAT_MAX_KEEP=60;
 let chatHist=[],chatAbort=null,chatEpoch=0;
@@ -508,7 +503,7 @@ function saveChat(){chatHist=chatHist.slice(-CHAT_MAX_KEEP);store.set(K_CHIST,JS
 // اسم النموذج المضبوط حالياً للمزوّد (يُستعمل إن لم يُرجع الخادم اسم النموذج الفعلي)
 function configuredModel(){
   const p=store.get(K_CPROV);
-  return p==='open'?(store.get(K_OMODEL)||OPEN_DEFAULT):p==='grok'?(store.get(K_GMODEL)||'grok-4'):p==='gemini'?(store.get(K_GEMMODEL)||GEM_DEFAULT):(store.get(K_CMODEL)||CHAT_MODELS[0].id);
+  return p==='open'?(store.get(K_OMODEL)||OPEN_DEFAULT):p==='grok'?(store.get(K_GMODEL)||'grok-4'):p==='gemini'?(store.get(K_GEMMODEL)||GEM_DEFAULT):(store.get(K_OMODEL)||OPEN_DEFAULT);
 }
 // قائمة النماذج الحيّة من OpenRouter (واجهة عامة بلا مفتاح): مجانية (:free) + مدفوعة رخيصة من مزوّدين محددين (DeepSeek وKimi).
 // عند الفشل نبقى على القائمة الاحتياطية.
@@ -592,84 +587,9 @@ const TOOL_LABELS={
 const CHAT_MAX_STEPS=8;
 let chatStatusHook=null,chatToolLabel='';
 
-// طلب واحد إلى Anthropic مع بثّ SSE. يعيد {content,stop_reason}؛ كل جزء نصّي يُمرَّر إلى onDelta فور وصوله.
-async function claudeCall(messages,onDelta,signal,tools){
-  const key=store.get(K_CKEY),model=store.get(K_CMODEL)||CHAT_MODELS[0].id;
-  const body={model,max_tokens:4096,system:(store.get(K_CSYS)||CHAT_SYS_DEFAULT)+(tools?TOOL_GUIDE:''),messages,stream:true};
-  if(tools)body.tools=tools;
-  const res=await fetch('https://api.anthropic.com/v1/messages',{
-    method:'POST',signal,
-    headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-    body:JSON.stringify(body)
-  });
-  if(!res.ok){
-    let m='';try{const j=await res.json();m=(j.error&&j.error.message)||''}catch{}
-    const base=res.status===401?'المفتاح غير صالح أو ملغى — افتح ⚙ الإعدادات وتحقق منه.'
-      :res.status===429?'تجاوزت حد الطلبات — أعد المحاولة بعد قليل.'
-      :res.status>=500?'خدمة Anthropic مشغولة حالياً — أعد المحاولة.'
-      :'رفض الخادم الطلب ('+res.status+').';
-    throw new Error(base+(m?'\n'+m:''));
-  }
-  const blocks=[];let stop=null;
-  const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
-  for(;;){
-    const {done,value}=await rd.read();if(done)break;
-    buf+=dec.decode(value,{stream:true}).replace(/\r\n/g,'\n');
-    let i;
-    while((i=buf.indexOf('\n\n'))>=0){
-      const block=buf.slice(0,i);buf=buf.slice(i+2);
-      const line=block.split('\n').find(l=>l.startsWith('data:'));if(!line)continue;
-      let ev;try{ev=JSON.parse(line.slice(5).trim())}catch{continue}
-      if(ev.type==='content_block_start'&&ev.content_block){
-        const cb=ev.content_block;
-        blocks[ev.index]=cb.type==='tool_use'?{type:'tool_use',id:cb.id,name:cb.name,json:''}:{type:'text',text:''};
-      }else if(ev.type==='content_block_delta'&&ev.delta){
-        let b=blocks[ev.index];
-        if(!b&&ev.delta.type==='text_delta')b=blocks[ev.index]={type:'text',text:''};
-        if(!b)continue;
-        if(ev.delta.type==='text_delta'){b.text+=ev.delta.text;onDelta(ev.delta.text)}
-        else if(ev.delta.type==='input_json_delta')b.json+=ev.delta.partial_json||'';
-      }else if(ev.type==='message_delta'&&ev.delta&&ev.delta.stop_reason)stop=ev.delta.stop_reason;
-      else if(ev.type==='error')throw new Error((ev.error&&ev.error.message)||'خطأ من الخادم أثناء البث.');
-    }
-  }
-  const content=blocks.filter(Boolean).map(b=>{
-    if(b.type==='tool_use'){let input={};try{input=JSON.parse(b.json||'{}')}catch{}return {type:'tool_use',id:b.id,name:b.name,input}}
-    return b;
-  }).filter(b=>b.type==='tool_use'||(b.text&&b.text.trim()));
-  return {content,stop_reason:stop};
-}
-
-// دورة كاملة: يستدعي Claude، وإن طلب أدوات ننفّذها محلياً (في هذا المتصفح) ونعيد النتائج إليه حتى يجيب.
-async function claudeTurn(messages,hooks,signal){
-  const tools=(window.ReaderBridge&&ReaderBridge.tools().length)?ReaderBridge.tools():null;
-  const turn=messages.slice();
-  chatStatusHook=hooks.status;
-  try{
-    for(let step=0;step<CHAT_MAX_STEPS;step++){
-      if(step>0)hooks.sep();
-      const r=await claudeCall(turn,hooks.delta,signal,tools);
-      const uses=r.content.filter(b=>b.type==='tool_use');
-      if(r.stop_reason==='max_tokens')hooks.delta('\n\n(انقطع الرد لبلوغ الحد الأقصى للطول — اطلب «أكمل».)');
-      if(r.stop_reason!=='tool_use'||!uses.length)return;
-      turn.push({role:'assistant',content:r.content});
-      const results=[];
-      for(const u of uses){
-        if(signal&&signal.aborted)throw new DOMException('aborted','AbortError');
-        const lab=TOOL_LABELS[u.name];chatToolLabel=lab?lab(u.input):'⚙ '+u.name;hooks.status(chatToolLabel);
-        results.push({type:'tool_result',tool_use_id:u.id,content:await ReaderBridge.execTool(u.name,u.input)});
-      }
-      chatToolLabel='';hooks.status('');
-      turn.push({role:'user',content:results});
-    }
-    hooks.delta('\n\n(توقفت بعد '+CHAT_MAX_STEPS+' خطوات بحث — اطرح سؤالاً أضيق أو اطلب «أكمل».)');
-  }finally{chatStatusHook=null;chatToolLabel='';hooks.status('')}
-}
-
-
 // ---------- Grok (xAI) عبر دالة Supabase تحفظ المفتاح سراً ----------
-function chatReady(){const p=store.get(K_CPROV);return (p==='grok'||p==='open'||p==='gemini')?!!((store.get(K_GURL)||grokDefaultUrl())&&store.get(K_GPASS)):!!store.get(K_CKEY)}
-function providerName(){const p=store.get(K_CPROV);return p==='grok'?'Grok':p==='gemini'?'Gemini':p==='open'?'نموذج مفتوح':'Claude'}
+function chatReady(){return !!((store.get(K_GURL)||grokDefaultUrl())&&store.get(K_GPASS))}
+function providerName(){const p=store.get(K_CPROV);return p==='grok'?'Grok':p==='gemini'?'Gemini':'نموذج مفتوح'}
 function grokDefaultUrl(){const u=String((window.READER_CLOUD_CONFIG||{}).url||'').replace(/\/+$/,'');return u?u+'/functions/v1/research-assistant':''}
 
 // طلب واحد بصيغة OpenAI-compatible. يعيد {text,calls:[{id,name,args}],finish}
@@ -879,7 +799,7 @@ async function geminiTurn(messages,hooks,signal){
     hooks.delta('\n\n(توقفت بعد '+CHAT_MAX_STEPS+' خطوات بحث — اطرح سؤالاً أضيق أو اطلب «أكمل».)');
   }finally{chatStatusHook=null;chatToolLabel='';hooks.status('')}
 }
-function runTurn(m,hooks,signal){const p=store.get(K_CPROV);return p==='open'?grokTurn(m,hooks,signal,'open'):(p==='grok'?grokTurn:p==='gemini'?geminiTurn:claudeTurn)(m,hooks,signal)}
+function runTurn(m,hooks,signal){const p=store.get(K_CPROV);return p==='grok'?grokTurn(m,hooks,signal):p==='gemini'?geminiTurn(m,hooks,signal):grokTurn(m,hooks,signal,'open')}
 
 function openChat(){
   loadChat();
@@ -1007,13 +927,12 @@ function openChat(){
 }
 
 function openChatSettings(first){
-  const curProv=['grok','gemini','open'].includes(store.get(K_CPROV))?store.get(K_CPROV):(store.get(K_CKEY)?'claude':'open');
-  // المجاني أولاً؛ Claude وGrok يتطلبان مفتاحاً مدفوعاً
+  const curProv=['grok','gemini','open'].includes(store.get(K_CPROV))?store.get(K_CPROV):'open';
+  // المجاني أولاً؛ Grok يتطلب مفتاحاً مدفوعاً
   const prov=el('select',{class:'chat-field',id:'chatProvSel'},[
     el('option',{value:'open',text:'نماذج مفتوحة: DeepSeek وKimi وQwen وLlama (عبر OpenRouter — مجاني)'}),
     el('option',{value:'gemini',text:'Gemini (عبر دالة Supabase — طبقة مجانية، المفتاح سرّ في الدالة)'}),
-    el('option',{value:'grok',text:'Grok — يتطلب مفتاح xAI مدفوعاً (عبر دالة Supabase)'}),
-    el('option',{value:'claude',text:'Claude — يتطلب مفتاح Anthropic مدفوعاً'})]);
+    el('option',{value:'grok',text:'Grok — يتطلب مفتاح xAI مدفوعاً (عبر دالة Supabase)'})]);
   prov.value=curProv;
   // --- النماذج المفتوحة (OpenRouter عبر دالة Supabase) ---
   const ocur=store.get(K_OMODEL)||'';
@@ -1024,15 +943,6 @@ function openChatSettings(first){
     el('p',{text:'ليست كل النماذج المجانية تدعم أدوات البحث في نصوص القراء؛ إن لم يدعمها النموذج فسيجيب بلا بحث في النصوص. وتُخفى كتل التفكير <think> تلقائياً.'}),
     el('label',{text:'اسم النموذج (اختياري)'}),omodel,
     el('datalist',{id:'openModels'},OPEN_SUGGEST.map(v=>el('option',{value:v})))
-  ]);
-  // --- Claude ---
-  const cur=store.get(K_CMODEL)||CHAT_MODELS[0].id;
-  const key=el('input',{type:'password',class:'chat-field',dir:'ltr',autocomplete:'off',spellcheck:'false',placeholder:'sk-ant-…',value:store.get(K_CKEY)||''});
-  const sel=el('select',{class:'chat-field',id:'chatModelSel'},CHAT_MODELS.map(m=>{const o=el('option',{value:m.id,text:m.name});if(m.id===cur)o.selected=true;return o}));
-  const claudeBox=el('div',{},[
-    el('p',{text:'أنشئ المفتاح من console.anthropic.com ← API Keys. الفوترة منفصلة عن اشتراك تطبيق Claude، فاضبط حداً شهرياً للإنفاق هناك.'}),
-    el('p',{text:'يُحفظ المفتاح على هذا الجهاز فقط؛ لا يُرفع إلى GitHub ولا إلى المزامنة السحابية.'}),
-    el('label',{text:'مفتاح API'}),key,el('label',{text:'النموذج'}),sel
   ]);
   // --- Grok ---
   const gurl=el('input',{type:'text',class:'chat-field',dir:'ltr',autocomplete:'off',spellcheck:'false',placeholder:'https://…supabase.co/functions/v1/research-assistant',value:store.get(K_GURL)||grokDefaultUrl()});
@@ -1057,12 +967,12 @@ function openChatSettings(first){
   ]);
   const sys=el('textarea',{class:'chat-field',rows:'5'});sys.value=store.get(K_CSYS)||CHAT_SYS_DEFAULT;
   const msg=el('div',{class:'status',role:'status'});
-  const sync=()=>{claudeBox.style.display=prov.value==='claude'?'':'none';grokBox.style.display=prov.value==='grok'?'':'none';gemBox.style.display=prov.value==='gemini'?'':'none';
+  const sync=()=>{grokBox.style.display=prov.value==='grok'?'':'none';gemBox.style.display=prov.value==='gemini'?'':'none';
     openBox.style.display=prov.value==='open'?'':'none';fnBox.style.display=(prov.value==='open'||prov.value==='grok'||prov.value==='gemini')?'':'none'};
   prov.addEventListener('change',sync);sync();
   const body=el('div',{class:'chat-form'},[
     el('p',{text:first?'اختر المزوّد وأدخل بياناته مرة واحدة على هذا الجهاز.':'إعدادات المحادثة'}),
-    el('label',{text:'المزوّد'}),prov,openBox,claudeBox,grokBox,fnBox,gemBox,
+    el('label',{text:'المزوّد'}),prov,openBox,grokBox,fnBox,gemBox,
     el('label',{text:'تعليمات النظام (اختياري)'}),sys,
     el('div',{class:'row'},[
       el('button',{type:'button',text:'حفظ',onclick:()=>{
@@ -1085,18 +995,11 @@ function openChatSettings(first){
           if(!/^https:\/\/[^\s]+$/.test(u)){msg.textContent='عنوان الدالة يجب أن يبدأ بـ https://';return}
           if(pw.length<16){msg.textContent='كلمة المرور قصيرة — يجب أن تطابق السر ASSISTANT_PASSPHRASE (16 حرفاً فأكثر).';return}
           store.set(K_GURL,u);store.set(K_GPASS,pw);store.set(K_GMODEL,gmodel.value.trim());store.set(K_CPROV,'grok');
-        }else{
-          const k=key.value.trim();
-          if(!/^[\x21-\x7E]{20,}$/.test(k)){msg.textContent='المفتاح غير صالح — ألصقه كما هو من الكونسول (أحرف إنجليزية بلا مسافات).';return}
-          store.set(K_CKEY,k);store.set(K_CMODEL,sel.value);store.set(K_CPROV,'claude');
         }
         store.set(K_CSYS,s&&s!==CHAT_SYS_DEFAULT?s:'');
         openChat();
       }}),
       el('button',{type:'button',class:'secondary',text:'استعادة التعليمات الافتراضية',onclick:()=>{sys.value=CHAT_SYS_DEFAULT}}),
-      el('button',{type:'button',class:'secondary',text:'حذف المفتاح من هذا الجهاز',onclick:()=>{
-        if(confirm('سيُحذف مفتاح Claude من هذا الجهاز. متابعة؟')){try{localStorage.removeItem(K_CKEY)}catch{}key.value='';msg.textContent='✓ حُذف المفتاح.'}
-      }}),
       el('button',{type:'button',class:'secondary',text:'حذف كلمة مرور المساعد من هذا الجهاز',onclick:()=>{
         if(confirm('ستُحذف كلمة المرور من هذا الجهاز. متابعة؟')){try{localStorage.removeItem(K_GPASS)}catch{}gpass.value='';msg.textContent='✓ حُذفت كلمة المرور.'}
       }}),
