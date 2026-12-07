@@ -1264,6 +1264,8 @@ function installBar(){
     var w=null;try{w=window.open(url,'_blank');}catch(e){}
     if(w){try{w.opener=null;}catch(e){}}else location.href=url;
   }
+  var chat=b('💬 محادثة','فتح واجهة المحادثة الذكية للبحث والسؤال في كتب القراء',function(){openToolPage('../index.html?open=chat');});
+  chat.setAttribute('data-rm-group','ai');tb1.appendChild(chat);
   var organized=b('📑 تصدير مرتب','تصدير التظليل والملاحظات والإشارات مرتباً من مكتبتك',function(){openToolPage('../index.html?open=organized');});
   organized.setAttribute('data-rm-group','ai');tb1.appendChild(organized);
   var research=b('📁 ملفات البحث','فتح ملفات البحث ومقتطفاتها',function(){openToolPage('../research.html');});

@@ -1309,9 +1309,10 @@ configureBridge();
   render();
   checkFiles();
   await loadCustom();
-  if(new URLSearchParams(location.search).get('open')==='organized'){
+  const requestedTool=new URLSearchParams(location.search).get('open');
+  if(requestedTool==='organized'||requestedTool==='chat'){
     history.replaceState(null,'',location.pathname+location.hash);
-    openOrganized();
+    if(requestedTool==='organized')openOrganized();else openChat();
   }
 })();
 </script>
