@@ -50,6 +50,47 @@ function moveBefore(id,targetId,after){
   var from=order.indexOf(id), to=order.indexOf(targetId); if(from<0||to<0) return;
   var item=order.splice(from,1)[0]; to=order.indexOf(targetId)+(after?1:0); order.splice(to,0,item); rebuild();
 }
+function enhanceLegacyList(bl){
+  var rows=Array.prototype.slice.call(bl.querySelectorAll('.bi'));
+  if(!rows.length||rows.some(function(row){return row.hasAttribute('data-book-id');}))return;
+  var books=new Map();library.forEach(function(book){if(book&&book.id)books.set(book.id,book);});
+  var byId=new Map();
+  rows.forEach(function(row){
+    var i=Number((row.id||'').replace(/^bi/,'')),book=Number.isInteger(i)?library[i]:null;
+    if(!book||!book.id)return;
+    var id=book.id;row.setAttribute('data-book-id',id);row.draggable=true;byId.set(id,row);
+    var title=row.querySelector('.bi-title');
+    if(!row.querySelector('.bi-drag-handle')){
+      var handle=document.createElement('button');handle.type='button';handle.className='bi-btn bi-drag-handle';handle.title='اسحب لترتيب المصدر';handle.setAttribute('aria-label','اسحب لترتيب المصدر');handle.textContent='⠿';
+      if(title)row.insertBefore(handle,title);else row.insertBefore(handle,row.firstChild);
+    }
+    var actions=row.querySelector('.bi-actions');
+    if(!actions){actions=document.createElement('span');actions.className='bi-actions';row.appendChild(actions);}
+    if(!row.querySelector('.bi-order-btn'))[-1,1].forEach(function(delta){
+      var button=document.createElement('button');button.type='button';button.className='bi-btn bi-order-btn';button.setAttribute('data-id',id);button.setAttribute('data-delta',String(delta));
+      button.title=delta<0?'نقل إلى الأعلى':'نقل إلى الأسفل';button.setAttribute('aria-label',button.title);button.textContent=delta<0?'↑':'↓';actions.appendChild(button);
+    });
+    if(row.onclick&&!row.__readerBookOrderClickWrapped){
+      var oldClick=row.onclick;row.onclick=function(e){if(e.target.closest('.bi-order-btn,.bi-drag-handle'))return;return oldClick.apply(this,arguments);};row.__readerBookOrderClickWrapped=true;
+    }
+  });
+  if(!document.getElementById('reader-book-order-legacy-style')){
+    var style=document.createElement('style');style.id='reader-book-order-legacy-style';style.textContent='.bi-actions{display:flex!important;gap:2px;flex-shrink:0}.bi-order-btn,.bi-drag-handle{min-width:20px;min-height:22px;padding:1px 3px;border-radius:3px;color:var(--text2);background:none;border:0;font:12px sans-serif;cursor:pointer}.bi-order-btn:hover,.bi-drag-handle:hover{color:var(--gold);background:var(--bg2)}.bi-drag-handle{touch-action:none;cursor:grab;font-size:15px}.bi-dragging{opacity:.45;outline:1px dashed var(--gold)}';
+    (document.head||document.documentElement).appendChild(style);
+  }
+  var totals={};library.forEach(function(book){var cat=book&&book.category||'غير مصنف';totals[cat]=(totals[cat]||0)+1;});
+  var fragment=document.createDocumentFragment(),lastCat=null;
+  order.forEach(function(id){var row=byId.get(id),book=books.get(id);if(!row||!book)return;var cat=book.category||'غير مصنف';
+    if(cat!==lastCat){var label=document.createElement('div');label.className='glabel';label.appendChild(document.createTextNode(cat+' '));var count=document.createElement('span');count.className='gcount';count.textContent='('+totals[cat]+')';label.appendChild(count);fragment.appendChild(label);lastCat=cat;}
+    fragment.appendChild(row);
+  });
+  bl.replaceChildren(fragment);
+}
+function wrapLegacyBuilder(){
+  var original=window.buildSB;if(typeof original!=='function'||original.__readerBookOrderWrapped)return;
+  var wrapped=function(){var result=original.apply(this,arguments),bl=document.getElementById('bl');if(bl)enhanceLegacyList(bl);return result;};
+  wrapped.__readerBookOrderWrapped=true;window.buildSB=wrapped;
+}
 function setDomOrder(bl){
   if(Array.prototype.some.call(bl.querySelectorAll('.bi'),function(n){return n.style.display==='none';})){
     announce('امسح البحث أولاً قبل سحب الكتب لإعادة ترتيب القائمة كاملة.');
@@ -63,10 +104,11 @@ function setDomOrder(bl){
   order=ids.concat(rest); rebuild();
 }
 function announce(message){ if(typeof toast==='function') toast(message); }
-function hasFilteredRows(bl){ return Array.prototype.some.call(bl.querySelectorAll('.bi'),function(n){return n.style.display==='none';}); }
+function hasFilteredRows(bl){ return Array.prototype.some.call(bl.querySelectorAll('.bi'),function(n){return n.style.display==='none';})||bl.querySelectorAll('.bi').length!==bookIds().length; }
 function install(){
   if(typeof library==='undefined'||!Array.isArray(library)) return;
   normalize(); writeSeed();
+  wrapLegacyBuilder();
   if(typeof buildSB==='function') buildSB();
   // يجعل السابق/التالي يتبع التسلسل الظاهر في الفهرس، مع إبقاء فهارس library ثابتة.
   window.nav=function(delta){
