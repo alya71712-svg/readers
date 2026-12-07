@@ -1,5 +1,5 @@
 /* ============================================================
-   جسر القراء العشرة — يتيح لمحادثة Claude (في الصفحة الرئيسية) الوصول إلى:
+   جسر القراء العشرة — يتيح لمحادثة الصفحة الرئيسية الوصول إلى:
      • بيانات المستخدم التي تحفظها القراء في هذا المتصفح (تظليل، إشارات، ملاحظات، مواضع التوقف)
      • نصوص الكتب نفسها، مع البحث فيها وقراءة فقرات بأرقامها (pid) كما تظهر في القارئ.
    قراءة فقط: لا شيء هنا يكتب في بيانات القراء أو يعدّلها.
@@ -788,7 +788,7 @@ async function exportOrganized(o){
   return { markdown: md.join('\n'), html: page, counts: counts, sections: secs.length, filename: 'readers-' + today };
 }
 
-/* ---------- تعريف الأدوات لواجهة Anthropic ---------- */
+/* ---------- تعريف الأدوات (بصيغة input_schema؛ تُحوَّل لكل مزوّد في الصفحة الرئيسية) ---------- */
 var TOOLS = [
   { name: 'list_library',
     description: "Without arguments: list the ten readers (id, title, number of books, and counts of the user's own highlights, bookmarks, notes and saved positions). With `reader`: list that reader's books (book_id, title, author, category, paragraph count, and the user's own highlight/note counts per book). Call this first to learn reader ids and book ids.",

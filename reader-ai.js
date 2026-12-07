@@ -22,6 +22,8 @@
 
 var K_URL='readers_grok_url', K_PASS='readers_grok_pass', K_MODEL='readers_gemini_model';
 var K_PROV='readers_ai_provider';                 // 'gemini' (الأصل) | 'open' (ذكاء مجاني)
+// Claude أُزيل من الموقع: نحذف أي مفتاح Anthropic محفوظ سابقاً على هذا الجهاز
+try{ localStorage.removeItem('readers_claude_key'); localStorage.removeItem('readers_claude_model'); }catch(e){}
 var K_GMODEL='readers_grok_model';   // نفس مفتاح صفحة المحادثة الرئيسية (نفس المتصفح)
 var PROVS=['gemini','open','grok'];   // Claude أُزيل من الذكاء المدمج؛ من خزّن 'claude' سابقاً يعود تلقائياً إلى gemini (انظر getProv)
 var PNAME={gemini:'🤖 Gemini',open:'🆓 الذكاء المجاني',grok:'⚫ Grok'};
