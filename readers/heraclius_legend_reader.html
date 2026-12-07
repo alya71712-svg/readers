@@ -41,8 +41,11 @@ body{background:var(--bg);color:var(--text);font-family:Georgia,serif;font-size:
 .bi:hover{background:var(--bg3);color:var(--text)}
 .bi.on{background:var(--bg3);color:var(--gold);border-left-color:var(--gold)}
 .bi-title{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bi-actions{display:none;gap:2px;flex-shrink:0}
-.bi:hover .bi-actions{display:flex}
+.bi-actions{display:flex;gap:1px;flex-shrink:0}
+.bi-order-btn,.bi-drag-handle{min-width:20px;min-height:22px;padding:1px 3px;border-radius:3px;color:var(--text2);background:none;border:0;font:12px sans-serif;cursor:pointer}
+.bi-order-btn:hover,.bi-drag-handle:hover{color:var(--gold);background:var(--bg2)}
+.bi-drag-handle{touch-action:none;cursor:grab;font-size:15px}
+.bi-dragging{opacity:.45;outline:1px dashed var(--gold)}
 .bi-btn{background:none;border:none;color:var(--text2);cursor:pointer;font-size:12px;padding:1px 4px;border-radius:2px;line-height:1}
 .bi-btn:hover{color:var(--gold)}
 .bi-btn.del:hover{color:var(--red)}
@@ -1295,24 +1298,31 @@ function buildSB(){
     buildP2Sel();
     return;
   }
-  const cats = {};
-  library.forEach((b,i)=>{ (cats[b.category]=cats[b.category]||[]).push(i); });
-  Object.keys(cats).forEach(cat=>{
-    const label = document.createElement('div'); label.className='glabel';
-    label.innerHTML = escapeHtml(cat) + ' <span class="gcount">('+cats[cat].length+')</span>';
-    bl.appendChild(label);
-    cats[cat].forEach(i=>{
-      const book = library[i];
-      const d = document.createElement('div');
-      const isRead = readStatus[book.id];
-      d.className = 'bi' + (i === cur ? ' on' : '') + (isRead ? ' read' : '');
-      d.id = 'bi' + i;
-      const badge = book.isPD ? '<span class="pd-mark" title="نص كامل مضمّن">PD</span>' : '<span class="ref-mark" title="صفحة مرجعية">REF</span>';
-      d.innerHTML = `<span class="read-dot"></span><span class="bi-title">${escapeHtml(book.title)}</span>${badge}<span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span>`;
-      d.onclick = () => { collapseSBIfNarrow(false); showBook(i); };
-      d.querySelector('.bi-btn.del').onclick = (e) => { e.stopPropagation(); deleteBook(book.id); };
-      bl.appendChild(d);
-    });
+  const ordered = window.ReaderBookOrder ? ReaderBookOrder.indices() : library.map((_,i)=>i);
+  let lastCat = null;
+  const categoryTotals = {};
+  library.forEach(b=>{ const c=b.category||'غير مصنف'; categoryTotals[c]=(categoryTotals[c]||0)+1; });
+  ordered.forEach(i=>{
+    const book = library[i];
+    if(!book) return;
+    const cat = book.category || 'غير مصنف';
+    if(cat !== lastCat){
+      const label = document.createElement('div'); label.className='glabel';
+      label.innerHTML = escapeHtml(cat) + ' <span class="gcount">('+categoryTotals[cat]+')</span>';
+      bl.appendChild(label); lastCat = cat;
+    }
+    const d = document.createElement('div');
+    const isRead = readStatus[book.id];
+    d.className = 'bi' + (i === cur ? ' on' : '') + (isRead ? ' read' : '');
+    d.id = 'bi' + i;
+    d.setAttribute('data-book-id',book.id);
+    d.draggable = true;
+    const badge = book.isPD ? '<span class="pd-mark" title="نص كامل مضمّن">PD</span>' : '<span class="ref-mark" title="صفحة مرجعية">REF</span>';
+    d.innerHTML = `<span class="read-dot"></span><button class="bi-btn bi-drag-handle" type="button" title="اسحب لترتيب المصدر" aria-label="اسحب لترتيب المصدر">⠿</button><span class="bi-title">${escapeHtml(book.title)}</span>${badge}<span class="bi-actions"><button class="bi-btn bi-order-btn" type="button" data-id="" data-delta="-1" title="نقل إلى الأعلى" aria-label="نقل إلى الأعلى">↑</button><button class="bi-btn bi-order-btn" type="button" data-id="" data-delta="1" title="نقل إلى الأسفل" aria-label="نقل إلى الأسفل">↓</button><button class="bi-btn del" type="button" title="حذف من المكتبة">🗑</button></span>`;
+    d.querySelectorAll('.bi-order-btn').forEach(btn=>btn.setAttribute('data-id',book.id));
+    d.onclick = (e) => { if(e.target.closest('.bi-order-btn,.bi-drag-handle')) return; collapseSBIfNarrow(false); showBook(i); };
+    d.querySelector('.bi-btn.del').onclick = (e) => { e.stopPropagation(); deleteBook(book.id); };
+    bl.appendChild(d);
   });
   buildP2Sel();
 }
@@ -4807,4 +4817,5 @@ window.addEventListener('beforeunload', function(e){
 })();
 </script>
 <script src="../reader-userbooks.js?v=4"></script>
+<script src="../reader-book-order.js?v=1"></script>
 </body></html>

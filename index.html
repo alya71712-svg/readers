@@ -175,6 +175,8 @@ body.panel-hidden .panel-toggle{position:fixed;right:0;top:50%;transform:transla
         <div class="nav-grid">
           <button class="nav-btn" type="button" onclick="openThemes()" title="السيمات"><span class="nav-icon">◐</span>السيمات</button>
           <button class="nav-btn" type="button" onclick="openStats()" title="إحصاءات المكتبة"><span class="nav-icon">▦</span>إحصاءات</button>
+          <button class="nav-btn" type="button" onclick="openRenameReaders()" title="إعادة تسمية القراء"><span class="nav-icon">✎</span>تسمية القراء</button>
+          <button class="nav-btn" type="button" onclick="openCreateReader()" title="إنشاء قارئ فارغ جديد مباشرة"><span class="nav-icon">＋</span>إنشاء قارئ جديد</button>
           <button class="nav-btn" type="button" onclick="openAdd()" title="كيف أضيف أو أغيّر قارئاً"><span class="nav-icon">✎</span>إضافة قارئ</button>
           <button class="nav-btn" type="button" onclick="recheck()" title="إعادة فحص الملفات"><span class="nav-icon">⟳</span>فحص الملفات</button>
           <button class="nav-btn" type="button" onclick="openCloud()" title="المزامنة السحابية"><span class="nav-icon">☁</span>المزامنة</button>
@@ -216,6 +218,14 @@ const READERS=[
  {id:'woman-filo',title:'المرأة في كتابات فيلو',   sub:'Woman in Philo',         desc:'كتابات فيلو عن المرأة والجماعة.',                                           texts:8,  accent:'#4A5E8A', file:'readers/woman_in_filo_writers_reader.html'},
  {id:'template', title:'القالب الفارغ',             sub:'my_reader',              desc:'قارئ بلا كتب، يُنسخ منه أي قارئ جديد.',                                     texts:0,  accent:'#64748B', file:'readers/my_reader.html'}
 ];
+
+const READER_TITLE_OVERRIDES='readers_title_overrides_v1';
+const READER_BASE_TITLES=Object.fromEntries(READERS.map(r=>[r.id,r.title]));
+function applyReaderTitleOverrides(){
+  let saved={};try{saved=JSON.parse(store.get(READER_TITLE_OVERRIDES)||'{}')||{}}catch{}
+  READERS.forEach(r=>{r.title=typeof saved[r.id]==='string'&&saved[r.id].trim()?saved[r.id].trim():READER_BASE_TITLES[r.id]||r.title});
+}
+applyReaderTitleOverrides();
 
 const themes={
  blue:{name:'أزرق هادئ',bg:'#eef2f5',paper:'#fff',ink:'#1e293b',accent:'#2563eb',accent2:'#1d4ed8',line:'#cbd5e1',soft:'#eff6ff'},
@@ -293,6 +303,7 @@ function ago(ts){
 
 // ---------- العرض ----------
 function render(){
+  applyReaderTitleOverrides();
   const q=norm(qEl.value.trim()),last=getLast();
   const list=READERS.filter(r=>!q||norm([r.title,r.sub,r.desc].join(' ')).includes(q));
   grid.replaceChildren();
@@ -1178,6 +1189,7 @@ function applyCustom(entries){
   const RCu=window.ReaderCustom;if(!RCu)return;
   for(let i=READERS.length-1;i>=0;i--)if(READERS[i].custom)READERS.splice(i,1);
   (entries||[]).forEach(e=>{const r=RCu.toReader(e);READERS.push(r);if(typeof READER_KEYS!=='undefined')READER_KEYS[r.id]=r.key});
+  applyReaderTitleOverrides();
   if(window.ReaderCloud&&ReaderCloud.addKeys)ReaderCloud.addKeys((entries||[]).map(e=>e.meta&&e.meta.key));
   // الدردشة والتصدير يقرآن القراء عبر الجسر: نمرّر له القائمة الجديدة، ونفرغ ما حمّله إن تغيّرت نسخة أي قارئ
   const sig=(entries||[]).map(e=>e.id+':'+e.ver).join(',');
@@ -1297,6 +1309,85 @@ function openAdd(){
     fileInp,form,msg,mine,manual());
   fillMine();
   openModal('إضافة قارئ جديد',body);
+}
+
+// ---------- تسمية القراء ----------
+function openRenameReaders(){
+  applyReaderTitleOverrides();
+  const body=el('div',{}), fields=[];
+  body.append(el('p',{text:'غيّر الاسم الذي يظهر في المكتبة. أسماء القراء المدمجين تُحفظ على هذا المتصفح؛ أما القراء المضافون فتُحدّث أسماؤهم في السحابة مع الحفاظ على كتبهم وبياناتهم.'}));
+  READERS.forEach(r=>{
+    const inp=el('input',{type:'text',class:'chat-field',maxlength:'120',value:r.title,'aria-label':'اسم '+r.title});
+    fields.push({reader:r,input:inp});
+    body.append(el('label',{text:r.title,style:'display:block;font-size:13px;margin:10px 0 4px;font-weight:700'}),inp);
+  });
+  const msg=el('div',{class:'status',role:'status',style:'min-height:22px;margin-top:10px'});
+  const save=el('button',{type:'button',text:'حفظ الأسماء'});
+  save.addEventListener('click',async()=>{
+    if(fields.some(x=>!x.input.value.trim())){msg.textContent='لا تترك اسم أي قارئ فارغاً.';return}
+    const changes=fields.map(x=>({reader:x.reader,title:x.input.value.trim().slice(0,120)})).filter(x=>x.title&&x.title!==x.reader.title);
+    const custom=changes.filter(x=>x.reader.custom),builtin=changes.filter(x=>!x.reader.custom);
+    if(changes.some(x=>!x.title)){msg.textContent='اكتب اسماً لكل قارئ.';return}
+    const overrides=(()=>{try{return JSON.parse(store.get(READER_TITLE_OVERRIDES)||'{}')||{}}catch{return {}}})();
+    builtin.forEach(x=>{overrides[x.reader.id]=x.title});
+    store.set(READER_TITLE_OVERRIDES,JSON.stringify(overrides));
+    if(!custom.length){applyReaderTitleOverrides();configureBridge();render();msg.textContent='✓ حُفظت أسماء القراء المدمجين على هذا المتصفح.';return}
+    const RCu=window.ReaderCustom,RC=window.ReaderCloud;
+    if(!RCu||!RC||!RC.configured()||!RC.getCode()){
+      msg.textContent='حُفظت الأسماء المدمجة محلياً. لتسمية القراء المضافين، فعّل المزامنة السحابية أولاً.';return;
+    }
+    save.disabled=true;msg.textContent='جارٍ تحديث أسماء القراء المضافين في السحابة…';
+    const failed=[];
+    for(const x of custom){
+      try{const html=await RCu.getHtml(x.reader.cid);await RCu.publish(html,{id:x.reader.cid,title:x.title,sub:x.reader.sub,desc:x.reader.desc,accent:x.reader.accent});}
+      catch(err){failed.push(x.reader.title+': '+((err&&err.message)||err));}
+    }
+    try{applyCustom(await RCu.list())}catch{applyCustom(RCu.cached())}
+    configureBridge();render();save.disabled=false;
+    msg.textContent=failed.length?'⚠ تم تحديث بعض الأسماء، وتعذّر تحديث: '+failed.join(' — '):'✓ حُفظت الأسماء في المكتبة السحابية وعلى أجهزتك المرتبطة.';
+  });
+  openModal('تسمية القراء',body,el('div',{class:'modal-footer'},[save,el('button',{type:'button',class:'secondary',text:'إغلاق',onclick:closeModal})]));
+}
+
+// ---------- إنشاء قارئ فارغ مباشرة ----------
+function openCreateReader(){
+  const RCu=window.ReaderCustom,RC=window.ReaderCloud;
+  const msg=el('div',{class:'status',role:'status',style:'min-height:22px;margin:8px 0'});
+  const body=el('div',{});
+  if(!RCu||!RC||!RC.configured()){
+    body.append(el('p',{text:'إنشاء قارئ مباشر يحتاج تفعيل المزامنة السحابية مرة واحدة. بعد تفعيلها سيُنشأ القارئ الفارغ في مكتبتك دون تنزيل أو رفع قالب.'}),el('button',{type:'button',text:'☁ إعداد المزامنة',onclick:()=>openCloud()}));
+    openModal('إنشاء قارئ جديد',body);return;
+  }
+  if(!RC.getCode()){
+    body.append(el('p',{text:'اربط هذه المكتبة برمز المزامنة أولاً حتى يظهر القارئ الجديد على أجهزتك.'}),el('button',{type:'button',text:'☁ إعداد المزامنة',onclick:()=>openCloud()}));
+    openModal('إنشاء قارئ جديد',body);return;
+  }
+  if(!RCu.supported()){
+    openModal('إنشاء قارئ جديد',el('p',{text:'متصفحك لا يدعم إنشاء الملف المضغوط المطلوب. حدّث Chrome أو Safari ثم أعد المحاولة.'}));return;
+  }
+  const name=el('input',{type:'text',class:'chat-field',placeholder:'اسم القارئ الجديد',maxlength:'120'});
+  const sub=el('input',{type:'text',class:'chat-field',placeholder:'العنوان بالإنجليزية (اختياري)',dir:'ltr'});
+  const desc=el('input',{type:'text',class:'chat-field',placeholder:'وصف قصير (اختياري)',maxlength:'400'});
+  const color=el('input',{type:'color',value:CUSTOM_COLORS[READERS.filter(r=>r.custom).length%CUSTOM_COLORS.length],style:'width:64px;height:40px;padding:2px;border-radius:10px;border:1px solid var(--line);background:var(--cell)'});
+  const field=(label,input)=>el('div',{style:'margin:9px 0'},[el('label',{text:label,style:'display:block;font-size:13px;margin-bottom:4px'}),input]);
+  const create=el('button',{type:'button',text:'إنشاء قارئ فارغ'});
+  create.addEventListener('click',async()=>{
+    const title=name.value.trim();if(!title){msg.textContent='اكتب اسم القارئ أولاً.';name.focus();return}
+    create.disabled=true;msg.textContent='جارٍ إنشاء القارئ الفارغ في مكتبتك…';
+    try{
+      const response=await fetch('readers/my_reader.html',{cache:'no-store'});
+      if(!response.ok)throw new Error('تعذّر تحميل القالب ('+response.status+').');
+      const html=await response.text();
+      await RCu.publish(html,{title,sub:sub.value.trim(),desc:desc.value.trim(),accent:color.value},t=>{msg.textContent=t});
+      applyCustom(await RCu.list().catch(()=>RCu.cached()));
+      msg.textContent='✓ أُنشئ «'+title+'» فارغاً. افتحه وأضف الكتب؛ زر «📚 حفظ» يحفظ تعديلاته إلى مكتبتك السحابية مباشرة.';
+      name.value='';sub.value='';desc.value='';
+    }catch(err){msg.textContent='✕ '+((err&&err.message)||err)}
+    finally{create.disabled=false}
+  });
+  body.append(el('p',{text:'ينشئ هذا الزر قارئاً جديداً فارغاً من القالب تلقائياً، ويضيفه إلى مكتبتك السحابية. افتحه لإضافة الكتب؛ الحفظ من داخله يحدّث القارئ مباشرة.'}),field('اسم القارئ',name),field('العنوان بالإنجليزية',sub),field('الوصف',desc),field('لون البطاقة',color),msg);
+  openModal('إنشاء قارئ جديد',body,el('div',{class:'modal-footer'},[create,el('button',{type:'button',class:'secondary',text:'إغلاق',onclick:closeModal})]));
+  name.focus();
 }
 
 // ---------- البدء ----------
