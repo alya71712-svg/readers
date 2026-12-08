@@ -46,9 +46,10 @@ function setCode(c){
   var n = normCode(c);
   if(n.length < 16) return false;
   lsSet(LS_CODE, fmtCode(n));
+  linkBanner();
   return true;
 }
-function clearCode(){ lsDel(LS_CODE); }
+function clearCode(){ lsDel(LS_CODE); linkBanner(); }
 function sha256hex(s){
   var enc = new TextEncoder().encode(s);
   return crypto.subtle.digest('SHA-256', enc).then(function(buf){
@@ -289,7 +290,7 @@ function attach(opts){
   att = opts;
   if(!configured()) return;
   if(!getCode()){
-    if(!lsGet(LS_HINT) && opts.toast){
+    if(!lsGet(LS_HINT) && opts.toast && !document.getElementById('rs-unlinked')){
       lsSet(LS_HINT, '1');
       try{ opts.toast('☁ لتفعيل المزامنة بين أجهزتك: الصفحة الرئيسية ← لوحة التحكم ← المزامنة السحابية'); }catch(e){}
     }
@@ -327,13 +328,100 @@ function localAdapter(key){
     stamp: function(){ return 0; }
   };
 }
+/* ---------- الكتب المضافة يدوياً: تنزيلها إلى النسخة المحلية (IndexedDB) التي يقرأها reader-userbooks.js ---------- */
+function booksStore(mode, fn){
+  return new Promise(function(res, rej){
+    var o = indexedDB.open('readers_userbooks', 1);
+    o.onupgradeneeded = function(){ o.result.createObjectStore('lib'); };
+    o.onerror = function(){ rej(new Error('idb')); };
+    o.onsuccess = function(){
+      var db = o.result, tx = db.transaction('lib', mode), out = {};
+      fn(tx.objectStore('lib'), out);
+      tx.oncomplete = function(){ db.close(); res(out.value); };
+      tx.onabort = function(){ db.close(); rej(new Error('idb')); };
+    };
+  });
+}
+/* ينزّل ما ينقص من كتب قارئ واحد ولا يرفع شيئاً. يعيد عدد الكتب التي وصلت الآن. */
+function pullBooks(key){
+  if(!window.indexedDB) return Promise.resolve(0);
+  var pendDel = {};
+  try{ pendDel = JSON.parse(lsGet(key + '_userbooks_pending') || '{}').del || {}; }catch(e){}
+  return sha256hex('readers-sync:' + getCode()).then(function(hash){
+    function get(k){ return rpc('rs_get', { p_hash: hash, p_reader: k }); }
+    return get('userbooks2:' + key).then(function(r){
+      var idx = r && r.payload;
+      if(!idx) return 0;
+      return booksStore('readonly', function(st, out){
+        var q = st.get(key); q.onsuccess = function(){ out.value = q.result || {}; };
+      }).then(function(have){
+        var missing = Object.keys(idx.books || {}).filter(function(id){ return !have[id] && !pendDel[id]; });
+        var fresh = {};
+        return missing.reduce(function(p, id){
+          return p.then(function(){ return get('ub:' + key + ':' + id); }).then(function(x){
+            var bk = x && x.payload && x.payload.book;
+            if(bk) fresh[id] = bk;
+          });
+        }, Promise.resolve()).then(function(){
+          var n = Object.keys(fresh).length;
+          return booksStore('readwrite', function(st){
+            var q = st.get(key);
+            q.onsuccess = function(){
+              var all = q.result || {}, id;
+              for(id in fresh) all[id] = fresh[id];
+              for(id in (idx.del || {})) delete all[id];
+              st.put(all, key);
+            };
+          }).then(function(){ return n; });
+        });
+      });
+    });
+  });
+}
+
+/* ---------- تنبيه ظاهر على الجهاز غير المربوط ---------- */
+var bannerClosed = false;
+function linkBanner(){
+  if(typeof document === 'undefined' || !document.body) return;
+  var old = document.getElementById('rs-unlinked');
+  if(!configured() || getCode() || bannerClosed){ if(old) old.remove(); return; }
+  if(old) return;
+  var box = document.createElement('div');
+  box.id = 'rs-unlinked';
+  box.setAttribute('role', 'alert');
+  box.dir = 'rtl';
+  box.style.cssText = 'position:fixed;top:64px;left:8px;right:8px;max-width:560px;margin:0 auto;z-index:99990;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;border:2px solid #b45309;background:#fef3c7;color:#451a03;font:15px/1.6 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25)';
+  var text = document.createElement('div');
+  text.style.cssText = 'flex:1 1 220px';
+  text.textContent = '⚠ هذا الجهاز غير مربوط بالمزامنة: لن تصل إليه كتبك وإشاراتك من أجهزتك الأخرى.';
+  var css = 'min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid #b45309;font:inherit;cursor:pointer;';
+  var go = document.createElement('button');
+  go.type = 'button'; go.textContent = '☁ ربط الجهاز';
+  go.style.cssText = css + 'background:#b45309;color:#fff';
+  go.onclick = function(){
+    if(typeof window.openCloud === 'function'){ box.remove(); window.openCloud(); }
+    else location.href = (/\/readers\/[^\/]*$/.test(location.pathname) ? '../' : '') + 'index.html#sync';
+  };
+  var no = document.createElement('button');
+  no.type = 'button'; no.textContent = '✕'; no.setAttribute('aria-label', 'إخفاء التنبيه');
+  no.style.cssText = css + 'background:transparent;color:inherit';
+  no.onclick = function(){ bannerClosed = true; box.remove(); };
+  box.appendChild(text); box.appendChild(go); box.appendChild(no);
+  if(typeof window.openCloud === 'function') box.style.zIndex = '15';   // في الصفحة الرئيسية: تحت النوافذ المنبثقة
+  document.body.appendChild(box);
+}
+if(typeof document !== 'undefined' && document.addEventListener){
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', linkBanner);
+  else setTimeout(linkBanner, 0);
+}
+
 function syncAll(onProgress){
   var results = [], i = 0;
   function next(){
     if(i >= ALL_KEYS.length) return Promise.resolve(results);
     var key = ALL_KEYS[i++];
     return syncOne(localAdapter(key)).then(function(info){
-      results.push({ key:key, ok:true, info:info });
+      return pullBooks(key).then(function(n){ results.push({ key:key, ok:true, info:info, books:n }); });
     }).catch(function(err){
       results.push({ key:key, ok:false, error:String(err && err.message || err) });
     }).then(function(){ if(onProgress) onProgress(i, ALL_KEYS.length); return next(); });
