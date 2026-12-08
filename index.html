@@ -193,7 +193,7 @@ body.panel-hidden .panel-toggle{position:fixed;right:0;top:50%;transform:transla
 <div class="modal-backdrop" id="modalBackdrop" onclick="backdropClose(event)"><div class="modal" id="modal"></div></div>
 
 <script src="cloud-config.js?v=1"></script>
-<script src="cloud-sync.js?v=4"></script>
+<script src="cloud-sync.js?v=5"></script>
 <script src="reader-custom.js?v=2"></script>
 <script src="reader-numbers.js?v=1"></script>
 <script src="research-files.js?v=2"></script>
@@ -409,7 +409,7 @@ function openCloud(){
     return;
   }
   const st=RC.status(), code=RC.getCode();
-  const msg=el('div',{class:'status',role:'status',style:'min-height:20px;margin:8px 0'});
+  const msg=el('div',{class:'status',role:'status',style:'min-height:20px;margin:8px 0','data-cloud-msg':'1'});
   const say=t=>{msg.textContent=t};
   const body=el('div',{});
   const fmt=c=>c.replace(/(.{5})(?=.)/g,'$1-');
@@ -429,8 +429,10 @@ function openCloud(){
         if(!RC.setCode(inp.value)){say('الرمز غير صالح — 20 حرفاً/رقماً (تُهمل الشرطات والمسافات).');return}
         say('جارٍ الدمج مع السحابة…');
         const r=await RC.syncAll(); const ok=r.filter(x=>x.ok).length;
-        say(ok===r.length?'✓ تم الربط ودُمجت بياناتك مع السحابة.':'⚠ تعذّرت مزامنة '+(r.length-ok)+' قارئ.');
+        const books=r.reduce((s,x)=>s+(x.books||0),0);
+        const done=ok===r.length?'✓ تم الربط ودُمجت بياناتك مع السحابة. الكتب المضافة التي وصلت: '+books:'⚠ تعذّرت مزامنة '+(r.length-ok)+' قارئ — اضغط «مزامنة كل القراء الآن». الكتب التي وصلت: '+books;
         openCloud();
+        const after=document.querySelector('[data-cloud-msg]'); if(after) after.textContent=done;
       }}),
       msg
     );
@@ -448,7 +450,8 @@ function openCloud(){
       el('button',{type:'button',text:'مزامنة كل القراء الآن',onclick:async()=>{
         say('جارٍ المزامنة…');
         const r=await RC.syncAll((i,n)=>say('جارٍ المزامنة… '+i+' / '+n)); const ok=r.filter(x=>x.ok).length;
-        say(ok===r.length?'✓ تمت مزامنة القراء العشرة.':'⚠ نجحت '+ok+' من '+r.length+' — أعيدي المحاولة عند توفر اتصال أفضل.');
+        const books=r.reduce((s,x)=>s+(x.books||0),0);
+        say(ok===r.length?'✓ تمت مزامنة القراء العشرة. كتب مضافة جديدة وصلت: '+books:'⚠ نجحت '+ok+' من '+r.length+' — أعيدي المحاولة عند توفر اتصال أفضل.');
       }}),
       el('hr'),
       el('button',{type:'button',class:'secondary',text:'فصل هذا الجهاز عن السحابة',onclick:()=>{
@@ -1308,6 +1311,7 @@ configureBridge();
   qEl.addEventListener('input',render);
   render();
   checkFiles();
+  if(location.hash==='#sync'){history.replaceState(null,'',location.pathname+location.search);openCloud();}
   await loadCustom();
   const requestedTool=new URLSearchParams(location.search).get('open');
   if(requestedTool==='organized'||requestedTool==='chat'){
