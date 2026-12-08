@@ -1,6 +1,7 @@
-/* reader-userbooks.js v4 — مزامنة الكتب المضافة يدوياً («➕ إضافة كتاب») عبر تخزين المزامنة الخاص.
+/* reader-userbooks.js v5 — مزامنة الكتب المضافة يدوياً («➕ إضافة كتاب») عبر تخزين المزامنة الخاص.
    صف لكل كتاب + فهرس في reader_sync (دالتا rs_get/rs_put، بنفس رمز المزامنة). لا شيء يُرفع إلى المستودع.
-   v4: نسخة محلية من الكتب المضافة (IndexedDB) + استعادة آخر كتاب مفتوح محلياً وبين الأجهزة. */
+   v4: نسخة محلية من الكتب المضافة (IndexedDB) + استعادة آخر كتاب مفتوح محلياً وبين الأجهزة.
+   v5: تحديث نص كتاب موجود محلياً عندما يرفع الفهرس السحابي رقم نسخته (idx.books[id] > النسخة المحلية)، دون المساس بالإشارات والتظليل (المراسي بالفقرة). */
 (function(){
 'use strict';
 
@@ -68,6 +69,9 @@ var queue = Promise.resolve();
 function say(m){ try{ toast(m); }catch(e){ console.log(m); } }
 function readPend(){ try{ return JSON.parse(localStorage.getItem(PEND)) || {add:{},del:{}}; }catch(e){ return {add:{},del:{}}; } }
 var pend = readPend();                         // تغييرات لم تصل السحابة بعد
+var REVKEY = LOCAL_STORAGE_KEY + '_ubrev';       // رقم نسخة كل كتاب مضاف كما رآه هذا الجهاز آخر مرة
+function readRevs(){ try{ return JSON.parse(localStorage.getItem(REVKEY)) || {}; }catch(e){ return {}; } }
+function saveRevs(r){ try{ localStorage.setItem(REVKEY, JSON.stringify(r)); }catch(e){} }
 function savePend(){ try{ localStorage.setItem(PEND, JSON.stringify(pend)); return true; }catch(e){ return false; } }
 
 function apply(data){
@@ -130,10 +134,35 @@ function run(attempt){
           savePend();
           var got = 0;
           var missing = Object.keys(idx.books).filter(function(id){ return !library.some(function(b){ return b.id === id; }) && !pend.del[id]; });
+          var revs = readRevs();
           return each(missing, function(id){
             return get(hash, bookRow(id)).then(function(x){
               var bk = x && x.payload && x.payload.book;
-              if(bk){ var one = {}; one[id] = bk; apply({books:one, del:{}}); got++; }
+              if(bk){ var one = {}; one[id] = bk; apply({books:one, del:{}}); got++; revs[id] = Number(idx.books[id]) || 1; }
+            });
+          }).then(function(){
+            // كتب موجودة محلياً لكن نسختها السحابية أحدث (رقم النسخة في الفهرس أكبر): نستبدل نصها
+            var stale = Object.keys(idx.books).filter(function(id){
+              return !pend.add[id] && !pend.del[id] && library.some(function(b){ return b.id === id; })
+                && (Number(idx.books[id]) || 1) > (revs[id] || 1);
+            });
+            var upd = [];
+            return each(stale, function(id){
+              return get(hash, bookRow(id)).then(function(x){
+                var bk = x && x.payload && x.payload.book;
+                if(!bk || typeof bk.content !== 'string') return;
+                var cur = null; library.forEach(function(b){ if(b.id === id) cur = b; });
+                if(!cur) return;
+                cur.content = bk.content;
+                if(bk.title) cur.title = bk.title;
+                revs[id] = Number(idx.books[id]) || 1; upd.push(cur.title || id);
+              });
+            }).then(function(){
+              saveRevs(revs);
+              if(upd.length){
+                reflowUserBooks(); syncLibraryData(); saveCache();
+                say('☁ تحدّث نص: ' + upd.join('، ') + ' — أعد فتح الكتاب لرؤية التعديل');
+              }
             });
           }).then(function(){
             apply({books:{}, del:idx.del});
