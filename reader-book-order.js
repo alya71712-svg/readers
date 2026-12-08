@@ -1,4 +1,4 @@
-/* reader-book-order.js v3 — ترتيب يدوي وتسمية عرض لقائمة المصادر دون تغيير فهارس library الثابتة.
+/* reader-book-order.js v4 — ترتيب يدوي وتسمية عرض وتلميح كامل لقائمة المصادر دون تغيير فهارس library الثابتة.
    يدعم السحب بالفأرة، السحب باللمس على المقبض، وأزرار أعلى/أسفل المناسبة للهاتف. */
 (function(){
 'use strict';
@@ -108,7 +108,13 @@ function applyTitleOverrides(bl){
   var books=new Map();library.forEach(function(book){if(book&&book.id)books.set(book.id,book);});
   bl.querySelectorAll('.bi[data-book-id]').forEach(function(row){
     var id=row.getAttribute('data-book-id'),label=row.querySelector('.bi-title'),book=books.get(id);
-    if(label)label.textContent=titleOverrides[id]||(book?book.title:label.textContent);
+    if(label){
+      var fullTitle=titleOverrides[id]||(book?book.title:label.textContent);
+      label.textContent=fullTitle;
+      label.title=fullTitle;
+      label.setAttribute('aria-label',fullTitle);
+      row.title=fullTitle;
+    }
   });
 }
 var titleEditor=null;
