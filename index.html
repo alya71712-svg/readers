@@ -417,11 +417,12 @@ function readCachedUserBooks(key){
   });
 }
 async function countReaderBooks(reader){
-  let books,partial=false;
+  let books,partial=false,sizeBytes=null;
   try{
     let html;
     if(reader.custom&&window.ReaderCustom)html=await ReaderCustom.getHtml(reader.cid);
-    else{const res=await fetch(reader.file,{cache:'no-cache'});if(!res.ok)throw new Error('تعذّر تحميل الملف');html=await res.text()}
+    else{const res=await fetch(reader.file,{cache:'no-cache'});if(!res.ok)throw new Error('تعذّر تحميل الملف');const blob=await res.blob();sizeBytes=blob.size;html=await blob.text()}
+    if(sizeBytes===null)sizeBytes=new Blob([html]).size;
     books=readLibraryBooks(html);
   }catch{books=[];partial=true}
   const ids=new Set(books.map(b=>String(b.id)));
@@ -433,10 +434,11 @@ async function countReaderBooks(reader){
     Object.keys(pending.del||{}).forEach(id=>ids.delete(String(id)));
   }
   const fallbackCount=partial?(reader.texts||0):0;
-  return {reader,count:ids.size+fallbackCount,partial};
+  return {reader,count:ids.size+fallbackCount,sizeBytes,partial};
 }
 async function openStats(){
   const row=(a,b)=>el('div',{class:'stat-row'},[el('span',{text:a}),el('b',{text:String(b)})]);
+  const sizeLabel=bytes=>bytes===null?'الحجم غير متاح':(bytes/1048576).toFixed(2)+' ميجابايت';
   const body=el('div',{},[el('p',{class:'status',role:'status',text:'جارٍ تحديث أعداد الكتب…'})]);
   openModal('إحصاءات المكتبة',body);
   try{
@@ -447,12 +449,12 @@ async function openStats(){
     const readers=READERS.slice(),counts=await Promise.all(readers.map(countReaderBooks));
     const total=counts.reduce((sum,x)=>sum+x.count,0),filled=counts.filter(x=>x.count>0).length;
     body.replaceChildren(row('عدد القراء',readers.length),row('قراء لديهم كتب',filled),row('إجمالي الكتب',total));
-    counts.filter(x=>x.count>0).sort((a,b)=>b.count-a.count).forEach(x=>body.appendChild(row(x.reader.title,x.count)));
+    counts.sort((a,b)=>b.count-a.count).forEach(x=>body.appendChild(row(x.reader.title,x.count+' كتاب · '+sizeLabel(x.sizeBytes))));
     const partial=counts.filter(x=>x.partial).length,failed=syncResults.filter(x=>!x.ok).length;
     const note=linked
       ?(failed?'تعذّر تحديث المزامنة لبعض القراء؛ قد تكون أعداد الكتب المضافة من أجهزة أخرى غير مكتملة.':'تم تحديث الكتب المضافة من المزامنة السحابية.')
       :'تشمل الإحصاءات الملفات والكتب المتاحة على هذا الجهاز فقط؛ اربط المزامنة لاحتساب كتب الأجهزة الأخرى.';
-    body.appendChild(el('p',{class:'status',role:'status',text:note+(partial?' تعذّرت قراءة '+partial+' ملفات، واستُخدم آخر عدد معروف لبعضها.':'')}));
+    body.appendChild(el('p',{class:'status',role:'status',text:note+(partial?' تعذّرت قراءة '+partial+' ملفات، واستُخدم آخر عدد معروف لبعضها.':'')+' الأحجام المعروضة هي أحجام ملفات HTML، ولا تشمل الكتب المضافة المحفوظة منفصلة على الجهاز.'}));
   }catch(err){body.replaceChildren(el('p',{class:'status',role:'status',text:'تعذّر تحديث الإحصاءات: '+((err&&err.message)||err)}))}
 }
 function openCloud(){
