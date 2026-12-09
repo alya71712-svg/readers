@@ -1,4 +1,4 @@
-/* reader-book-order.js v4 — ترتيب يدوي وتسمية عرض وتلميح كامل لقائمة المصادر دون تغيير فهارس library الثابتة.
+/* reader-book-order.js v5 — ترتيب يدوي محفوظ محلياً ونسخة IndexedDB احتياطية دون تغيير فهارس library الثابتة.
    يدعم السحب بالفأرة، السحب باللمس على المقبض، وأزرار أعلى/أسفل المناسبة للهاتف. */
 (function(){
 'use strict';
@@ -7,6 +7,27 @@ if(window.ReaderBookOrder) return;
 function jsonArray(text){ try{ var v=JSON.parse(text||'[]'); return Array.isArray(v)?v:[]; }catch(_){ return []; } }
 function bookIds(){ return (typeof library!=='undefined' && Array.isArray(library)) ? library.map(function(b){return b&&b.id;}).filter(Boolean) : []; }
 function storageKey(){ return (typeof LOCAL_STORAGE_KEY==='string'?LOCAL_STORAGE_KEY:'reader')+'_book_order_v1'; }
+function storageTimeKey(){ return storageKey()+'_saved_at'; }
+function readStorageTime(){ try{ return Number(localStorage.getItem(storageTimeKey()))||0; }catch(_){ return 0; } }
+var savedAt=readStorageTime(), orderRevision=0;
+function orderDb(mode,callback){
+  if(!window.indexedDB)return;
+  try{
+    var request=indexedDB.open('readers_book_order',1);
+    request.onupgradeneeded=function(){ if(!request.result.objectStoreNames.contains('orders'))request.result.createObjectStore('orders'); };
+    request.onsuccess=function(){
+      var db=request.result,tx;
+      try{tx=db.transaction('orders',mode);callback(tx.objectStore('orders'),db,tx);}
+      catch(_){db.close();}
+      if(tx){tx.oncomplete=tx.onerror=tx.onabort=function(){db.close();};}
+    };
+    request.onerror=function(){};
+  }catch(_){ }
+}
+function saveOrderBackup(){
+  var record={order:normalize().slice(),ts:savedAt||Date.now()};
+  orderDb('readwrite',function(store){store.put(record,storageKey());});
+}
 function getSeed(){ var node=document.getElementById('reader-book-order-data'); return node?jsonArray(node.textContent):[]; }
 var order=getSeed();
 try{ var stored=localStorage.getItem(storageKey()); if(stored!==null) order=jsonArray(stored); }catch(_){ }
@@ -30,14 +51,15 @@ function indices(){
 function cloudOrderSync(){
   var RC=window.ReaderCloud;if(!RC||!RC.configured()||!RC.getCode()||!RC._hash||!RC._rpc)return;
   var key=(typeof LOCAL_STORAGE_KEY==='string'?LOCAL_STORAGE_KEY:'reader')+'_bookorder';
-  var local={order:normalize().slice(),ts:Date.now()};
+  var local={order:normalize().slice(),ts:Math.max(savedAt,Date.now())};
   try{var raw=localStorage.getItem(key+'_cloud');if(raw){var prev=JSON.parse(raw);if(prev&&prev.ts>local.ts)local=prev;}}catch(_){ }
   RC._hash().then(function(hash){
     function attempt(n){if(n>4)return Promise.resolve();
       return RC._rpc('rs_get',{p_hash:hash,p_reader:key}).then(function(remote){
         var rp=remote&&remote.payload;
         if(rp&&Array.isArray(rp.order)&&Number(rp.ts||0)>Number(local.ts||0)){
-          order=rp.order;normalize();try{localStorage.setItem(storageKey(),JSON.stringify(order));}catch(_){ }
+          order=rp.order;normalize();savedAt=Number(rp.ts)||Date.now();try{localStorage.setItem(storageKey(),JSON.stringify(order));localStorage.setItem(storageTimeKey(),String(savedAt));}catch(_){ }
+          saveOrderBackup();
           writeSeed();if(typeof buildSB==='function')buildSB();
           local=rp;
         }
@@ -53,7 +75,9 @@ function cloudOrderSync(){
 }
 function persist(){
   normalize();
-  try{localStorage.setItem(storageKey(),JSON.stringify(order));}catch(_){ }
+  savedAt=Math.max(Date.now(),savedAt+1);orderRevision++;
+  try{localStorage.setItem(storageKey(),JSON.stringify(order));localStorage.setItem(storageTimeKey(),String(savedAt));}catch(_){ }
+  saveOrderBackup();
   writeSeed();
   cloudOrderSync();
   if(typeof libraryDirty!=='undefined') libraryDirty=true;
@@ -63,7 +87,7 @@ function rebuild(){
   persist();
   if(typeof buildSB==='function') buildSB();
   if(typeof populateCompareSelects==='function') populateCompareSelects();
-  if(typeof toast==='function') toast('تم تحديث ترتيب الكتب. اضغط «📚 حفظ» لتثبيته في نسخة القارئ.');
+  if(typeof toast==='function') toast('✓ تم حفظ ترتيب الكتب على هذا الجهاز.');
 }
 function move(id,delta){
   normalize(); var i=order.indexOf(id), j=i+delta;
@@ -209,6 +233,17 @@ function hasFilteredRows(bl){ return Array.prototype.some.call(bl.querySelectorA
 function install(){
   if(typeof library==='undefined'||!Array.isArray(library)) return;
   normalize(); writeSeed();
+  var revisionAtOpen=orderRevision, timeAtOpen=savedAt;
+  orderDb('readonly',function(store,db){
+    var request=store.get(storageKey());
+    request.onsuccess=function(){
+      var backup=request.result;
+      if(!backup||!Array.isArray(backup.order)||Number(backup.ts||0)<=timeAtOpen||orderRevision!==revisionAtOpen)return;
+      order=backup.order;savedAt=Number(backup.ts)||Date.now();normalize();
+      try{localStorage.setItem(storageKey(),JSON.stringify(order));localStorage.setItem(storageTimeKey(),String(savedAt));}catch(_){ }
+      writeSeed();if(typeof buildSB==='function')buildSB();
+    };
+  });
   wrapLegacyBuilder();
   if(typeof buildSB==='function') buildSB();
   // يجعل السابق/التالي يتبع التسلسل الظاهر في الفهرس، مع إبقاء فهارس library ثابتة.
