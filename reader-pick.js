@@ -1,9 +1,9 @@
-/* reader-pick.js v1 — تحديد الفقرات بمربّعات صغيرة ثم نسخها ومشاركتها (للقراء العشرة).
+/* reader-pick.js v6 — تحديد الفقرات بمربّعات صغيرة ثم نسخها ومشاركتها (للقراء العشرة).
    • مربّع ☐ بجوار رقم كل فقرة في النص؛ الضغط يضع ✓ وتصير الفقرة «مختارة».
    • مربّع مماثل بجوار كل نتيجة في كل أنواع البحث: العالمي، الموضوعي، المتقدم، المقارنة الدلالية والنصية.
      (النتيجة تُضاف بفقرتها الكاملة ورقمها واسم الكتاب، لا بالمقتطف القصير فقط.)
-   • شريط عائم يعرض عدد المختار: «نسخ لـ Claude» ينسخ ويفتح مشاركة تطبيقات الهاتف معاً، و«مراجعة» تفتح قائمة المختار
-     مع سؤالك البحثي ومنصات الذكاء الاصطناعي والبحث العلمي.
+   • شريط عائم يعرض عدد المختار: «مشاركة» تنسخ وتفتح مشاركة تطبيقات الهاتف، و«المنصات» تفتح قائمة المختار
+     مع سؤالك البحثي ونماذج الذكاء الاصطناعي وكل منصات البحث العلمي في اللوحة الجانبية.
    • أزرار «نسخ … لـ Claude.ai» القديمة (التحليل العميق وسؤال البحث) تفتح هي أيضاً مشاركة الهاتف.
    لا يُرسَل أي نص إلا عند ضغطك على نسخ أو مشاركة أو منصة. المربّعات فارغة النص فلا تغيّر مواضع التظليل والبحث. */
 (function(){
@@ -12,16 +12,34 @@
   var KEY_Q = 'exportShare.question.v1';   // نفس خانة السؤال في لوحة التصدير بالرئيسية
   var SS_KEY = 'readerPick.v1';
   var MAX_ITEM = 2500, MAX_PACK = 40000, MAX_URL = 6000;
-  var PLAT = [
-    { name: 'Claude', url: 'https://claude.ai/new', deep: 'https://claude.ai/new?q=' },
-    { name: 'ChatGPT', url: 'https://chatgpt.com/', deep: 'https://chatgpt.com/?q=' },
+  // نماذج الذكاء الاصطناعي (مطابقة لقائمة صفحة ai-models)
+  var AI_MODELS = [
+    { name: 'Claude', url: 'https://claude.ai/new', deepLink: 'https://claude.ai/new?q=' },
+    { name: 'ChatGPT', url: 'https://chatgpt.com/', deepLink: 'https://chatgpt.com/?q=' },
     { name: 'Gemini', url: 'https://gemini.google.com/' },
-    { name: 'Consensus', url: 'https://consensus.app/search/' },
-    { name: 'Perplexity', url: 'https://www.perplexity.ai/', deep: 'https://www.perplexity.ai/search?q=' },
-    { name: 'NotebookLM', url: 'https://notebooklm.google.com/' },
-    { name: 'Elicit', url: 'https://elicit.com/' },
-    { name: 'Scite', url: 'https://scite.ai/assistant' }
+    { name: 'Perplexity', url: 'https://www.perplexity.ai/', deepLink: 'https://www.perplexity.ai/search?q=' },
+    { name: 'DeepSeek', url: 'https://chat.deepseek.com/' },
+    { name: 'Grok', url: 'https://grok.com/' },
+    { name: 'Kimi', url: 'https://www.kimi.com/' },
+    { name: 'Qwen', url: 'https://chat.qwen.ai/' },
+    { name: 'Manus', url: 'https://manus.im/' },
+    { name: 'Genspark', url: 'https://www.genspark.ai/' },
+    { name: 'YouMind', url: 'https://youmind.com/' },
+    { name: 'Meta AI', url: 'https://www.meta.ai/' }
   ];
+  /* مجموعة النماذج ثم كل مجموعات «منصات البحث العلمي» في اللوحة الجانبية (دون تكرار) */
+  function platformGroups(){
+    var seen = {}, groups = [{ group: 'نماذج الذكاء الاصطناعي', items: AI_MODELS }];
+    AI_MODELS.forEach(function(p){ seen[p.url.split('/')[2]] = 1; });
+    (window.ReaderPlatforms || []).forEach(function(g){
+      var rest = g.items.filter(function(p){
+        if(p.id === 'gemini-deep-research') return true;
+        return !seen[p.url.split('/')[2]];
+      });
+      if(rest.length) groups.push({ group: g.group, items: rest });
+    });
+    return groups;
+  }
   var PRESETS = [
     ['فحص الدقة', 'ما مدى دقة الأفكار الواردة في هذه المقتطفات، وكيف تفسّرها الدراسات والمصادر الأولية ذات الصلة؟'],
     ['أدلة معارضة', 'ما الدراسات والأدلة التي تعارض هذه الأفكار أو تقيّدها أو تقترح تفسيراً بديلاً لها؟'],
@@ -237,6 +255,12 @@
     });
     return head + body.join('\n\n') + (omitted ? '\n\n(… ' + omitted + ' فقرة لم تُدرج لطول النص؛ قلّل المحدد.)' : '') + tail;
   }
+  /* استعلام قصير للفهارس ومحركات البحث: لا تقبل فقرة كاملة */
+  function buildShortQuery(){
+    var q = $('pk-q'), typed = oneLine(q ? q.value : lsGet(KEY_Q));
+    if(typed) return clip(typed, 200);
+    return clip(sortedItems()[0].text, 200);
+  }
   function buildDeep(platform){
     var q = question().slice(0, 300), list = sortedItems(), raw = 800;
     for(var t = 0; t < 6; t++){
@@ -246,7 +270,7 @@
         if(used + b.length > raw && i > 0) break;
         parts.push(b); used += b.length;
       }
-      var url = platform.deep + encodeURIComponent(parts.join('\n') + '\nأجب بالعربية.');
+      var url = platform.deepLink + encodeURIComponent(parts.join('\n') + '\nأجب بالعربية.');
       if(url.length <= MAX_URL) return url;
       raw = Math.floor(raw / 2);
     }
@@ -272,28 +296,41 @@
   }
   function needItems(){ if(!items.length){ say('حدّد فقرة واحدة على الأقل أولاً'); return false; } return true; }
 
-  /* ينسخ ثم يفتح مشاركة الهاتف في الضغطة نفسها */
+  /* ينسخ ثم يفتح مشاركة تطبيقات الهاتف في الضغطة نفسها */
   function copyAndShare(){
     if(!needItems()) return;
     var text = buildPrompt(), n = items.length, copied = copySync(text);
-    if(typeof navigator.share !== 'function'){ say(copied ? '✓ نُسخت ' + n + ' فقرة — الصقها في Claude.ai' : 'تعذّر النسخ التلقائي'); return; }
+    if(typeof navigator.share !== 'function'){ say(copied ? 'مشاركة التطبيقات غير متاحة في هذا المتصفح؛ نُسخت ' + n + ' فقرة' : 'المشاركة غير متاحة وتعذّر النسخ'); return; }
+    var failed = function(){ say(copied ? 'تعذّرت المشاركة؛ النص منسوخ، الصقه في التطبيق' : 'تعذّرت المشاركة'); };
     try{
       navigator.share({ title: 'مقتطفات من «القراء العشرة»', text: text }).then(function(){
-        say('✓ نُسخت ' + n + ' فقرة وعادت المشاركة');
+        say('✓ تمت مشاركة ' + n + ' فقرة');
       }, function(e){
-        say(e && e.name === 'AbortError' ? (copied ? '✓ نُسخت ' + n + ' فقرة (أُلغيت المشاركة)' : 'أُلغيت المشاركة') : (copied ? '✓ نُسخ النص — الصقه في Claude.ai' : 'تعذّرت المشاركة'));
+        if(e && e.name === 'AbortError') say(copied ? 'أُلغيت المشاركة (النص منسوخ)' : 'أُلغيت المشاركة');
+        else failed();
       });
-    }catch(e){ say(copied ? '✓ نُسخ النص — الصقه في Claude.ai' : 'تعذّرت المشاركة'); }
+    }catch(e){ failed(); }
+  }
+  function copyOnly(){
+    if(!needItems()) return;
+    say(copySync(buildPrompt()) ? '✓ نُسخت ' + items.length + ' فقرة مع سؤالك' : 'تعذّر النسخ التلقائي');
   }
   function launch(p){
     if(!needItems()) return;
-    var full = buildPrompt(), copied = copySync(full), target = p.url, pre = false;
-    if(p.deep){ var d = buildDeep(p); if(d){ target = d; pre = true; } }
+    var short = p.mode === 'search' || p.mode === 'seed';
+    var full = short ? buildShortQuery() : buildPrompt(p.id === 'scholarcy' ? 4800 : MAX_PACK);
+    var copied = copySync(full), target = p.url, pre = false;
+    if(p.deepLink){
+      if(short){ target = p.deepLink + encodeURIComponent(full); pre = true; }
+      else { var d = buildDeep(p); if(d){ target = d; pre = true; } }
+    }
     var w = null;
     try{ w = window.open(target, '_blank'); }catch(e){}
     if(w){ try{ w.opener = null; }catch(e){} }
-    if(!w){ say((copied ? 'نُسخت الفقرات. ' : '') + 'حظر المتصفح فتح ' + p.name + ' تلقائياً؛ اسمح بالنوافذ المنبثقة لهذا الموقع ثم اضغط الزر مرة أخرى.'); return; }
-    say(pre ? '✓ فُتحت ' + p.name + ' وسؤالك جاهز (نسخة مختصرة)، والكاملة منسوخة' : (copied ? '✓ نُسخت الفقرات — الصقها في ' + p.name : 'تعذّر النسخ تلقائياً'));
+    if(!w){ say((copied ? 'نُسخ النص. ' : '') + 'حظر المتصفح فتح ' + p.name + ' تلقائياً؛ اسمح بالنوافذ المنبثقة لهذا الموقع ثم اضغط الزر مرة أخرى.'); return; }
+    if(pre) say('✓ فُتحت ' + p.name + ' وسؤالك جاهز، والنص منسوخ');
+    else if(!copied) say('تعذّر النسخ تلقائياً');
+    else say(short ? '✓ نُسخ استعلام قصير — الصقه في خانة البحث في ' + p.name : '✓ نُسخت الفقرات — الصقها في ' + p.name);
   }
 
   /* ---------- الشريط العائم ---------- */
@@ -303,8 +340,8 @@
     var n = el('span', { 'class': 'pk-n', id: 'pk-n', text: '✓ 0' });
     bar = el('div', { id: 'pk-bar', translate: 'no', dir: 'rtl' }, [
       n,
-      el('button', { type: 'button', 'class': 'pk-b pk-go', text: '📋 نسخ لـ Claude', onclick: copyAndShare }),
-      el('button', { type: 'button', 'class': 'pk-b', text: '👁 مراجعة', onclick: openSheet }),
+      el('button', { type: 'button', 'class': 'pk-b pk-go', text: '📤 مشاركة', onclick: copyAndShare }),
+      el('button', { type: 'button', 'class': 'pk-b', text: '🔬 المنصات', onclick: openSheet }),
       el('button', { type: 'button', 'class': 'pk-b', text: '✕', 'aria-label': 'مسح التحديد', onclick: function(){ if(items.length && confirm('مسح كل الفقرات المختارة (' + items.length + ')؟')){ items = []; byKey = Object.create(null); afterChange(); } } })
     ]);
     document.body.appendChild(bar);
@@ -325,7 +362,11 @@
     q.value = lsGet(KEY_Q) || '';
     q.addEventListener('input', function(){ lsSet(KEY_Q, q.value); });
     var chips = el('div', { 'class': 'pk-chips' }, PRESETS.map(function(p){ return el('button', { type: 'button', text: p[0], onclick: function(){ q.value = p[1]; lsSet(KEY_Q, q.value); } }); }));
-    var plats = el('div', { 'class': 'pk-plat' }, PLAT.map(function(p){ return el('button', { type: 'button', text: p.name + ' ↗', onclick: function(){ launch(p); } }); }));
+    var plats = el('div', {});
+    platformGroups().forEach(function(g){
+      plats.appendChild(el('div', { 'class': 'pk-h', text: g.group }));
+      plats.appendChild(el('div', { 'class': 'pk-plat' }, g.items.map(function(p){ return el('button', { type: 'button', text: p.name + ' ↗', onclick: function(){ launch(p); } }); })));
+    });
     var box = el('div', { 'class': 'pk-box-sheet' }, [
       el('div', { 'class': 'pk-hd' }, [
         el('b', { id: 'pk-ttl', text: 'الفقرات المختارة' }),
@@ -334,7 +375,8 @@
       el('div', { id: 'pk-list' }),
       el('div', { 'class': 'pk-h', text: 'سؤالك' }), q, chips,
       el('div', { 'class': 'pk-acts' }, [
-        el('button', { type: 'button', 'class': 'pk-b pk-go', text: '📋 نسخ لـ Claude + مشاركة', onclick: copyAndShare })
+        el('button', { type: 'button', 'class': 'pk-b pk-go', text: '📤 مشاركة لتطبيقات الهاتف', onclick: copyAndShare }),
+        el('button', { type: 'button', 'class': 'pk-b', text: '📋 نسخ', onclick: copyOnly })
       ]),
       el('div', { 'class': 'pk-h', text: 'إرسال إلى منصة (تُنسخ الفقرات ثم تُفتح المنصة)' }), plats
     ]);
@@ -369,7 +411,7 @@
       '.para-num:has(+ .pk-box.on){outline:2px solid #2e9e5b;outline-offset:1px}',
       '.pk-has{position:relative;padding-inline-start:46px!important}',
       '.pk-box.pk-r{position:absolute;inset-inline-start:8px;top:9px;margin:0}',
-      '#pk-bar{display:none;position:fixed;right:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 84px);z-index:260;align-items:center;gap:6px;padding:6px 8px;background:var(--bg2,#1a2236);border:1.5px solid #2e9e5b;border-radius:26px;box-shadow:0 4px 18px rgba(0,0,0,.55);font-family:sans-serif}',
+      '#pk-bar{flex-wrap:wrap;justify-content:center;display:none;position:fixed;right:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 84px);z-index:260;align-items:center;gap:6px;padding:6px 8px;background:var(--bg2,#1a2236);border:1.5px solid #2e9e5b;border-radius:26px;box-shadow:0 4px 18px rgba(0,0,0,.55);font-family:sans-serif}',
       '#pk-bar.show{display:flex}',
       'body:has(#pk-sheet.show) #page-pill,body:has(#pk-sheet.show) #find-nav-pill,body:has(#pk-sheet.show) #pk-bar{display:none!important}',
       'body:has(#find-nav-pill.show) #pk-bar{bottom:calc(170px + env(safe-area-inset-bottom,0px))}',

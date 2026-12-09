@@ -56,6 +56,9 @@
     ]}
   ];
 
+  // تستعمل reader-pick.js القائمة نفسها حتى لا تختلف المنصات بين اللوحة الجانبية ومربّعات الفقرات.
+  window.ReaderPlatforms = PLATFORMS;
+
   // سقف طول المقتطف داخل الحزمة، وحدود خاصة ببعض الخدمات (Scholarcy: نص ملصوق حتى 5,000 حرف).
   const MAX_PASSAGE_CHARS = 6000;
   const PLATFORM_MAX_TOTAL = { scholarcy: 4800 };
