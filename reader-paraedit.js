@@ -1,4 +1,4 @@
-/* reader-paraedit.js v1 — وصل الفقرات وفصلها يدوياً (للنص بلغته الأصلية فقط).
+/* reader-paraedit.js v2 — وصل الفقرات وفصلها يدوياً (للنص بلغته الأصلية فقط).
    • علامة ⊕ في نهاية كل فقرة ← «وصل مع ما بعدها» أو إلغاء الوصل.
    • تحديد كلمة (ضغطة مطوّلة) ← زر «✂ فصل الفقرة هنا»، وعلامة ✂ لإلغاء الفصل.
    التعديل على العرض فقط: نص الكتاب وأرقام الفقرات المحفوظة لا تتغير (بعد الوصل يختفي رقم الفقرة الملحقة).
@@ -127,6 +127,44 @@ function insertSplit(c, id, s){
   br.className = 'pj-br'; br.setAttribute('translate', 'no'); br.dataset.split = id;
   rest.parentNode.insertBefore(br, rest);
 }
+/* الجزء المفصول يأخذ شارته الحمراء (مثل 4.2) ومربّع تحديده (يضيفه reader-pick.js)، فيُشارَك كفقرة مستقلة */
+function labelSplits(c){
+  var base = null, cnt = {}, list = c.querySelectorAll('.para-num:not(.pj-sub), .pj-br');
+  for(var i = 0; i < list.length; i++){
+    var e = list[i];
+    if(!e.classList.contains('pj-br')){ base = e.getAttribute('data-pid'); continue; }
+    if(base == null) continue;
+    var label = base + '.' + (cnt[base] = (cnt[base] || 1) + 1);
+    var b = document.createElement('span');
+    b.className = 'para-num pj-sub'; b.setAttribute('translate', 'no');
+    b.setAttribute('data-pid', label); b.textContent = label;
+    e.parentNode.insertBefore(b, e.nextSibling);
+  }
+}
+/* نص الجزء الظاهر (من شارته حتى الشارة التالية): الفقرات الموصولة والمفصولة لا تطابق نص الفقرة الأصلي */
+function partText(badge){
+  var out = '', n = badge.nextSibling;
+  while(n){
+    if(n.nodeType === 1){
+      var c = n.classList;
+      if(c.contains('para-num') || c.contains('chunk-bar') || c.contains('toc-box')) break;
+      if(!c.contains('pk-box') && !c.contains('pj-mark') && !c.contains('sec-anchor') && !c.contains('pj-anchor')) out += n.textContent;
+    } else if(n.nodeType === 3) out += n.nodeValue;
+    n = n.nextSibling;
+  }
+  return out.replace(/[ \t]+\n/g, '\n').trim();
+}
+if(window.ReaderLocate && typeof window.ReaderLocate.para === 'function'){
+  var rawPara = window.ReaderLocate.para;
+  window.ReaderLocate.para = function(book, pid){
+    var bt = document.getElementById('bookText'), d = book && data.books[book.id];
+    if(bt && d && bt.dataset.bookId === book.id){
+      var b = bt.querySelector('.para-num[data-pid="' + pid + '"]');
+      if(b) return partText(b);
+    }
+    return rawPara.apply(this, arguments);
+  };
+}
 
 /* ---------- علامات نهاية الفقرات ---------- */
 function makeMark(next){
@@ -166,6 +204,7 @@ function applyEdits(c, book){
     });
     Object.keys(d.s).forEach(function(id){ if(d.s[id].on) insertSplit(c, id, d.s[id]); });
   }
+  labelSplits(c);
   addMarks(c);
 }
 
@@ -265,6 +304,7 @@ css.textContent = [
   '.pj-mark{display:inline-block;vertical-align:middle;margin-inline-start:4px;padding:2px 8px;cursor:pointer;user-select:none;font:700 17px/1.2 sans-serif;color:var(--gold,#b8860b);opacity:.65;-webkit-tap-highlight-color:transparent}',
   '.pj-mark::after{content:"⊕"}',
   '.pj-anchor{position:relative}',
+  '.pj-sub{background:#c0392b}',
   '.pj-br{display:block;height:1.1em;user-select:none;cursor:pointer;text-align:center;font:14px/1.1em sans-serif;color:var(--gold,#b8860b);opacity:.6}',
   '.pj-br::after{content:"✂"}',
   'html.translated-ltr .pj-mark,html.translated-rtl .pj-mark{display:none}',
