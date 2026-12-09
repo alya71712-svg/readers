@@ -177,7 +177,7 @@ body.panel-hidden .panel-toggle{position:fixed;right:0;top:50%;transform:transla
           <button class="nav-btn" type="button" onclick="openStats()" title="إحصاءات المكتبة"><span class="nav-icon">▦</span>إحصاءات</button>
           <button class="nav-btn" type="button" onclick="openRenameReaders()" title="إعادة تسمية القراء"><span class="nav-icon">✎</span>تسمية القراء</button>
           <button class="nav-btn" type="button" onclick="openCreateReader()" title="إنشاء قارئ فارغ جديد مباشرة"><span class="nav-icon">＋</span>إنشاء قارئ جديد</button>
-          <button class="nav-btn" type="button" onclick="openAdd()" title="كيف أضيف أو أغيّر قارئاً"><span class="nav-icon">✎</span>إضافة قارئ</button>
+          <button class="nav-btn" type="button" onclick="openAdd()" title="إضافة قارئ من ملف HTML موجود"><span class="nav-icon">✎</span>إضافة قارئ محلي</button>
           <button class="nav-btn" type="button" onclick="recheck()" title="إعادة فحص الملفات"><span class="nav-icon">⟳</span>فحص الملفات</button>
           <button class="nav-btn" type="button" onclick="openCloud()" title="المزامنة السحابية"><span class="nav-icon">☁</span>المزامنة</button>
           <a class="nav-btn backup-btn" href="https://github.com/alya71712-svg/readers/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer" title="تنزيل نسخة ZIP من ملفات الموقع والقراء الموجودة في GitHub" aria-label="تحميل نسخة مضغوطة احتياطية من ملفات موقع القراء العشرة"><span class="nav-icon">⬇</span>تحميل نسخة مضغوطة من الموقع</a>
@@ -391,12 +391,69 @@ function closeModal(){if(typeof chatAbort!=='undefined'&&chatAbort)chatAbort.abo
 function backdropClose(e){if(e.target===modalBackdrop)closeModal()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 
-function openStats(){
-  const total=READERS.reduce((s,r)=>s+(r.texts||0),0),filled=READERS.filter(r=>r.texts>0).length;
+function readLibraryBooks(html){
+  const m=/<script\b[^>]*\bid=["']library-data["'][^>]*>([\s\S]*?)<\/script>/i.exec(html||'');
+  if(!m)throw new Error('لم أجد بيانات الكتب داخل الملف.');
+  const books=JSON.parse(m[1]||'[]');
+  if(!Array.isArray(books))throw new Error('بيانات الكتب غير صالحة.');
+  return books.filter(b=>b&&b.id);
+}
+function readCachedUserBooks(key){
+  if(!key||!window.indexedDB)return Promise.resolve([]);
+  return new Promise(resolve=>{
+    let req;try{req=indexedDB.open('readers_userbooks',1)}catch{return resolve([])}
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('lib'))req.result.createObjectStore('lib')};
+    req.onerror=()=>resolve([]);
+    req.onsuccess=()=>{
+      const db=req.result;
+      if(!db.objectStoreNames.contains('lib')){db.close();return resolve([])}
+      try{
+        const tx=db.transaction('lib','readonly'),get=tx.objectStore('lib').get(key);
+        get.onsuccess=()=>resolve(Object.values(get.result||{}).filter(b=>b&&b.id));
+        get.onerror=()=>resolve([]);
+        tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();resolve([])};
+      }catch{db.close();resolve([])}
+    };
+  });
+}
+async function countReaderBooks(reader){
+  let books,partial=false;
+  try{
+    let html;
+    if(reader.custom&&window.ReaderCustom)html=await ReaderCustom.getHtml(reader.cid);
+    else{const res=await fetch(reader.file,{cache:'no-cache'});if(!res.ok)throw new Error('تعذّر تحميل الملف');html=await res.text()}
+    books=readLibraryBooks(html);
+  }catch{books=[];partial=true}
+  const ids=new Set(books.map(b=>String(b.id)));
+  const key=reader.key||(typeof READER_KEYS!=='undefined'&&READER_KEYS[reader.id]);
+  if(key){
+    (await readCachedUserBooks(key)).forEach(b=>ids.add(String(b.id)));
+    let pending={};try{pending=JSON.parse(store.get(key+'_userbooks_pending')||'{}')||{}}catch{}
+    Object.keys(pending.add||{}).forEach(id=>ids.add(String(id)));
+    Object.keys(pending.del||{}).forEach(id=>ids.delete(String(id)));
+  }
+  const fallbackCount=partial?(reader.texts||0):0;
+  return {reader,count:ids.size+fallbackCount,partial};
+}
+async function openStats(){
   const row=(a,b)=>el('div',{class:'stat-row'},[el('span',{text:a}),el('b',{text:String(b)})]);
-  const body=el('div',{},[row('عدد القراء',READERS.length),row('قوارئ فيها نصوص',filled),row('مجموع النصوص',total)]);
-  READERS.filter(r=>r.texts>0).sort((a,b)=>b.texts-a.texts).forEach(r=>body.appendChild(row(r.title,r.texts)));
+  const body=el('div',{},[el('p',{class:'status',role:'status',text:'جارٍ تحديث أعداد الكتب…'})]);
   openModal('إحصاءات المكتبة',body);
+  try{
+    await loadCustom();
+    const RC=window.ReaderCloud,linked=!!(RC&&RC.configured()&&RC.getCode());
+    let syncResults=[];
+    if(linked&&RC.syncAll)syncResults=await RC.syncAll();
+    const readers=READERS.slice(),counts=await Promise.all(readers.map(countReaderBooks));
+    const total=counts.reduce((sum,x)=>sum+x.count,0),filled=counts.filter(x=>x.count>0).length;
+    body.replaceChildren(row('عدد القراء',readers.length),row('قراء لديهم كتب',filled),row('إجمالي الكتب',total));
+    counts.filter(x=>x.count>0).sort((a,b)=>b.count-a.count).forEach(x=>body.appendChild(row(x.reader.title,x.count)));
+    const partial=counts.filter(x=>x.partial).length,failed=syncResults.filter(x=>!x.ok).length;
+    const note=linked
+      ?(failed?'تعذّر تحديث المزامنة لبعض القراء؛ قد تكون أعداد الكتب المضافة من أجهزة أخرى غير مكتملة.':'تم تحديث الكتب المضافة من المزامنة السحابية.')
+      :'تشمل الإحصاءات الملفات والكتب المتاحة على هذا الجهاز فقط؛ اربط المزامنة لاحتساب كتب الأجهزة الأخرى.';
+    body.appendChild(el('p',{class:'status',role:'status',text:note+(partial?' تعذّرت قراءة '+partial+' ملفات، واستُخدم آخر عدد معروف لبعضها.':'')}));
+  }catch(err){body.replaceChildren(el('p',{class:'status',role:'status',text:'تعذّر تحديث الإحصاءات: '+((err&&err.message)||err)}))}
 }
 function openCloud(){
   const RC=window.ReaderCloud;
@@ -1132,18 +1189,18 @@ function openAdd(){
   ]);
   if(!RCu||!RC||!RC.configured()){
     body.append(el('p',{text:'الرفع التلقائي يحتاج المزامنة السحابية، وهي غير مفعّلة في هذه النسخة من الموقع.'}),manual());
-    openModal('إضافة قارئ',body);return;
+    openModal('إضافة قارئ محلي',body);return;
   }
   if(!RC.getCode()){
     body.append(
       el('p',{text:'الرفع التلقائي مرتبط برمز المزامنة السحابية حتى يظهر القارئ على كل أجهزتك ويُزامَن معها. فعّل المزامنة أولاً ثم ارجع إلى هنا.'}),
       el('button',{type:'button',text:'☁ تفعيل المزامنة',onclick:()=>openCloud()}),
       manual());
-    openModal('إضافة قارئ',body);return;
+    openModal('إضافة قارئ محلي',body);return;
   }
   if(!RCu.supported()){
     body.append(el('p',{text:'متصفحك لا يدعم ضغط الملفات المطلوب للرفع. حدّث Chrome أو Safari ثم أعد المحاولة.'}),manual());
-    openModal('إضافة قارئ',body);return;
+    openModal('إضافة قارئ محلي',body);return;
   }
   const field=(label,input)=>el('div',{style:'margin:8px 0'},[el('label',{text:label,style:'display:block;font-size:13px;margin-bottom:4px'}),input]);
   const fileInp=el('input',{type:'file',accept:'.html,.htm,text/html',class:'chat-field'});
@@ -1209,10 +1266,10 @@ function openAdd(){
   }
 
   body.append(
-    el('p',{text:'اختر ملف القارئ الذي عبّأته بالكتب (المحفوظ بزر «📚 حفظ»). يُرفع إلى السحابة تلقائياً ويظهر في المكتبة على كل أجهزتك، ويُزامَن كباقي القراء: لا حاجة لنسخ ملفات أو تعديل أي كود.'}),
+    el('p',{text:'اختر ملف قارئ HTML محفوظاً على جهازك بزر «📚 حفظ». يُرفع إلى السحابة تلقائياً ويظهر في المكتبة على أجهزتك كلها.'}),
     fileInp,form,msg,mine,manual());
   fillMine();
-  openModal('إضافة قارئ جديد',body);
+  openModal('إضافة قارئ محلي',body);
 }
 
 // ---------- تسمية القراء ----------
