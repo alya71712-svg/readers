@@ -1,4 +1,4 @@
-/* reader-book-order.js v6 — ترتيب يدوي محفوظ (localStorage + IndexedDB) دون تغيير فهارس library الثابتة،
+/* reader-book-order.js v7 — مزامنة الترتيب والأسماء بين الأجهزة (صف <المفتاح>_bookprefs)؛ v6: ترتيب يدوي محفوظ (localStorage + IndexedDB) دون تغيير فهارس library الثابتة،
    مع إبقاء مواضع الكتب التي لم تصل بعد (المضافة يدوياً من السحابة)، وتغيير أسماء الكتب تغييراً حقيقياً (library[].title).
    يدعم السحب بالفأرة، السحب باللمس على المقبض، وأزرار أعلى/أسفل المناسبة للهاتف. */
 (function(){
@@ -59,38 +59,13 @@ function indices(){
   var map=new Map(); bookIds().forEach(function(id,i){map.set(id,i);});
   return order.map(function(id){return map.get(id);}).filter(function(i){return Number.isInteger(i);});
 }
-function cloudOrderSync(){
-  var RC=window.ReaderCloud;if(!RC||!RC.configured()||!RC.getCode()||!RC._hash||!RC._rpc)return;
-  var key=(typeof LOCAL_STORAGE_KEY==='string'?LOCAL_STORAGE_KEY:'reader')+'_bookorder';
-  normalize();var local={order:order.slice(),ts:Math.max(savedAt,Date.now())};
-  try{var raw=localStorage.getItem(key+'_cloud');if(raw){var prev=JSON.parse(raw);if(prev&&prev.ts>local.ts)local=prev;}}catch(_){ }
-  RC._hash().then(function(hash){
-    function attempt(n){if(n>4)return Promise.resolve();
-      return RC._rpc('rs_get',{p_hash:hash,p_reader:key}).then(function(remote){
-        var rp=remote&&remote.payload;
-        if(rp&&Array.isArray(rp.order)&&Number(rp.ts||0)>Number(local.ts||0)){
-          order=rp.order;normalize();savedAt=Number(rp.ts)||Date.now();try{localStorage.setItem(storageKey(),JSON.stringify(order));localStorage.setItem(storageTimeKey(),String(savedAt));}catch(_){ }
-          saveOrderBackup();
-          writeSeed();if(typeof buildSB==='function')buildSB();
-          local=rp;
-        }
-        var payload={v:1,order:(normalize(),order.slice()),ts:Math.max(Number(local.ts||0),Date.now())};
-        return RC._rpc('rs_put',{p_hash:hash,p_reader:key,p_payload:payload,p_expected:remote?remote.updated_at:null},true).then(function(res){
-          if(res&&res.ok){try{localStorage.setItem(key+'_cloud',JSON.stringify(payload));}catch(_){ }return;}
-          if(res&&res.error==='conflict')return attempt(n+1);
-        });
-      });
-    }
-    return attempt(0);
-  }).catch(function(e){console.warn('cloud book order sync',e);});
-}
 function persist(){
   normalize();
   savedAt=Math.max(Date.now(),savedAt+1);orderRevision++;
   try{localStorage.setItem(storageKey(),JSON.stringify(order));localStorage.setItem(storageTimeKey(),String(savedAt));}catch(_){ }
   saveOrderBackup();
   writeSeed();
-  cloudOrderSync();
+  cloudSoon();
   if(typeof libraryDirty!=='undefined') libraryDirty=true;
   if(typeof updateLibrarySaveIndicator==='function') updateLibrarySaveIndicator();
 }
@@ -146,6 +121,75 @@ function enhanceLegacyList(bl){
   });
   bl.replaceChildren(fragment);
 }
+/* ===== مزامنة الترتيب والأسماء بين الأجهزة (صف واحد في reader_sync لكل قارئ: <المفتاح>_bookprefs) =====
+   الترتيب: الأحدث كتابةً يفوز (ots). الأسماء: دمج لكل كتاب على حدة بحسب وقت تغييره (tts). */
+var cloudTimer=null, cloudBusy=null, cloudAgain=false, lastCloudPull=0;
+function cloudRow(){return baseKey()+'_bookprefs';}
+function tmap(o){var out={};Object.keys(o||{}).forEach(function(k){var n=Number(o[k]);if(n>0)out[k]=n;});return out;}
+function cloudReady(){var RC=window.ReaderCloud;return !!(RC&&RC.configured&&RC.configured()&&RC.getCode()&&RC._hash&&RC._rpc);}
+function cloudRun(){
+  if(!cloudReady())return Promise.resolve(false);
+  var RC=window.ReaderCloud,row=cloudRow();
+  return RC._hash().then(function(hash){
+    function attempt(n){
+      return RC._rpc('rs_get',{p_hash:hash,p_reader:row}).then(function(remote){
+        var rp=(remote&&remote.payload)||null, rOrder=rp&&Array.isArray(rp.order)?rp.order.filter(function(x){return typeof x==='string';}):null;
+        var rOts=Number(rp&&rp.ots)||0, rTitles=parseTitleMap(rp&&rp.titles), rOrig=parseTitleMap(rp&&rp.orig), rTts=tmap(rp&&rp.tts);
+        var orderChanged=false, titlesChanged=false;
+        // الترتيب: الأحدث يفوز
+        if(rOrder&&rOts>savedAt){
+          order=rOrder;savedAt=rOts;normalize();orderChanged=true;
+          try{localStorage.setItem(storageKey(),JSON.stringify(order));localStorage.setItem(storageTimeKey(),String(savedAt));}catch(_){ }
+          saveOrderBackup();writeSeed();
+        }
+        // الأسماء: لكل كتاب على حدة
+        Object.keys(rTitles).forEach(function(id){
+          if((rTts[id]||0)>(titleStore.tts[id]||0)){
+            titleStore.titles[id]=rTitles[id];titleStore.tts[id]=rTts[id]||1;titlesChanged=true;
+          }
+          if(rOrig[id]&&!titleStore.orig[id])titleStore.orig[id]=rOrig[id];
+        });
+        if(titlesChanged){writeTitleStore();applyTitles();}
+        // هل عند هذا الجهاز ما ليس في السحابة؟
+        var need=!rp||(!rOrder&&savedAt>0)||savedAt>rOts;
+        Object.keys(titleStore.titles).forEach(function(id){if((titleStore.tts[id]||0)>(rTts[id]||0)||!rTitles[id])need=true;});
+        if(orderChanged||titlesChanged){
+          if(typeof buildSB==='function')buildSB();
+          if(typeof populateCompareSelects==='function'){try{populateCompareSelects();}catch(_){ }}
+          var tb=document.getElementById('tb-title');if(tb&&typeof cur!=='undefined'&&cur>=0&&library[cur])tb.textContent=library[cur].title;
+          if(typeof toast==='function')toast('☁ وصل ترتيب/أسماء الكتب من جهازك الآخر');
+        }
+        if(!need)return true;
+        if(savedAt<=0&&!Object.keys(titleStore.titles).length)return true;
+        normalize();
+        var payload={v:1,order:order.slice(),ots:savedAt,titles:titleStore.titles,orig:titleStore.orig,tts:titleStore.tts};
+        return RC._rpc('rs_put',{p_hash:hash,p_reader:row,p_payload:payload,p_expected:remote?remote.updated_at:null},true).then(function(res){
+          if(res&&res.ok)return true;
+          if(res&&res.error==='conflict'&&n<4)return attempt(n+1);
+          throw new Error((res&&res.error)||'put');
+        });
+      });
+    }
+    return attempt(0);
+  }).then(function(ok){lastCloudPull=Date.now();return ok;});
+}
+function cloudSync(){
+  if(cloudBusy){cloudAgain=true;return cloudBusy;}
+  cloudBusy=cloudRun().catch(function(e){console.warn('book prefs cloud sync',e);return false;}).then(function(r){
+    cloudBusy=null;if(cloudAgain){cloudAgain=false;cloudSync();}return r;
+  });
+  return cloudBusy;
+}
+function cloudSoon(){clearTimeout(cloudTimer);cloudTimer=setTimeout(cloudSync,1200);}
+function cloudInit(){
+  if(!window.ReaderCloud)return;
+  cloudSync();
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden'){clearTimeout(cloudTimer);if(cloudTimer)cloudSync();}
+    else if(Date.now()-lastCloudPull>15000)cloudSync();
+  });
+  window.addEventListener('online',cloudSync);
+}
 function parseTitleMap(value){
   try{
     var data=typeof value==='string'?JSON.parse(value):value;
@@ -160,7 +204,7 @@ function titleStorageKeyV1(){return baseKey()+'_book_titles_v1';}
 function titleStoreKey(){return baseKey()+'_book_titles_v2';}
 function readTitleSeed(){var node=document.getElementById('reader-book-title-data');return parseTitleMap(node?node.textContent:'{}');}
 // أسماء الكتب الآن تغيير حقيقي في library[].title؛ هذا المخزن يعيد تطبيقها عند كل فتح، و orig يحفظ الاسم الذي كان قبل أول تغيير.
-function normTitleStore(v){return {titles:parseTitleMap(v&&v.titles),orig:parseTitleMap(v&&v.orig),ts:Number(v&&v.ts)||0,m:(v&&v.m)?1:0,migrated:false};}
+function normTitleStore(v){return {titles:parseTitleMap(v&&v.titles),orig:parseTitleMap(v&&v.orig),tts:tmap(v&&v.tts),ts:Number(v&&v.ts)||0,m:(v&&v.m)?1:0,migrated:false};}
 function loadTitleStore(){
   var s=null;
   try{var raw=localStorage.getItem(titleStoreKey());if(raw!==null)s=normTitleStore(JSON.parse(raw));}catch(_){ }
@@ -169,15 +213,20 @@ function loadTitleStore(){
     // ترحيل أسماء النسخة القديمة (كانت طبقة عرض محلية فقط) لتصير أسماء حقيقية
     var old=readTitleSeed();
     try{var rawOld=localStorage.getItem(titleStorageKeyV1());if(rawOld!==null){var m=parseTitleMap(rawOld);Object.keys(m).forEach(function(id){old[id]=m[id];});}}catch(_){ }
-    Object.keys(old).forEach(function(id){if(!s.titles[id])s.titles[id]=old[id];});
+    Object.keys(old).forEach(function(id){if(!s.titles[id]){s.titles[id]=old[id];s.tts[id]=1;}});
     s.m=1;s.migrated=true;
   }
   return s;
 }
 var titleStore=loadTitleStore();
-function titleRecord(){return {v:2,m:1,titles:titleStore.titles,orig:titleStore.orig,ts:titleStore.ts};}
+function titleRecord(){return {v:2,m:1,titles:titleStore.titles,orig:titleStore.orig,tts:titleStore.tts,ts:titleStore.ts};}
 function persistTitles(){
   titleStore.ts=Math.max(Date.now(),titleStore.ts+1);
+  var ok=writeTitleStore();
+  cloudSoon();
+  return ok;
+}
+function writeTitleStore(){
   var ok=true;
   try{localStorage.setItem(titleStoreKey(),JSON.stringify(titleRecord()));}catch(_){ok=false;}
   var rec=titleRecord();orderDb('readwrite',function(store){store.put(rec,titleStoreKey());});
@@ -263,7 +312,7 @@ function ensureTitleEditor(){
       if(!value||value===book.title)return;
       if(!titleStore.orig[book.id])titleStore.orig[book.id]=String(book.title||'').slice(0,300);
       book.title=value;n++;
-      if(titleStore.orig[book.id]===value)delete titleStore.titles[book.id];else titleStore.titles[book.id]=value;
+      titleStore.titles[book.id]=value;titleStore.tts[book.id]=Math.max(Date.now(),(titleStore.tts[book.id]||0)+1);
     });
     var ok=n?persistTitles():true;
     if(n)afterTitleChange();
@@ -305,11 +354,12 @@ function install(){
   applyTitles();
   restoreTitleBackup();
   var revisionAtOpen=orderRevision, timeAtOpen=savedAt;
+  cloudInit();
   orderDb('readonly',function(store,db){
     var request=store.get(storageKey());
     request.onsuccess=function(){
       var backup=request.result;
-      if(!backup||!Array.isArray(backup.order)||Number(backup.ts||0)<=timeAtOpen||orderRevision!==revisionAtOpen)return;
+      if(!backup||!Array.isArray(backup.order)||Number(backup.ts||0)<=Math.max(timeAtOpen,savedAt)||orderRevision!==revisionAtOpen)return;
       order=backup.order;savedAt=Number(backup.ts)||Date.now();normalize();
       try{localStorage.setItem(storageKey(),JSON.stringify(order));localStorage.setItem(storageTimeKey(),String(savedAt));}catch(_){ }
       writeSeed();if(typeof buildSB==='function')buildSB();
