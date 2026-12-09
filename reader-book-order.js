@@ -27,10 +27,35 @@ function indices(){
   var map=new Map(); bookIds().forEach(function(id,i){map.set(id,i);});
   return order.map(function(id){return map.get(id);}).filter(function(i){return Number.isInteger(i);});
 }
+function cloudOrderSync(){
+  var RC=window.ReaderCloud;if(!RC||!RC.configured()||!RC.getCode()||!RC._hash||!RC._rpc)return;
+  var key=(typeof LOCAL_STORAGE_KEY==='string'?LOCAL_STORAGE_KEY:'reader')+'_bookorder';
+  var local={order:normalize().slice(),ts:Date.now()};
+  try{var raw=localStorage.getItem(key+'_cloud');if(raw){var prev=JSON.parse(raw);if(prev&&prev.ts>local.ts)local=prev;}}catch(_){ }
+  RC._hash().then(function(hash){
+    function attempt(n){if(n>4)return Promise.resolve();
+      return RC._rpc('rs_get',{p_hash:hash,p_reader:key}).then(function(remote){
+        var rp=remote&&remote.payload;
+        if(rp&&Array.isArray(rp.order)&&Number(rp.ts||0)>Number(local.ts||0)){
+          order=rp.order;normalize();try{localStorage.setItem(storageKey(),JSON.stringify(order));}catch(_){ }
+          writeSeed();if(typeof buildSB==='function')buildSB();
+          local=rp;
+        }
+        var payload={v:1,order:normalize().slice(),ts:Math.max(Number(local.ts||0),Date.now())};
+        return RC._rpc('rs_put',{p_hash:hash,p_reader:key,p_payload:payload,p_expected:remote?remote.updated_at:null},true).then(function(res){
+          if(res&&res.ok){try{localStorage.setItem(key+'_cloud',JSON.stringify(payload));}catch(_){ }return;}
+          if(res&&res.error==='conflict')return attempt(n+1);
+        });
+      });
+    }
+    return attempt(0);
+  }).catch(function(e){console.warn('cloud book order sync',e);});
+}
 function persist(){
   normalize();
   try{localStorage.setItem(storageKey(),JSON.stringify(order));}catch(_){ }
   writeSeed();
+  cloudOrderSync();
   if(typeof libraryDirty!=='undefined') libraryDirty=true;
   if(typeof updateLibrarySaveIndicator==='function') updateLibrarySaveIndicator();
 }
