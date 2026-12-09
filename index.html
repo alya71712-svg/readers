@@ -90,7 +90,19 @@ button.ghost{background:var(--soft);color:var(--accent);border:1px solid color-m
 .swatches i{height:28px;flex:1;border-radius:6px}
 .steps{margin:0;padding:0 20px 0 0;line-height:2}
 .steps code{direction:ltr;unicode-bidi:isolate;background:var(--soft);padding:1px 7px;border-radius:6px;font-size:13px}
-.stat-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.stat-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stat-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:10px 6px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.stat-tile b{font-size:22px;color:var(--accent)}
+.stat-tile span{font-size:13px;color:var(--muted)}
+.stat-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat-card{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px}
+.stat-card h3{margin:0;font-size:15px;line-height:1.5}
+.stat-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto}
+.stat-field{display:flex;flex-direction:column;align-items:center;padding:6px;border-radius:8px;background:var(--soft)}
+.stat-field span{font-size:12px;color:var(--muted)}
+.stat-field b{font-size:17px}
+.stat-note{margin:0;font-size:12px;color:var(--muted)}
+@media(max-width:560px){.stat-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.stat-cards{grid-template-columns:minmax(0,1fr)}}
 .status{min-height:20px;margin-top:10px;font-size:13px;color:var(--accent)}
 body.panel-hidden .layout{grid-template-columns:1fr}
 body.panel-hidden .control-panel{display:none}
@@ -426,19 +438,32 @@ async function countReaderBooks(reader){
     books=readLibraryBooks(html);
   }catch{books=[];partial=true}
   const ids=new Set(books.map(b=>String(b.id)));
+  const base=new Set(ids),added=new Map();   // added: حجم نص كل كتاب مضاف يدوياً (لا يوجد داخل ملف HTML)
+  const measure=b=>{const id=String(b.id);if(!base.has(id)&&typeof b.content==='string')added.set(id,new Blob([b.content]).size)};
   const key=reader.key||(typeof READER_KEYS!=='undefined'&&READER_KEYS[reader.id]);
   if(key){
-    (await readCachedUserBooks(key)).forEach(b=>ids.add(String(b.id)));
+    (await readCachedUserBooks(key)).forEach(b=>{ids.add(String(b.id));measure(b)});
     let pending={};try{pending=JSON.parse(store.get(key+'_userbooks_pending')||'{}')||{}}catch{}
-    Object.keys(pending.add||{}).forEach(id=>ids.add(String(id)));
-    Object.keys(pending.del||{}).forEach(id=>ids.delete(String(id)));
+    Object.entries(pending.add||{}).forEach(([id,b])=>{ids.add(String(id));if(b)measure(Object.assign({},b,{id}))});
+    Object.keys(pending.del||{}).forEach(id=>{ids.delete(String(id));added.delete(String(id))});
   }
   const fallbackCount=partial?(reader.texts||0):0;
-  return {reader,count:ids.size+fallbackCount,sizeBytes,partial};
+  const addedBytes=[...added.values()].reduce((a,b)=>a+b,0);
+  return {reader,count:ids.size+fallbackCount,sizeBytes,addedBytes,addedCount:added.size,partial};
 }
 async function openStats(){
-  const row=(a,b)=>el('div',{class:'stat-row'},[el('span',{text:a}),el('b',{text:String(b)})]);
-  const sizeLabel=bytes=>bytes===null?'الحجم غير متاح':(bytes/1048576).toFixed(2)+' ميجابايت';
+  const mb=bytes=>(bytes/1048576).toFixed(1);
+  const tile=(label,value)=>el('div',{class:'stat-tile'},[el('b',{text:String(value)}),el('span',{text:label})]);
+  const field=(label,value)=>el('div',{class:'stat-field'},[el('span',{text:label}),el('b',{text:String(value)})]);
+  const card=x=>{
+    const known=x.sizeBytes!==null;
+    const kids=[el('h3',{text:x.reader.title}),el('div',{class:'stat-fields'},[
+      field('الكتب',x.count),
+      field('الحجم (م.ب)',known?mb(x.sizeBytes+x.addedBytes):'غير متاح')
+    ])];
+    if(x.addedCount)kids.push(el('p',{class:'stat-note',text:(known?'ملف القارئ '+mb(x.sizeBytes)+' + ':'')+'كتب مضافة ('+x.addedCount+') '+mb(x.addedBytes)+' م.ب'}));
+    return el('div',{class:'stat-card'},kids);
+  };
   const body=el('div',{},[el('p',{class:'status',role:'status',text:'جارٍ تحديث أعداد الكتب…'})]);
   openModal('إحصاءات المكتبة',body);
   try{
@@ -448,13 +473,17 @@ async function openStats(){
     if(linked&&RC.syncAll)syncResults=await RC.syncAll();
     const readers=READERS.slice(),counts=await Promise.all(readers.map(countReaderBooks));
     const total=counts.reduce((sum,x)=>sum+x.count,0),filled=counts.filter(x=>x.count>0).length;
-    body.replaceChildren(row('عدد القراء',readers.length),row('قراء لديهم كتب',filled),row('إجمالي الكتب',total));
-    counts.sort((a,b)=>b.count-a.count).forEach(x=>body.appendChild(row(x.reader.title,x.count+' كتاب · '+sizeLabel(x.sizeBytes))));
+    const bytes=counts.reduce((sum,x)=>sum+(x.sizeBytes||0)+x.addedBytes,0);
+    counts.sort((a,b)=>b.count-a.count);
+    body.replaceChildren(
+      el('div',{class:'stat-tiles'},[tile('القراء',readers.length),tile('قراء فيها كتب',filled),tile('الكتب',total),tile('الحجم الكلي (م.ب)',mb(bytes))]),
+      el('div',{class:'stat-cards'},counts.map(card))
+    );
     const partial=counts.filter(x=>x.partial).length,failed=syncResults.filter(x=>!x.ok).length;
     const note=linked
       ?(failed?'تعذّر تحديث المزامنة لبعض القراء؛ قد تكون أعداد الكتب المضافة من أجهزة أخرى غير مكتملة.':'تم تحديث الكتب المضافة من المزامنة السحابية.')
       :'تشمل الإحصاءات الملفات والكتب المتاحة على هذا الجهاز فقط؛ اربط المزامنة لاحتساب كتب الأجهزة الأخرى.';
-    body.appendChild(el('p',{class:'status',role:'status',text:note+(partial?' تعذّرت قراءة '+partial+' ملفات، واستُخدم آخر عدد معروف لبعضها.':'')+' الأحجام المعروضة هي أحجام ملفات HTML، ولا تشمل الكتب المضافة المحفوظة منفصلة على الجهاز.'}));
+    body.appendChild(el('p',{class:'status',role:'status',text:note+(partial?' تعذّرت قراءة '+partial+' ملفات، واستُخدم آخر عدد معروف لبعضها.':'')+' الحجم = ملف القارئ + نصوص الكتب المضافة يدوياً الموجودة على هذا الجهاز.'}));
   }catch(err){body.replaceChildren(el('p',{class:'status',role:'status',text:'تعذّر تحديث الإحصاءات: '+((err&&err.message)||err)}))}
 }
 function openCloud(){
