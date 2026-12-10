@@ -451,7 +451,7 @@ async function countReaderBooks(reader){
   const addedBytes=[...added.values()].reduce((a,b)=>a+b,0);
   return {reader,count:ids.size+fallbackCount,sizeBytes,addedBytes,addedCount:added.size,partial};
 }
-async async function openStats(){
+async function openStats(){
   const mb=bytes=>(bytes/1048576).toFixed(1);
   const cacheKey='readers_stats_cache_v2';
   const readers=READERS.slice();
