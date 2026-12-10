@@ -433,7 +433,7 @@ async function countReaderBooks(reader){
   try{
     let html;
     if(reader.custom&&window.ReaderCustom)html=await ReaderCustom.getHtml(reader.cid);
-    else{const res=await fetch(reader.file,{cache:'no-cache'});if(!res.ok)throw new Error('تعذّر تحميل الملف');const blob=await res.blob();sizeBytes=blob.size;html=await blob.text()}
+    else{const res=await fetch(reader.file,{cache:'default'});if(!res.ok)throw new Error('تعذّر تحميل الملف');const blob=await res.blob();sizeBytes=blob.size;html=await blob.text()}
     if(sizeBytes===null)sizeBytes=new Blob([html]).size;
     books=readLibraryBooks(html);
   }catch{books=[];partial=true}
@@ -451,8 +451,11 @@ async function countReaderBooks(reader){
   const addedBytes=[...added.values()].reduce((a,b)=>a+b,0);
   return {reader,count:ids.size+fallbackCount,sizeBytes,addedBytes,addedCount:added.size,partial};
 }
-async function openStats(){
+async async function openStats(){
   const mb=bytes=>(bytes/1048576).toFixed(1);
+  const cacheKey='readers_stats_cache_v2';
+  const readers=READERS.slice();
+  const signature=readers.map(r=>[r.id,r.file||'',r.cid||'',r.ver||'',r.texts||0].join(':')).join('|');
   const tile=(label,value)=>el('div',{class:'stat-tile'},[el('b',{text:String(value)}),el('span',{text:label})]);
   const field=(label,value)=>el('div',{class:'stat-field'},[el('span',{text:label}),el('b',{text:String(value)})]);
   const card=x=>{
@@ -464,27 +467,55 @@ async function openStats(){
     if(x.addedCount)kids.push(el('p',{class:'stat-note',text:(known?'ملف القارئ '+mb(x.sizeBytes)+' + ':'')+'كتب مضافة ('+x.addedCount+') '+mb(x.addedBytes)+' م.ب'}));
     return el('div',{class:'stat-card'},kids);
   };
-  const body=el('div',{},[el('p',{class:'status',role:'status',text:'جارٍ تحديث أعداد الكتب…'})]);
+  const body=el('div',{});
+  const status=el('p',{class:'status',role:'status',text:'جارٍ تحديث الإحصاءات من الملفات…'});
+  const refresh=el('button',{type:'button',class:'secondary',text:'تحديث من السحابة'});
+  refresh.addEventListener('click',()=>refreshStats(true));
+  const cards=el('div',{});
+  body.append(el('div',{class:'modal-footer',style:'justify-content:flex-start;margin:0 0 10px'},[refresh]),status,cards);
   openModal('إحصاءات المكتبة',body);
-  try{
-    await loadCustom();
-    const RC=window.ReaderCloud,linked=!!(RC&&RC.configured()&&RC.getCode());
-    let syncResults=[];
-    if(linked&&RC.syncAll)syncResults=await RC.syncAll();
-    const readers=READERS.slice(),counts=await Promise.all(readers.map(countReaderBooks));
+  let run=0;
+  function show(counts,note){
     const total=counts.reduce((sum,x)=>sum+x.count,0),filled=counts.filter(x=>x.count>0).length;
     const bytes=counts.reduce((sum,x)=>sum+(x.sizeBytes||0)+x.addedBytes,0);
-    counts.sort((a,b)=>b.count-a.count);
-    body.replaceChildren(
+    const sorted=counts.slice().sort((a,b)=>b.count-a.count);
+    cards.replaceChildren(
       el('div',{class:'stat-tiles'},[tile('القراء',readers.length),tile('قراء فيها كتب',filled),tile('الكتب',total),tile('الحجم الكلي (م.ب)',mb(bytes))]),
-      el('div',{class:'stat-cards'},counts.map(card))
+      el('div',{class:'stat-cards'},sorted.map(card))
     );
-    const partial=counts.filter(x=>x.partial).length,failed=syncResults.filter(x=>!x.ok).length;
-    const note=linked
-      ?(failed?'تعذّر تحديث المزامنة لبعض القراء؛ قد تكون أعداد الكتب المضافة من أجهزة أخرى غير مكتملة.':'تم تحديث الكتب المضافة من المزامنة السحابية.')
-      :'تشمل الإحصاءات الملفات والكتب المتاحة على هذا الجهاز فقط؛ اربط المزامنة لاحتساب كتب الأجهزة الأخرى.';
-    body.appendChild(el('p',{class:'status',role:'status',text:note+(partial?' تعذّرت قراءة '+partial+' ملفات، واستُخدم آخر عدد معروف لبعضها.':'')+' الحجم = ملف القارئ + نصوص الكتب المضافة يدوياً الموجودة على هذا الجهاز.'}));
-  }catch(err){body.replaceChildren(el('p',{class:'status',role:'status',text:'تعذّر تحديث الإحصاءات: '+((err&&err.message)||err)}))}
+    status.textContent=note;
+  }
+  function saveCache(counts){
+    store.set(cacheKey,JSON.stringify({signature,counts:counts.map(x=>({id:x.reader.id,count:x.count,sizeBytes:x.sizeBytes,addedBytes:x.addedBytes,addedCount:x.addedCount,partial:x.partial}))}));
+  }
+  async function refreshStats(syncCloud){
+    const thisRun=++run;
+    refresh.disabled=true;
+    status.textContent=syncCloud?'جارٍ تحديث بيانات السحابة ثم حساب الإحصاءات…':'جارٍ تحديث الإحصاءات…';
+    try{
+      const RC=window.ReaderCloud,linked=!!(RC&&RC.configured()&&RC.getCode());
+      let syncResults=[];
+      if(syncCloud&&linked&&RC.syncAll)syncResults=await RC.syncAll();
+      const counts=await Promise.all(readers.map(countReaderBooks));
+      if(thisRun!==run)return;
+      saveCache(counts);
+      const partial=counts.filter(x=>x.partial).length,failed=syncResults.filter(x=>!x.ok).length;
+      const note=syncCloud&&linked
+        ?(failed?'تعذّر تحديث المزامنة لبعض القراء؛ قد تكون بعض الأعداد غير مكتملة.':'تم تحديث البيانات من السحابة.')
+        :(linked?'الأعداد محسوبة من البيانات المتاحة على هذا الجهاز. للتحديث من السحابة اضغط الزر أعلاه.':'تشمل الإحصاءات الملفات والكتب المتاحة على هذا الجهاز فقط؛ اربط المزامنة لاحتساب بيانات الأجهزة الأخرى.');
+      show(counts,note+(partial?' تعذّرت قراءة '+partial+' ملفات، واستُخدم آخر عدد معروف لبعضها.':'')+' الحجم = ملف القارئ + نصوص الكتب المضافة يدوياً الموجودة على هذا الجهاز.');
+    }catch(err){if(thisRun===run)status.textContent='تعذّر تحديث الإحصاءات: '+((err&&err.message)||err)}
+    finally{if(thisRun===run)refresh.disabled=false}
+  }
+  // اعرض آخر نتيجة محفوظة فوراً، ثم حدّثها بهدوء دون مزامنة سحابية شاملة.
+  try{
+    const cached=JSON.parse(store.get(cacheKey)||'null');
+    if(cached&&cached.signature===signature&&Array.isArray(cached.counts)){
+      const counts=cached.counts.map(x=>({...x,reader:readers.find(r=>r.id===x.id)})).filter(x=>x.reader);
+      if(counts.length===readers.length)show(counts,'عُرضت آخر إحصاءات محفوظة فوراً؛ جارٍ التحقق من أحدث البيانات…');
+    }
+  }catch{}
+  await refreshStats(false);
 }
 function openCloud(){
   const RC=window.ReaderCloud;
