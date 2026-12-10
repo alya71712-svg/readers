@@ -1344,51 +1344,53 @@ function openAdd(){
 function openRenameReaders(){
   applyReaderTitleOverrides();
   const body=el('div',{}), fields=[];
-  body.append(el('p',{text:'يمكنك تعديل اسم كل قارئ ووصفه أسفل الاسم. لا تتغير الكتب أو محتويات القارئ. تعديلات القراء المدمجين تُحفظ على هذا المتصفح، أما القراء المضافون فتُحفظ بيانات بطاقاتهم في السحابة وتظهر على أجهزتك المرتبطة.'}));
+  const msg=el('div',{class:'status',role:'status',style:'position:sticky;top:0;z-index:2;background:var(--paper);padding:10px 6px;min-height:24px;font-weight:700'});
+  body.append(msg,el('p',{text:'عدّل اسم القارئ والوصف الظاهر أسفله. لا تتغير الكتب أو محتويات القارئ.'}));
   READERS.forEach(r=>{
-    const name=el('input',{type:'text',class:'chat-field',maxlength:'120',value:r.title,'aria-label':'اسم '+r.title});
-    const desc=el('textarea',{class:'chat-field',maxlength:'400',rows:'2',value:r.desc,'aria-label':'وصف '+r.title,style:'resize:vertical;min-height:70px'});
+    const name=el('input',{type:'text',class:'chat-field',maxlength:'120','aria-label':'اسم '+r.title});
+    name.value=r.title;
+    const desc=el('textarea',{class:'chat-field',maxlength:'400',rows:'2','aria-label':'وصف '+r.title,style:'resize:vertical;min-height:70px'});
+    desc.value=r.desc;
     fields.push({reader:r,name,desc});
     body.append(
       el('label',{text:'اسم القارئ',style:'display:block;font-size:13px;margin:10px 0 4px;font-weight:700'}),name,
       el('label',{text:'الوصف الظاهر أسفل الاسم',style:'display:block;font-size:13px;margin:8px 0 4px;font-weight:700'}),desc
     );
   });
-  const msg=el('div',{class:'status',role:'status',style:'min-height:22px;margin-top:10px'});
   const save=el('button',{type:'button',text:'حفظ الأسماء والأوصاف'});
   save.addEventListener('click',async()=>{
-    if(fields.some(x=>!x.name.value.trim())){msg.textContent='لا تترك اسم أي قارئ فارغاً.';return}
-    const titleOverrides=readReaderOverrides(READER_TITLE_OVERRIDES);
-    const descOverrides=readReaderOverrides(READER_DESC_OVERRIDES);
-    const changes=fields.map(x=>({reader:x.reader,title:x.name.value.trim().slice(0,120),desc:x.desc.value.trim().slice(0,400)}));
-    const custom=changes.filter(x=>x.reader.custom);
-    changes.filter(x=>!x.reader.custom).forEach(x=>{
-      if(x.title===READER_BASE_TITLES[x.reader.id])delete titleOverrides[x.reader.id];else titleOverrides[x.reader.id]=x.title;
-      if(x.desc===READER_BASE_DESCS[x.reader.id])delete descOverrides[x.reader.id];else descOverrides[x.reader.id]=x.desc;
-    });
-    store.set(READER_TITLE_OVERRIDES,JSON.stringify(titleOverrides));
-    store.set(READER_DESC_OVERRIDES,JSON.stringify(descOverrides));
-    if(!custom.length){
-      applyReaderTitleOverrides();configureBridge();render();
-      msg.textContent='✓ حُفظت أسماء وأوصاف القراء المدمجين على هذا المتصفح.';
-      return;
-    }
-    const RCu=window.ReaderCustom,RC=window.ReaderCloud;
-    if(!RCu||!RC||!RC.configured()||!RC.getCode()){
-      msg.textContent='حُفظت تعديلات القراء المدمجين محلياً. لتعديل أوصاف القراء المضافين وحفظها سحابياً، فعّل المزامنة أولاً.';
-      return;
-    }
-    save.disabled=true;msg.textContent='جارٍ تحديث أسماء وأوصاف القراء المضافين في السحابة…';
-    const failed=[];
-    for(const x of custom){
-      try{
-        const html=await RCu.getHtml(x.reader.cid);
-        await RCu.publish(html,{id:x.reader.cid,title:x.title,sub:x.reader.sub,desc:x.desc,accent:x.reader.accent});
-      }catch(err){failed.push(x.reader.title+': '+((err&&err.message)||err))}
-    }
-    try{applyCustom(await RCu.list())}catch{applyCustom(RCu.cached())}
-    applyReaderTitleOverrides();configureBridge();render();save.disabled=false;
-    msg.textContent=failed.length?'⚠ تم تحديث بعض البيانات، وتعذّر تحديث: '+failed.join(' — '):'✓ حُفظت أسماء وأوصاف القراء المضافين في السحابة وعلى أجهزتك المرتبطة.';
+    save.disabled=true;msg.textContent='جارٍ الحفظ…';
+    try{
+      if(fields.some(x=>!x.name.value.trim()))throw new Error('لا تترك اسم أي قارئ فارغاً.');
+      const titleOverrides=readReaderOverrides(READER_TITLE_OVERRIDES);
+      const descOverrides=readReaderOverrides(READER_DESC_OVERRIDES);
+      const changes=fields.map(x=>({reader:x.reader,title:x.name.value.trim().slice(0,120),desc:x.desc.value.trim().slice(0,400)}));
+      for(const x of changes.filter(x=>!x.reader.custom)){
+        if(x.title===READER_BASE_TITLES[x.reader.id])delete titleOverrides[x.reader.id];else titleOverrides[x.reader.id]=x.title;
+        if(x.desc===READER_BASE_DESCS[x.reader.id])delete descOverrides[x.reader.id];else descOverrides[x.reader.id]=x.desc;
+      }
+      store.set(READER_TITLE_OVERRIDES,JSON.stringify(titleOverrides));
+      store.set(READER_DESC_OVERRIDES,JSON.stringify(descOverrides));
+      if(store.get(READER_TITLE_OVERRIDES)!==JSON.stringify(titleOverrides)||store.get(READER_DESC_OVERRIDES)!==JSON.stringify(descOverrides))
+        throw new Error('تعذّر الكتابة في مساحة التخزين المحلية لهذا المتصفح.');
+      const custom=changes.filter(x=>x.reader.custom);
+      if(custom.length){
+        const RCu=window.ReaderCustom,RC=window.ReaderCloud;
+        if(!RCu||!RC||!RC.configured()||!RC.getCode())throw new Error('تعديلات القراء المدمجين حُفظت، لكن تعذّر تحديث القراء المضافين: المزامنة السحابية غير مفعّلة أو لم يُدخل رمزها.');
+        for(const x of custom){
+          const html=await RCu.getHtml(x.reader.cid);
+          await RCu.publish(html,{id:x.reader.cid,title:x.title,sub:x.reader.sub,desc:x.desc,accent:x.reader.accent});
+        }
+        try{applyCustom(await RCu.list())}catch(e){applyCustom(RCu.cached())}
+      }
+      applyReaderTitleOverrides();
+      if(typeof configureBridge==='function')configureBridge();
+      render();
+      msg.textContent='✓ تم حفظ الأسماء والأوصاف وتحديث بطاقات القراء.';
+    }catch(err){
+      applyReaderTitleOverrides();render();
+      msg.textContent='تعذّر إكمال الحفظ: '+((err&&err.message)||String(err));
+    }finally{save.disabled=false}
   });
   openModal('تعديل أسماء القراء وأوصافهم',body,el('div',{class:'modal-footer'},[save,el('button',{type:'button',class:'secondary',text:'إغلاق',onclick:closeModal})]));
 }
