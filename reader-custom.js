@@ -134,7 +134,7 @@ function prepare(text, id, title){
   var out = text.replace(/<script\b[^>]*\bdata-rc-inject[^>]*>[\s\S]*?<\/script>\s*/g, '');
   out = out.replace(KEYDECL_RE, function(m, a, k, c){ return a + keyFor(id) + c; });
   out = out.split('template_base').join(id);   // بقية ما يشير للقالب (مثل اسم ملف النسخة الاحتياطية)
-  out = out.replace(/(<script\b[^>]*?\bsrc=")\.\.\//g, function(m, a){ return a + SITE_BASE; });
+  out = out.replace(/(<script\b[^>]*?\bsrc="|<link\b[^>]*?\bhref=")\.\.\//g, function(m, a){ return a + SITE_BASE; });
   if(title) out = out.replace(/<title>[^<]*<\/title>/, '<title>' + escHtml(title) + '</title>');
   return out;
 }
