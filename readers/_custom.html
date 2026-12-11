@@ -59,6 +59,8 @@
     html = html.replace(/reader-ai\.js\?v=\d+/g, 'reader-ai.js?v=21');
     html = html.replace(/reader-fixes\.js\?v=\d+/g, 'reader-fixes.js?v=5');
     html = html.replace(/reader-menu\.js\?v=\d+/g, 'reader-menu.js?v=14');
+    // زر «حجم الجزء» في الشريط العلوي أيضاً: النسخ المحفوظة في السحابة قبل 2026-12-11 تضعه في السفلي فقط
+    html = html.replace(/\(pos === 'bottom' \? ('<button class="tbtn cb-size"[^\n]*?<\/button>') : ''\)/, '$1');
     // مزامنة الكتب المضافة يدوياً: تُحقن في آخر الصفحة (تحتاج دوال القارئ)، وتُزال أي نسخة محفوظة منها أولاً
     html = html.replace(/<script\b[^>]*reader-userbooks\.js[^>]*><\/script>\s*/g, '');
     var end = html.lastIndexOf('</body>');
