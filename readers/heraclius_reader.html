@@ -2293,7 +2293,7 @@ function chunkBarHtml(pos){
     + '<button class="tbtn cb-prev" onclick="chunkStep(-1)">‹ السابق</button>'
     + '<button class="cb-pick cb-info" onclick="openChunkPicker()" aria-label="اختيار الجزء"><span class="cp-main"></span><span class="cp-sub"></span></button>'
     + '<button class="tbtn cb-next" onclick="chunkStep(1)">التالي ›</button>'
-    + (pos === 'bottom' ? '<button class="tbtn cb-size" onclick="cycleChunkSize()" title="تغيير حجم الجزء"></button>' : '')
+    + '<button class="tbtn cb-size" onclick="cycleChunkSize()" title="تغيير حجم الجزء"></button>'
     + '</div>';
 }
 function updateChunkBars(){
