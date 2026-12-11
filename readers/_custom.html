@@ -22,7 +22,7 @@
 <!-- نفس الاعتماديات التي تحمّلها بقية القراء: إعداد السحابة ثم المزامنة ثم هذه المكتبة -->
 <script src="../cloud-config.js?v=1"></script>
 <script src="../cloud-sync.js?v=5"></script>
-<script src="../reader-custom.js?v=1"></script>
+<script src="../reader-custom.js?v=2"></script>
 </head>
 <body>
 <div id="box">
@@ -88,7 +88,7 @@
       html = html.replace(/reader-pick\.js\?v=\d+/g, 'reader-pick.js?v=6');
       html = html.replace(/reader-ai\.js\?v=\d+/g, 'reader-ai.js?v=21');
       html = html.replace(/reader-fixes\.js\?v=\d+/g, 'reader-fixes.js?v=5');
-      html = html.replace(/reader-menu\.js\?v=\d+/g, 'reader-menu.js?v=14');
+      html = html.replace(/reader-menu\.js\?v=\d+/g, 'reader-menu.js?v=15');
       // زر «حجم الجزء» في الشريط العلوي أيضاً: النسخ المحفوظة في السحابة قبل 2026-12-11 تضعه في السفلي فقط
       html = html.replace(/\(pos === 'bottom' \? ('<button class="tbtn cb-size"[^\n]*?<\/button>') : ''\)/, '$1');
       // مزامنة الكتب المضافة يدوياً: تُحقن في آخر الصفحة (تحتاج دوال القارئ)، وتُزال أي نسخة محفوظة منها أولاً
@@ -105,7 +105,7 @@
     var patch = '(function(){var id=' + JSON.stringify(id) + ',o=Storage.prototype.setItem;'
       + 'Storage.prototype.setItem=function(k,v){if(k==="readers_last_detail"){try{var d=JSON.parse(v);d.file="_custom.html?c="+id;v=JSON.stringify(d)}catch(e){}}return o.call(this,k,v)}})();';
     var inj = '<script data-rc-inject>window.__customReaderId=' + JSON.stringify(id) + ';' + patch + '<\/script>'
-            + '<script data-rc-inject src="' + SITE + 'reader-custom.js?v=1"><\/script>';
+            + '<script data-rc-inject src="' + SITE + 'reader-custom.js?v=2"><\/script>';
     html = html.slice(0, at) + inj + html.slice(at);
     document.open('text/html', 'replace');
     document.write(html);

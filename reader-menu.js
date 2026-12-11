@@ -172,7 +172,7 @@ function fetchUrl(file){
 /* السكربتات المشتركة تُحمَّل في القارئات بمسار نسبي (../reader-ai.js…) فلا يعمل الملف خارج مجلد readers؛
    نحوّلها إلى روابط الموقع الكاملة في النسخة المحمَّلة فقط، فتعمل على الهاتف/الحاسوب وتبقى صالحة بعد الرفع لمجلد readers */
 function absolutizeScripts(html){
-  return html.replace(/(<script\b[^>]*?\bsrc=")\.\.\//g,function(m,a){ return a+SITE_BASE; });
+  return html.replace(/(<script\b[^>]*?\bsrc="|<link\b[^>]*?\bhref=")\.\.\//g,function(m,a){ return a+SITE_BASE; });
 }
 function setDlStatus(msg,bad){
   if(!dlStatus) return;
@@ -196,7 +196,7 @@ function downloadReader(kind){
     var cname='reader_'+window.__customReaderId+'_'+today+'.html';
     setDlBusy(true); setDlStatus('جارٍ تجهيز الملف…',false);
     window.ReaderCustom.getHtml(window.__customReaderId,function(t){ setDlStatus(t,false); }).then(function(html){
-      var size=saveHtmlFile(cname,html);
+      var size=saveHtmlFile(cname,absolutizeScripts(html));
       setDlStatus('✓ نزّل المتصفح الملف «'+cname+'» ('+fmtSize(size)+'). ابحث عنه في مجلد التنزيلات.',false);
     }).catch(function(e){
       setDlStatus('✕ تعذّر التحميل: '+((e&&e.message)||e),true);
