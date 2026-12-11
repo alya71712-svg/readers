@@ -52,20 +52,51 @@
   if(!ReaderCloud.getCode()) return fail('هذا الجهاز غير مرتبط برمز المزامنة، فلا أعرف مكتبتك. افتح الصفحة الرئيسية ← ☁ المزامنة وأدخل رمزك.');
   if(!ReaderCustom.supported()) return fail('متصفحك لا يدعم فكّ الضغط المطلوب. حدّث Chrome أو Safari.');
 
-  ReaderCustom.getHtml(id, function(t){ msg.textContent = t; }).then(function(html){
-    // اجعل القارئ المخصّص يستخدم أحدث التقاط للتحديد حتى لو كانت نسخته المحفوظة أقدم.
-    html = html.replace(/reader-academic\.js\?v=\d+/g, 'reader-academic.js?v=24');
-    html = html.replace(/reader-pick\.js\?v=\d+/g, 'reader-pick.js?v=6');
-    html = html.replace(/reader-ai\.js\?v=\d+/g, 'reader-ai.js?v=21');
-    html = html.replace(/reader-fixes\.js\?v=\d+/g, 'reader-fixes.js?v=5');
-    html = html.replace(/reader-menu\.js\?v=\d+/g, 'reader-menu.js?v=14');
-    // زر «حجم الجزء» في الشريط العلوي أيضاً: النسخ المحفوظة في السحابة قبل 2026-12-11 تضعه في السفلي فقط
-    html = html.replace(/\(pos === 'bottom' \? ('<button class="tbtn cb-size"[^\n]*?<\/button>') : ''\)/, '$1');
-    // مزامنة الكتب المضافة يدوياً: تُحقن في آخر الصفحة (تحتاج دوال القارئ)، وتُزال أي نسخة محفوظة منها أولاً
-    html = html.replace(/<script\b[^>]*reader-userbooks\.js[^>]*><\/script>\s*/g, '');
-    var end = html.lastIndexOf('</body>');
-    if(end >= 0) html = html.slice(0, end) + '<script data-rc-inject src="' + SITE + 'reader-userbooks.js?v=5"><\/script>\n'
-      + '<script data-rc-inject src="' + SITE + 'reader-book-order.js?v=7"><\/script>\n' + html.slice(end);
+  /* التحديث التلقائي: القارئ المخصّص المصنوع من القالب يُبنى عند كل فتح من أحدث my_reader.html،
+     وتُنقل إليه من النسخة المحفوظة بياناتها فقط (الكتب، مفتاح الحفظ، العنوان، ترتيب الكتب وأسماؤها).
+     إن تعذّر جلب القالب، أو كان الملف المرفوع قارئاً من نوع آخر، تُعرض النسخة المحفوظة كما هي. */
+  var LIB_RE = /(<script[^>]*\bid="library-data"[^>]*>)([\s\S]*?)(<\/script>)/;
+  var KEY_DECL = /(const\s+LOCAL_STORAGE_KEY\s*=\s*')([^']*)(')/;
+  function compose(saved, tpl){
+    var lib = LIB_RE.exec(saved), key = KEY_DECL.exec(saved);
+    if(!tpl || !lib || !key || !LIB_RE.test(tpl) || !KEY_DECL.test(tpl)) return null;
+    if(saved.indexOf('<h1>📜 قارئي<') < 0 || saved.indexOf('openTimeline()') >= 0) return null;
+    var out = tpl.split('template_base').join(id)
+      .replace(KEY_DECL, function(m, a, k, c){ return a + key[2] + c; })
+      .replace(LIB_RE, function(m, a, b, c){ return a + lib[2] + c; });
+    var title = /<title>[^<]*<\/title>/.exec(saved);
+    if(title) out = out.replace(/<title>[^<]*<\/title>/, function(){ return title[0]; });
+    var seeds = '';
+    ['reader-book-order-data', 'reader-book-title-data'].forEach(function(n){
+      var m = new RegExp('<script[^>]*\\bid="' + n + '"[^>]*>[\\s\\S]*?<\\/script>').exec(saved);
+      if(m) seeds += m[0] + '\n';
+    });
+    // البذور قبل السكربتات المشتركة كي يقرأها reader-book-order.js عند تحميله
+    var at = out.search(/<script\b[^>]*\bsrc="\.\.\/reader-ai\.js/);
+    if(seeds){ if(at < 0) return null; out = out.slice(0, at) + seeds + out.slice(at); }
+    return out;
+  }
+  var template = fetch('my_reader.html', { cache:'no-cache' })
+    .then(function(r){ return r.ok ? r.text() : ''; }).catch(function(){ return ''; });
+
+  Promise.all([ReaderCustom.getHtml(id, function(t){ msg.textContent = t; }), template]).then(function(both){
+    var html = both[0], fresh = compose(html, both[1]);
+    if(fresh) html = fresh;
+    else {   // النسخة المحفوظة كما هي، مع ترقيعات السكربتات
+      // اجعل القارئ المخصّص يستخدم أحدث التقاط للتحديد حتى لو كانت نسخته المحفوظة أقدم.
+      html = html.replace(/reader-academic\.js\?v=\d+/g, 'reader-academic.js?v=24');
+      html = html.replace(/reader-pick\.js\?v=\d+/g, 'reader-pick.js?v=6');
+      html = html.replace(/reader-ai\.js\?v=\d+/g, 'reader-ai.js?v=21');
+      html = html.replace(/reader-fixes\.js\?v=\d+/g, 'reader-fixes.js?v=5');
+      html = html.replace(/reader-menu\.js\?v=\d+/g, 'reader-menu.js?v=14');
+      // زر «حجم الجزء» في الشريط العلوي أيضاً: النسخ المحفوظة في السحابة قبل 2026-12-11 تضعه في السفلي فقط
+      html = html.replace(/\(pos === 'bottom' \? ('<button class="tbtn cb-size"[^\n]*?<\/button>') : ''\)/, '$1');
+      // مزامنة الكتب المضافة يدوياً: تُحقن في آخر الصفحة (تحتاج دوال القارئ)، وتُزال أي نسخة محفوظة منها أولاً
+      html = html.replace(/<script\b[^>]*reader-userbooks\.js[^>]*><\/script>\s*/g, '');
+      var end = html.lastIndexOf('</body>');
+      if(end >= 0) html = html.slice(0, end) + '<script data-rc-inject src="' + SITE + 'reader-userbooks.js?v=5"><\/script>\n'
+        + '<script data-rc-inject src="' + SITE + 'reader-book-order.js?v=7"><\/script>\n' + html.slice(end);
+    }
     var at = html.search(/<\/head>/i);
     if(at < 0) throw new Error('الملف المحفوظ في السحابة غير مكتمل.');
     // بعد الرفع يعرف القارئ أنه مخصّص (زر التحميل يجلب نسخته من السحابة). data-rc-inject تُزال عند أي إعادة رفع.
