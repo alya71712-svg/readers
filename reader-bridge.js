@@ -225,7 +225,7 @@ function evict(keepId){
     total -= loadCache[victim].chars; delete loadCache[victim];
   }
 }
-async function loadReader(r){
+async function loadEmbedded(r){
   var c = loadCache[r.id];
   if(c){ c.used = Date.now(); return c; }
   if(!pending[r.id]){
@@ -249,6 +249,102 @@ async function loadReader(r){
     })();
   }
   try{ return await pending[r.id]; } finally { delete pending[r.id]; }
+}
+
+/* ---------- الكتب المضافة يدوياً: لا توجد داخل ملف HTML، بل في IndexedDB على الجهاز وفي السحابة ---------- */
+// نسخة مطابقة لدالة reflowBook في reader-userbooks.js حتى تتطابق أرقام الفقرات مع القارئ — عدّلهما معاً
+function reflowBook(text){
+  var MAX = 600;
+  function pack(block){
+    if(block.length <= MAX) return block;
+    var units = [], re = /[.?!][”’"')\]]*\d{0,3}(?=\s+[“‘"(\[]?[A-Z؀-ۿ])|\n(?=\d{1,3}\. )/g, last = 0, m;
+    while((m = re.exec(block))){
+      var end = m.index + m[0].length;
+      if(/(?:\b(?:Cf|cf|St|pp?|Op|Mund|Fug|Gen|[A-Z])\.|\b\d{1,2}\.)$/.test(block.slice(Math.max(0, end - 8), end))) continue;
+      units.push(block.slice(last, end)); last = end;
+    }
+    units.push(block.slice(last));
+    var out = [], cur = '';
+    units.forEach(function(u){
+      if(cur && (cur + u).trim().length > MAX){ out.push(cur.trim()); cur = ''; }
+      cur += u;
+      while(cur.trim().length > MAX){           // جملة أطول من الحد: نقطع عند أقرب مسافة
+        cur = cur.trim();
+        var k = Math.max(cur.lastIndexOf(' ', MAX), cur.lastIndexOf('\n', MAX));
+        if(k < 1) k = MAX;
+        out.push(cur.slice(0, k).trim()); cur = cur.slice(k);
+      }
+    });
+    if(cur.trim()) out.push(cur.trim());
+    return out.join('\n\n');
+  }
+  // أسطر فواصل الأقسام (====) وعناوينها تبقى كما هي
+  return String(text).split(/(^={4,}[ \t]*\n(?:.*\n)?={4,}[ \t]*$)/m).map(function(part, i){
+    if(i % 2) return part;
+    // نحفظ الأسطر الملاصقة لفاصل القسم كما هي
+    var lead = part.match(/^\s*/)[0], tail = part.slice(lead.length).match(/\s*$/)[0];
+    var core = part.slice(lead.length, part.length - tail.length);
+    return lead + core.split(/(\n[ \t\r]*\n)/).map(function(b, j){ return j % 2 ? b : pack(b); }).join('') + tail;
+  }).join('');
+}
+var pulled = {};   // آخر محاولة تنزيل لكل قارئ (لا نكررها قبل دقيقتين)
+function pullUserBooks(key){
+  var C = root.ReaderCloud;
+  if(!C || !C.pullBooks || !C.getCode || !C.getCode()) return Promise.resolve();
+  var p = pulled[key];
+  if(p && Date.now() - p.ts < 120000) return p.done;
+  var done = Promise.race([
+    Promise.resolve(C.pullBooks(key)).catch(function(){}),
+    new Promise(function(res){ setTimeout(res, 20000); })
+  ]);
+  pulled[key] = { ts: Date.now(), done: done };
+  return done;
+}
+function cachedUserBooks(key){
+  return new Promise(function(res){
+    try{
+      var o = root.indexedDB.open('readers_userbooks', 1);
+      o.onupgradeneeded = function(){ o.result.createObjectStore('lib'); };
+      o.onerror = function(){ res({}); };
+      o.onsuccess = function(){
+        var db = o.result;
+        try{
+          var tx = db.transaction('lib', 'readonly'), q = tx.objectStore('lib').get(key);
+          tx.oncomplete = function(){ db.close(); res(q.result || {}); };
+          tx.onabort = function(){ db.close(); res({}); };
+        }catch(e){ db.close(); res({}); }
+      };
+    }catch(e){ res({}); }
+  });
+}
+async function userBooks(r){
+  if(!r.key) return [];
+  await pullUserBooks(r.key);
+  var all = await cachedUserBooks(r.key), pend = {};
+  try{ pend = JSON.parse(ls(r.key + '_userbooks_pending') || '{}') || {}; }catch(e){}
+  var map = {}, id;
+  for(id in all) map[id] = all[id];
+  for(id in (pend.add || {})) map[id] = pend.add[id];
+  for(id in (pend.del || {})) delete map[id];
+  return Object.keys(map).map(function(k){
+    var b = Object.assign({ id: k }, map[k]);
+    delete b._p; delete b._n; delete b._len;
+    b.content = b.content || '';
+    if(/^b_/.test(b.id)) b.content = reflowBook(b.content);
+    return b;
+  });
+}
+var merged = {};   // نحتفظ بفقرات الكتب المضافة المحسوبة ما دام نصها لم يتغير
+async function loadReader(r){
+  var base = await loadEmbedded(r), extra = await userBooks(r);
+  var have = {}, prev = merged[r.id] || {}, next = {};
+  base.books.forEach(function(b){ have[b.id] = 1; });
+  var add = extra.filter(function(b){ return !have[b.id]; }).map(function(b){
+    var old = prev[b.id];
+    return (next[b.id] = (old && old.content === b.content && old.title === b.title) ? old : b);
+  });
+  merged[r.id] = next;
+  return { books: base.books.concat(add), added: add.length };
 }
 
 /* ---------- الفقرات بترقيم القارئ نفسه (pid يبدأ من 1) ---------- */
@@ -292,10 +388,13 @@ function approxPid(b, ratio){
 /* ---------- الأدوات ---------- */
 async function listLibrary(a){
   if(!a.reader){
-    return { readers: allReaders().filter(function(r){ return r.texts !== 0; }).map(function(r){
+    var counts = await Promise.all(allReaders().map(function(r){
+      return userBooks(r).then(function(x){ return x.length; });
+    }));
+    return { readers: allReaders().map(function(r, i){
       var d = userOf(r) || {}, bms = d.bookmarks || [], rs = d.readStatus || {};
       return {
-        id: r.id, title: r.title, english: r.sub, about: r.desc, books_listed: r.texts,
+        id: r.id, title: r.title, english: r.sub, about: r.desc, books_listed: (r.texts || 0) + counts[i], added_by_user: counts[i],
         my_highlights: bms.filter(function(b){ return b.color; }).length,
         my_bookmarks: bms.filter(function(b){ return !b.color; }).length,
         my_notes: (d.notes || []).length,
@@ -425,11 +524,12 @@ async function searchTexts(a){
   if(mode === 'phrase' && terms.length === 1) mode = 'all_words';
   var limit = clampInt(a.limit, 1, 30, 10);
   var rs;
-  if(!a.reader || a.reader === 'all') rs = allReaders().filter(function(r){ return r.texts !== 0; });
+  if(!a.reader || a.reader === 'all') rs = allReaders();
   else{ rs = findReader(a.reader); if(!rs.length) return { error: 'لا قارئ بهذا المعرّف', reader_ids: readerIds() }; }
-  var hits = [], perBook = {}, scanned = 0;
+  var hits = [], perBook = {}, scanned = 0, failed = [];
   for(var ri = 0; ri < rs.length; ri++){
-    var r = rs[ri], lib = await loadReader(r);
+    var r = rs[ri], lib;
+    try{ lib = await loadReader(r); }catch(e){ if(rs.length === 1) throw e; failed.push(r.title); continue; }
     for(var bi = 0; bi < lib.books.length; bi++){
       var b = lib.books[bi];
       if(a.book && !bookMatches(b, a.book)) continue;
@@ -464,7 +564,7 @@ async function searchTexts(a){
     return { reader: h.r.id, reader_title: h.r.title, book_id: h.b.id, book: h.b.title, pid: p.pid,
       section: p.section || undefined, text: a.full ? p.text : snippetOf(p, h.b._n[h.i], stems) };
   });
-  return { query: a.query, mode: mode, books_scanned: scanned, total_hits: hits.length,
+  return { query: a.query, mode: mode, books_scanned: scanned, readers_not_loaded: failed.length ? failed : undefined, total_hits: hits.length,
     hits_by_book: Object.keys(perBook).map(function(k){ return perBook[k]; }).sort(function(x, y){ return y.hits - x.hits; }).slice(0, 12),
     results: results };
 }
@@ -791,7 +891,7 @@ async function exportOrganized(o){
 /* ---------- تعريف الأدوات (بصيغة input_schema؛ تُحوَّل لكل مزوّد في الصفحة الرئيسية) ---------- */
 var TOOLS = [
   { name: 'list_library',
-    description: "Without arguments: list the ten readers (id, title, number of books, and counts of the user's own highlights, bookmarks, notes and saved positions). With `reader`: list that reader's books (book_id, title, author, category, paragraph count, and the user's own highlight/note counts per book). Call this first to learn reader ids and book ids.",
+    description: "Without arguments: list all readers, including ones the user added (id, title, number of books, and counts of the user's own highlights, bookmarks, notes and saved positions). With `reader`: list that reader's books (book_id, title, author, category, paragraph count, and the user's own highlight/note counts per book). Call this first to learn reader ids and book ids.",
     input_schema: { type: 'object', properties: { reader: { type: 'string', description: 'Reader id such as philo or origen. Omit to list all readers.' } }, required: [] } },
   { name: 'get_user_data',
     description: "Read the user's own annotations stored by the readers on this device. kind=summary: counts per reader. kind=highlights: bookmarks that have a color, i.e. passages the user highlighted. kind=bookmarks: plain bookmarks without color. kind=notes: the user's free-text notes. kind=positions: where the user stopped reading in each book (mode=pid with saved_pid is an explicit paragraph bookmark; mode=page gives page, ratio_percent and an approximate approx_pid). Items carry pid (paragraph number as shown in the reader), book, text and note. Newest first.",
@@ -845,7 +945,7 @@ async function execTool(name, input){
     return JSON.stringify({ error: String(e && e.message || e) });
   }
 }
-function clearCache(){ loadCache = {}; }
+function clearCache(){ loadCache = {}; merged = {}; pulled = {}; }
 
 root.ReaderBridge = {
   configure: configure, tools: function(){ return TOOLS; }, execTool: execTool, clearCache: clearCache, exportText: exportText, exportOrganized: exportOrganized, listNumbered: listNumbered,

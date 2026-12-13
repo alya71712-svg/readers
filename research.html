@@ -100,11 +100,11 @@
   </main>
 
   <script src="./cloud-config.js?v=1"></script>
-  <script src="./cloud-sync.js?v=5"></script>
+  <script src="./cloud-sync.js?v=6"></script>
   <script src="./research-files.js?v=2"></script>
   <script src="./reader-numbers.js?v=1"></script>
-  <script src="./reader-bridge.js?v=6"></script>
-  <script src="./export-share.js?v=5"></script>
+  <script src="./reader-bridge.js?v=7"></script>
+  <script src="./export-share.js?v=10"></script>
   <script>
     (function(){
       'use strict';
@@ -113,7 +113,7 @@
       const detail = document.getElementById('detail');
       const status = document.getElementById('status');
       let activeId = null, pickerOpen = false;
-      const READER_LIST = [['origen','أوريجانوس السكندري'],['philo','فيلون السكندري'],['josephus','يوسيفوس'],['heraclius','هرقل'],['heraclius-other','مصادر هرقل الأجنبية'],['filo-leop','فيلو — الطبعة الموسّعة'],['heraclius-legend','أسطورة هرقل'],['motherhood','الأمومة'],['woman-filo','المرأة في كتابات فيلو'],['template','القالب الفارغ']];
+      const READER_LIST = [['origen','أوريجانوس السكندري'],['philo','فيلون السكندري'],['josephus','يوسيفوس'],['heraclius','هرقل'],['heraclius-other','مصادر هرقل الأجنبية'],['filo-leop','فيلو — الطبعة الموسّعة'],['heraclius-legend','أسطورة هرقل'],['motherhood','الأمومة'],['woman-filo','المرأة في كتابات فيلو'],['template','مؤتمر فيلو السنوي']];
       if(window.ReaderBridge && window.ReaderNumbers) window.ReaderBridge.configure({readers: READER_LIST.map((r, i) => ({id:r[0], title:r[1], key:window.ReaderNumbers.KEYS[i]}))});
       function focusDetail(){ try{ if(window.matchMedia('(max-width:740px)').matches) detail.scrollIntoView({behavior:'smooth', block:'start'}); }catch(_){} }
 

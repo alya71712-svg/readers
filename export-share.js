@@ -197,7 +197,7 @@
     if (!RB || !RB.listNumbered) { ctx.openModal('تصدير مرتب', el('p', { text: 'وحدة الربط لم تُحمَّل — أعد تحميل الصفحة.' })); return; }
     addCss();
 
-    var rsel = el('select', { class: 'chat-field' }, [el('option', { value: 'all', text: 'كل القراء' })].concat(ctx.readers.filter(function (r) { return r.texts; }).map(function (r) { return el('option', { value: r.id, text: r.title }); })));
+    var rsel = el('select', { class: 'chat-field' }, [el('option', { value: 'all', text: 'كل القراء' })].concat(ctx.readers.map(function (r) { return el('option', { value: r.id, text: r.title }); })));
     function chk(label, on) { var i = el('input', { type: 'checkbox' }); i.checked = !!on; return { i: i, row: el('label', { class: 'exp-chk' }, [i, document.createTextNode(label)]) }; }
     var cH = chk('تظليلي', true), cN = chk('ملاحظاتي', true), cB = chk('إشاراتي العادية', true);
     var gsel = el('select', { class: 'chat-field' }, [['book', 'حسب الكتاب (بترتيب الفقرات)'], ['color', 'حسب لون التظليل'], ['topic', 'حسب مواضيع أحدّدها بكلمات']].map(function (a) { return el('option', { value: a[0], text: a[1] }); }));

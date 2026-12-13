@@ -204,12 +204,12 @@ body.panel-hidden .panel-toggle{position:fixed;right:0;top:50%;transform:transla
 <div class="modal-backdrop" id="modalBackdrop" onclick="backdropClose(event)"><div class="modal" id="modal"></div></div>
 
 <script src="cloud-config.js?v=1"></script>
-<script src="cloud-sync.js?v=5"></script>
+<script src="cloud-sync.js?v=6"></script>
 <script src="reader-custom.js?v=3"></script>
 <script src="reader-numbers.js?v=1"></script>
 <script src="research-files.js?v=2"></script>
-<script src="reader-bridge.js?v=6"></script>
-<script src="export-share.js?v=9"></script>
+<script src="reader-bridge.js?v=7"></script>
+<script src="export-share.js?v=10"></script>
 <script>
 // ============================================================
 // قائمة القراء العشرة — عدّل هذه القائمة فقط لتغيير ما يظهر في الموقع.
@@ -226,7 +226,7 @@ const READERS=[
  {id:'heraclius-legend',title:'أسطورة هرقل',       sub:'Heraclius legend',       desc:'نصوص الأسطورة والتراث الشعبي حول هرقل.',                                    texts:12, accent:'#B5651D', file:'readers/heraclius_legend_reader.html'},
  {id:'motherhood',title:'الأمومة',                  sub:'Motherhood',             desc:'نصوص عن الأمومة في التراث القديم.',                                         texts:8,  accent:'#C0506B', file:'readers/motherhood_reader.html'},
  {id:'woman-filo',title:'المرأة في كتابات فيلو',   sub:'Woman in Philo',         desc:'كتابات فيلو عن المرأة والجماعة.',                                           texts:8,  accent:'#4A5E8A', file:'readers/woman_in_filo_writers_reader.html'},
- {id:'template', title:'القالب الفارغ',             sub:'my_reader',              desc:'قارئ بلا كتب، يُنسخ منه أي قارئ جديد.',                                     texts:0,  accent:'#64748B', file:'readers/my_reader.html'}
+ {id:'template', title:'مؤتمر فيلو السنوي',        sub:'my_reader',              desc:'كتب مؤتمر فيلو السنوي (أضيفت يدوياً ومحفوظة في السحابة).',                                     texts:0,  accent:'#64748B', file:'readers/my_reader.html'}
 ];
 
 const READER_TITLE_OVERRIDES='readers_title_overrides_v1';
@@ -1144,7 +1144,7 @@ function openChatSettings(first){
 function openExport(){
   const RB=window.ReaderBridge;
   if(!RB||!RB.exportText){openModal('نسخ إلى Manus',el('p',{text:'وحدة الربط لم تُحمَّل — أعد تحميل الصفحة.'}));return}
-  const rsel=el('select',{class:'chat-field',id:'expReader'},[el('option',{value:'all',text:'كل القراء'})].concat(READERS.filter(r=>r.texts).map(r=>el('option',{value:r.id,text:r.title}))));
+  const rsel=el('select',{class:'chat-field',id:'expReader'},[el('option',{value:'all',text:'كل القراء'})].concat(READERS.map(r=>el('option',{value:r.id,text:r.title}))));
   const chk=(label,on)=>{const i=el('input',{type:'checkbox'});i.checked=!!on;return {i,row:el('label',{class:'exp-chk'},[i,document.createTextNode(label)])}};
   const cH=chk('تظليلي (مع ملاحظة كل تظليل)',true),cN=chk('ملاحظاتي',true),cB=chk('إشاراتي العادية',false),cP=chk('مواضع توقفي (يحمّل ملفات القراء المعنية)',false);
   const filt=el('input',{type:'text',class:'chat-field',placeholder:'اختياري — مثال: wife أو زوجة',autocomplete:'off'});
