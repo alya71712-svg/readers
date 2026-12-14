@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<script src="../site-gate.js?v=2"></script>
+<title>نسخ كتب هرقل إلى التخزين الخاص</title>
+<style>body{font-family:system-ui,Tahoma,sans-serif;background:#f7f1e7;color:#3b2a20;margin:0;padding:16px;font-size:17px}
+button,a.b{display:block;box-sizing:border-box;width:100%;padding:14px;margin:10px 0;border:0;border-radius:10px;background:#8b4e3a;color:#fff;font-size:18px;text-align:center;text-decoration:none}
+#log{white-space:pre-wrap;line-height:1.9}</style></head><body>
+<h2>تجربة التخزين الخاص — هرقل</h2>
+<p>تنسخ هذه الصفحة كتب القارئ إلى تخزينك الخاص. لا تحذف شيئاً.</p>
+<button id="go">انسخ الكتب الآن</button>
+<a class="b" href="heraclius_test.html">افتح القارئ التجريبي</a>
+<div id="log"></div>
+<script src="../cloud-config.js?v=1"></script>
+<script src="../cloud-sync.js?v=5"></script>
+<script>
+(function(){
+var KEY='myreader_userdata_heraclius_main_v1', ROW='userbooks2:'+KEY;
+var C=window.ReaderCloud, btn=document.getElementById('go'), log=document.getElementById('log');
+function say(m){ log.textContent+=m+'\n'; }
+btn.onclick=async function(){
+  btn.disabled=true; log.textContent='';
+  try{
+    if(!C.getCode()) throw new Error('هذا الجهاز غير مربوط برمز المزامنة. اربطه من الصفحة الرئيسية ثم عد.');
+    var hash=await C._hash();
+    var get=function(k){ return C._rpc('rs_get',{p_hash:hash,p_reader:k}); };
+    var put=async function(k,payload,r){
+      var res=await C._rpc('rs_put',{p_hash:hash,p_reader:k,p_payload:payload,p_expected:r?r.updated_at:null});
+      if(!res||!res.ok) throw new Error('تعذّر الحفظ: '+((res&&res.error)||''));
+    };
+    say('أقرأ كتب القارئ…');
+    var html=await (await fetch('heraclius_reader.html',{cache:'no-store'})).text();
+    var books=JSON.parse(new DOMParser().parseFromString(html,'text/html').getElementById('library-data').textContent);
+    for(var i=0;i<books.length;i++){
+      var b=books[i], k='ub:'+KEY+':'+b.id, r=await get(k);
+      if(!(r&&r.payload&&r.payload.book)) await put(k,{book:b},r);
+      say((i+1)+'/'+books.length+' ✓ '+(b.title||b.id));
+    }
+    var x=await get(ROW), idx=(x&&x.payload)||{v:2,books:{},del:{}};
+    books.forEach(function(b){ if(!idx.books[b.id]) idx.books[b.id]=1; delete idx.del[b.id]; });
+    await put(ROW,idx,x);
+    say('اكتمل النسخ: '+books.length+' كتاباً. افتح القارئ التجريبي.');
+  }catch(e){ say('⚠ '+e.message+'\nلم يُحذف شيء، ويمكنك إعادة المحاولة.'); }
+  btn.disabled=false;
+};
+})();
+</script></body></html>
