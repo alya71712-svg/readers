@@ -211,7 +211,7 @@ var cacheReady = false;
 function saveCache(){
   if(!cacheReady) return;          // لا نكتب فوق النسخة المحلية قبل قراءتها
   var books = {};
-  library.forEach(function(b){ if(/^b_/.test(b.id)) books[b.id] = b; });
+  library.forEach(function(b){ if(/^(b_|seed_)/.test(b.id)) books[b.id] = b; });
   idb('readwrite', function(st){ return st.put(books, LOCAL_STORAGE_KEY); });
 }
 
