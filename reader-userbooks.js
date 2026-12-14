@@ -1,4 +1,4 @@
-/* reader-userbooks.js v5 — مزامنة الكتب المضافة يدوياً («➕ إضافة كتاب») عبر تخزين المزامنة الخاص.
+/* reader-userbooks.js v7 — مزامنة الكتب المضافة يدوياً («➕ إضافة كتاب») عبر تخزين المزامنة الخاص.
    صف لكل كتاب + فهرس في reader_sync (دالتا rs_get/rs_put، بنفس رمز المزامنة). لا شيء يُرفع إلى المستودع.
    v4: نسخة محلية من الكتب المضافة (IndexedDB) + استعادة آخر كتاب مفتوح محلياً وبين الأجهزة.
    v5: تحديث نص كتاب موجود محلياً عندما يرفع الفهرس السحابي رقم نسخته (idx.books[id] > النسخة المحلية)، دون المساس بالإشارات والتظليل (المراسي بالفقرة). */
@@ -83,6 +83,13 @@ function apply(data){
   for(var i = library.length - 1; i >= 0; i--){
     if(data.del[library[i].id]){ library.splice(i, 1); changed = true; }
   }
+  if(changed && window.CLOUD_BOOK_ORDER){   // ترتيب الكتب المنقولة من ملف القارئ؛ ما عداها يبقى بعدها
+    var o = window.CLOUD_BOOK_ORDER, pos = function(b){ var i = o.indexOf(b.id); return i < 0 ? o.length : i; };
+    var c1 = library[cur], c2 = library[cur2];
+    library.sort(function(x, y){ return pos(x) - pos(y); });
+    if(c1) cur = library.indexOf(c1);
+    if(c2) cur2 = library.indexOf(c2);
+  }
   if(changed){
     syncLibraryData(); buildSB(); reflowUserBooks();
     try{ buildP2Sel(); populateCompareSelects(); }catch(e){}
@@ -134,6 +141,8 @@ function run(attempt){
           savePend();
           var got = 0;
           var missing = Object.keys(idx.books).filter(function(id){ return !library.some(function(b){ return b.id === id; }) && !pend.del[id]; });
+          var O = window.CLOUD_BOOK_ORDER || [];
+          missing.sort(function(x, y){ var i = O.indexOf(x), j = O.indexOf(y); return (i < 0 ? O.length : i) - (j < 0 ? O.length : j); });
           var revs = readRevs();
           return each(missing, function(id){
             return get(hash, bookRow(id)).then(function(x){
@@ -211,7 +220,7 @@ var cacheReady = false;
 function saveCache(){
   if(!cacheReady) return;          // لا نكتب فوق النسخة المحلية قبل قراءتها
   var books = {};
-  library.forEach(function(b){ if(/^(b_|seed_)/.test(b.id)) books[b.id] = b; });
+  library.forEach(function(b){ if(/^(b_|seed_|org\d)/.test(b.id)) books[b.id] = b; });
   idb('readwrite', function(st){ return st.put(books, LOCAL_STORAGE_KEY); });
 }
 
