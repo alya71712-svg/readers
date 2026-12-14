@@ -1,4 +1,4 @@
-/* reader-userbooks.js v7 — مزامنة الكتب المضافة يدوياً («➕ إضافة كتاب») عبر تخزين المزامنة الخاص.
+/* reader-userbooks.js v8 — مزامنة الكتب المضافة يدوياً («➕ إضافة كتاب») عبر تخزين المزامنة الخاص.
    صف لكل كتاب + فهرس في reader_sync (دالتا rs_get/rs_put، بنفس رمز المزامنة). لا شيء يُرفع إلى المستودع.
    v4: نسخة محلية من الكتب المضافة (IndexedDB) + استعادة آخر كتاب مفتوح محلياً وبين الأجهزة.
    v5: تحديث نص كتاب موجود محلياً عندما يرفع الفهرس السحابي رقم نسخته (idx.books[id] > النسخة المحلية)، دون المساس بالإشارات والتظليل (المراسي بالفقرة). */
@@ -220,7 +220,7 @@ var cacheReady = false;
 function saveCache(){
   if(!cacheReady) return;          // لا نكتب فوق النسخة المحلية قبل قراءتها
   var books = {};
-  library.forEach(function(b){ if(/^(b_|seed_|org\d)/.test(b.id)) books[b.id] = b; });
+  library.forEach(function(b){ if(/^(b_|seed_|org\d|philo\d|jos\d)/.test(b.id)) books[b.id] = b; });
   idb('readwrite', function(st){ return st.put(books, LOCAL_STORAGE_KEY); });
 }
 
