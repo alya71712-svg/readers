@@ -552,6 +552,8 @@ function openCloud(){
       el('button',{type:'button',class:'secondary',text:'ربط هذا الجهاز وسحب بياناتي',onclick:async()=>{
         if(!RC.setCode(inp.value)){say('الرمز غير صالح — 20 حرفاً/رقماً (تُهمل الشرطات والمسافات).');return}
         say('جارٍ الدمج مع السحابة…');
+        // القراء المخصّصون (مثل «دراسات فيلو 2») تُضاف مفاتيحها لقائمة المزامنة بعد معرفة الرمز، فنجلبها قبل المزامنة كي تُحسب كتبهم
+        try{if(window.ReaderCustom)applyCustom(await ReaderCustom.list())}catch{}
         const r=await RC.syncAll(); const ok=r.filter(x=>x.ok).length;
         const books=r.reduce((s,x)=>s+(x.books||0),0);
         const done=ok===r.length?'✓ تم الربط ودُمجت بياناتك مع السحابة. الكتب المضافة التي وصلت: '+books:'⚠ تعذّرت مزامنة '+(r.length-ok)+' قارئ — اضغط «مزامنة كل القراء الآن». الكتب التي وصلت: '+books;
@@ -575,7 +577,7 @@ function openCloud(){
         say('جارٍ المزامنة…');
         const r=await RC.syncAll((i,n)=>say('جارٍ المزامنة… '+i+' / '+n)); const ok=r.filter(x=>x.ok).length;
         const books=r.reduce((s,x)=>s+(x.books||0),0);
-        say(ok===r.length?'✓ تمت مزامنة القراء العشرة. كتب مضافة جديدة وصلت: '+books:'⚠ نجحت '+ok+' من '+r.length+' — أعيدي المحاولة عند توفر اتصال أفضل.');
+        say(ok===r.length?'✓ تمت مزامنة '+r.length+' قارئاً. كتب مضافة جديدة وصلت: '+books:'⚠ نجحت '+ok+' من '+r.length+' — أعيدي المحاولة عند توفر اتصال أفضل.');
       }}),
       el('hr'),
       el('button',{type:'button',class:'secondary',text:'فصل هذا الجهاز عن السحابة',onclick:()=>{
