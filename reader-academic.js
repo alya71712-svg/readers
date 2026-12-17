@@ -25,6 +25,8 @@
       { id: 'philpapers', mode: 'search', name: 'PhilPapers', url: 'https://philpapers.org/', note: 'فهرس متخصص في الفلسفة، بما فيها الفلسفة القديمة' },
       { id: 'jstor', mode: 'search', name: 'JSTOR', url: 'https://www.jstor.org/', note: 'دوريات وكتب أكاديمية في التاريخ والعلوم الإنسانية؛ يتوفر محتوى مجاني' },
       { id: 'project-muse', mode: 'search', name: 'Project MUSE', url: 'https://muse.jhu.edu/', note: 'كتب ودوريات جامعية في العلوم الإنسانية والدراسات الدينية' },
+      { id: 'persee', mode: 'search', name: 'Persée', url: 'https://www.persee.fr/', note: 'دوريات العلوم الإنسانية الفرنسية بنص كامل؛ الصق الاستعلام في الخانة' },
+      { id: 'openedition', mode: 'search', name: 'OpenEdition', url: 'https://search.openedition.org/', note: 'كتب ودوريات ومدونات أكاديمية مفتوحة بالفرنسية وغيرها؛ الصق الاستعلام في الخانة' },
       { id: 'inciteful', mode: 'seed', name: 'Inciteful', url: 'https://inciteful.xyz/', note: 'اكتشاف شبكات الأبحاث السابقة واللاحقة انطلاقاً من ورقة أو DOI' }
     ]},
     { group: 'اكتشاف الأوراق وشبكات المراجع', items: [
@@ -38,11 +40,6 @@
       { id: 'openalex', mode: 'search', name: 'OpenAlex', url: 'https://openalex.org/', note: 'فهرس مفتوح؛ واجهة API منفصلة للبحث الدلالي' },
       { id: 'core', mode: 'search', name: 'CORE', url: 'https://core.ac.uk/search', note: 'أبحاث مفتوحة الوصول ومستودعات جامعية؛ الصق الاستعلام في خانة البحث' }
     ]},
-    { group: 'مكتبات وأرشيفات (مصادر أولية ودراسات فرنسية)', items: [
-      { id: 'gallica', mode: 'search', name: 'Gallica (BnF)', url: 'https://gallica.bnf.fr/', note: 'مخطوطات وطبعات قديمة ومصادر أولية؛ البحث بالفرنسية أنسب، والصق الاستعلام في الخانة' },
-      { id: 'persee', mode: 'search', name: 'Persée', url: 'https://www.persee.fr/', note: 'دوريات العلوم الإنسانية الفرنسية بنص كامل؛ الصق الاستعلام في الخانة' },
-      { id: 'openedition', mode: 'search', name: 'OpenEdition', url: 'https://search.openedition.org/', note: 'كتب ودوريات ومدونات أكاديمية مفتوحة بالفرنسية وغيرها؛ الصق الاستعلام في الخانة' }
-    ]},
     { group: 'مساعدات عامة بحصص مجانية متجددة', items: [
       { id: 'overchat', mode: 'question', name: 'Overchat AI', url: 'https://overchat.ai/', note: '100 رصيد يومياً؛ مساعد عام لا قاعدة أوراق متخصصة' },
       { id: 'gemini-deep-research', mode: 'question', name: 'Gemini Deep Research', url: 'https://gemini.google.com/', note: 'ضمن حدود Gemini المجانية؛ تتجدد كل 5 ساعات مع حد أسبوعي غير معلن' },
@@ -55,6 +52,87 @@
       { id: 'chatpdf', mode: 'document', name: 'ChatPDF', url: 'https://www.chatpdf.com/', note: 'مستندان يومياً؛ الصق النص أو ارفع الملف كمصدر أولاً' }
     ]}
   ];
+
+  // المكتبات والأرشيفات: بحث بعنوان الكتاب أو مؤلفه لا بسؤال بحثي، ولا تُرسل إليها فقرات.
+  // search(t, a) يبني رابط النتائج؛ وإن غاب فالموقع يُفتح ويُنسخ العنوان/المؤلف للصقه.
+  const enc = encodeURIComponent;
+  const both = (t, a) => [t, a].filter(Boolean).join(' ');
+  const fields = (t, tKey, a, aKey, joiner) => [t && tKey + '("' + t + '")', a && aKey + '("' + a + '")'].filter(Boolean).join(joiner);
+  const LIBRARIES = [
+    { group: 'كتب ونصوص كاملة', items: [
+      { name: 'Internet Archive', url: 'https://archive.org/', note: 'طبعات قديمة؛ HTML وPDF واستعارة رقمية',
+        search: (t, a) => 'https://archive.org/search?query=' + enc(fields(t, 'title:', a, 'creator:', ' AND ')) },
+      { name: 'Open Library', url: 'https://openlibrary.org/', note: 'طبعات الكتاب؛ استعارة رقمية',
+        search: (t, a) => 'https://openlibrary.org/search?' + [t && 'title=' + enc(t), a && 'author=' + enc(a)].filter(Boolean).join('&') },
+      { name: 'HathiTrust', url: 'https://www.hathitrust.org/', note: 'الملكية العامة؛ HTML وبعضه محجوب',
+        search: (t, a) => 'https://catalog.hathitrust.org/Search/Home?lookfor=' + enc(both(t, a)) + '&type=' + (t && a ? 'all' : (t ? 'title' : 'author')) },
+      { name: 'Google Books', url: 'https://books.google.com/', note: 'معاينة فصول؛ HTML جزئي',
+        search: (t, a) => 'https://www.google.com/search?tbm=bks&q=' + enc([t && 'intitle:"' + t + '"', a && 'inauthor:"' + a + '"'].filter(Boolean).join(' ')) },
+      { name: 'Gallica (BnF)', url: 'https://gallica.bnf.fr/', note: 'مخطوطات وطبعات فرنسية؛ HTML وPDF',
+        search: (t, a) => 'https://gallica.bnf.fr/services/engine/search/sru?operation=searchRetrieve&query=' + enc([t && '(dc.title all "' + t + '")', a && '(dc.creator all "' + a + '")'].filter(Boolean).join(' and ')) },
+      { name: 'DOAB', url: 'https://directory.doabooks.org/', note: 'كتب محكّمة مفتوحة؛ PDF وHTML',
+        search: (t, a) => 'https://directory.doabooks.org/discover?query=' + enc(both(t, a)) },
+      { name: 'المكتبة الشاملة', url: 'https://shamela.ws/', note: 'المصادر العربية؛ HTML' }
+    ]},
+    { group: 'فهارس الدراسات', items: [
+      { name: 'JSTOR', url: 'https://www.jstor.org/', note: 'دوريات وكتب أكاديمية',
+        search: (t, a) => 'https://www.jstor.org/action/doBasicSearch?Query=' + enc(fields(t, 'ti:', a, 'au:', ' AND ')) },
+      { name: 'BASE', url: 'https://www.base-search.net/', note: 'مستودعات جامعية مفتوحة',
+        search: (t, a) => 'https://www.base-search.net/Search/Results?lookfor=' + enc(both(t, a)) + '&type=' + (t && a ? 'all' : (t ? 'tit' : 'aut')) },
+      { name: 'CORE', url: 'https://core.ac.uk/', note: 'أبحاث مفتوحة الوصول',
+        search: (t, a) => 'https://core.ac.uk/search?q=' + enc(fields(t, 'title:', a, 'authors:', ' AND ')) },
+      { name: 'OpenAlex', url: 'https://openalex.org/', note: 'فهرس مفتوح للكتب والأوراق',
+        search: (t, a) => 'https://openalex.org/works?filter=' + [t && 'display_name.search:' + enc(t.replace(/[,|:]/g, ' ')), a && 'raw_author_name.search:' + enc(a.replace(/[,|:]/g, ' '))].filter(Boolean).join(',') }
+    ]}
+  ];
+  const LIB_SCOPES = [['both', 'العنوان والمؤلف'], ['title', 'العنوان فقط'], ['author', 'المؤلف فقط']];
+  const lib = { bookKey: null, title: '', author: '', scope: 'both' };
+  function libraryTerms() {
+    const clean = v => safeText(v).replace(/["()\\]/g, ' ').replace(/\s+/g, ' ').trim();
+    return { t: lib.scope === 'author' ? '' : clean(lib.title), a: lib.scope === 'title' ? '' : clean(lib.author) };
+  }
+  function prefillLibrary() {
+    const book = currentBook(1);
+    const key = book ? safeText(book.id || book.title) : '';
+    if (key === lib.bookKey) return;
+    lib.bookKey = key;
+    lib.title = book ? safeText(book.title).trim() : '';
+    lib.author = book ? safeText(book.author).trim() : '';
+  }
+  function renderLibraries() {
+    const cards = LIBRARIES.map((group, g) => '<section class="reader-research-group"><h3>' + escapeHtml(group.group) + '</h3><div class="reader-research-platforms">' +
+      group.items.map((item, i) => '<a class="reader-research-platform" data-lib="' + g + '-' + i + '" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer"><strong translate="no">' + escapeHtml(item.name) + '</strong><span>' + escapeHtml(item.note) + '</span><span class="reader-research-cta">' + (item.search ? 'فتح نتائج البحث ↗' : 'نسخ وفتح الموقع ↗') + '</span></a>').join('') +
+      '</div></section>').join('');
+    panel.innerHTML = '<div class="reader-research-head"><div><strong>🏛 المكتبات والأرشيفات</strong><div class="reader-research-sub">ابحث بعنوان الكتاب أو مؤلفه بلغته الأصلية. لا تُرسل أي فقرة.</div></div><button type="button" class="reader-research-close" aria-label="إغلاق">×</button></div>' +
+      '<div class="reader-research-question-box"><label>عنوان الكتاب<input type="text" dir="auto" class="reader-research-question" data-field="title"></label></div>' +
+      '<div class="reader-research-question-box"><label>المؤلف<input type="text" dir="auto" class="reader-research-question" data-field="author"></label></div>' +
+      '<div class="reader-research-presets">' + LIB_SCOPES.map(s => '<button type="button" class="reader-research-chip" data-scope="' + s[0] + '">' + s[1] + '</button>').join('') + '</div>' + cards;
+    const links = Array.from(panel.querySelectorAll('a[data-lib]'));
+    const itemOf = link => { const p = link.dataset.lib.split('-'); return LIBRARIES[p[0]].items[p[1]]; };
+    const refresh = () => {
+      const q = libraryTerms();
+      links.forEach(link => { const item = itemOf(link); link.href = item.search && (q.t || q.a) ? item.search(q.t, q.a) : item.url; });
+      panel.querySelectorAll('[data-scope]').forEach(chip => {
+        const on = chip.dataset.scope === lib.scope;
+        chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+        chip.style.borderColor = on ? 'var(--gold,#a7864a)' : '';
+        chip.textContent = (on ? '✓ ' : '') + LIB_SCOPES.find(s => s[0] === chip.dataset.scope)[1];
+      });
+    };
+    panel.querySelectorAll('[data-field]').forEach(input => {
+      input.value = lib[input.dataset.field];
+      input.addEventListener('input', () => { lib[input.dataset.field] = input.value; refresh(); });
+    });
+    panel.querySelectorAll('[data-scope]').forEach(chip => chip.addEventListener('click', () => { lib.scope = chip.dataset.scope; refresh(); }));
+    // الرابط يُفتح مباشرةً كرابط عادي (لا تحظره المتصفحات)؛ النسخ فقط للمواقع التي لا تقبل البحث بالرابط.
+    links.forEach(link => link.addEventListener('click', event => {
+      const q = libraryTerms();
+      if (!q.t && !q.a) { event.preventDefault(); showToast('اكتب عنوان الكتاب أو اسم المؤلف أولاً.'); return; }
+      if (!itemOf(link).search && copySync(both(q.t, q.a))) showToast('✓ نُسخ العنوان/المؤلف؛ الصقه في خانة البحث');
+    }));
+    panel.querySelector('.reader-research-close').addEventListener('click', closePanel);
+    refresh();
+  }
 
   // تستعمل reader-pick.js القائمة نفسها حتى لا تختلف المنصات بين اللوحة الجانبية ومربّعات الفقرات.
   window.ReaderPlatforms = PLATFORMS;
@@ -584,6 +662,7 @@
   }
   function renderPanel() {
     if (!panel) return;
+    if (state.view === 'libraries') { renderLibraries(); if (state.open) positionPanel(); return; }
     const databaseMode = state.view === 'databases';
     const panelTitle = databaseMode ? '📚 قواعد البيانات العلمية' : '🔬 منصات البحث العلمي';
     const panelDescription = databaseMode
@@ -787,6 +866,17 @@
       renderPanel(); positionPanel();
     });
     root.appendChild(databaseTrigger);
+    const libraryTrigger = document.createElement('button'); libraryTrigger.type = 'button';
+    libraryTrigger.className = 'tbtn reader-library-trigger'; libraryTrigger.textContent = '🏛 المكتبات والأرشيفات';
+    libraryTrigger.title = 'ابحث عن كتاب بعنوانه أو مؤلفه';
+    libraryTrigger.addEventListener('click', event => {
+      event.stopPropagation();
+      prefillLibrary();
+      state.view = 'libraries';
+      state.open = true; panel.hidden = false;
+      renderPanel(); positionPanel();
+    });
+    root.appendChild(libraryTrigger);
     const indexButton = Array.from(toolbar.querySelectorAll('button')).find(button => button.textContent.trim() === '☰');
     if (indexButton && indexButton.parentElement === toolbar) toolbar.insertBefore(root, indexButton.nextSibling);
     else toolbar.appendChild(root);

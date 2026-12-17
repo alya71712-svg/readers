@@ -23,6 +23,8 @@
       { id: 'philpapers', mode: 'search', name: 'PhilPapers', url: 'https://philpapers.org/', note: 'فهرس متخصص في الفلسفة، بما فيها الفلسفة القديمة' },
       { id: 'jstor', mode: 'search', name: 'JSTOR', url: 'https://www.jstor.org/', note: 'دوريات وكتب أكاديمية في التاريخ والعلوم الإنسانية؛ يتوفر محتوى مجاني' },
       { id: 'project-muse', mode: 'search', name: 'Project MUSE', url: 'https://muse.jhu.edu/', note: 'كتب ودوريات جامعية في العلوم الإنسانية والدراسات الدينية' },
+      { id: 'persee', mode: 'search', name: 'Persée', url: 'https://www.persee.fr/' },
+      { id: 'openedition', mode: 'search', name: 'OpenEdition', url: 'https://search.openedition.org/' },
       { id: 'inciteful', mode: 'seed', name: 'Inciteful', url: 'https://inciteful.xyz/', note: 'اكتشاف شبكات الأبحاث السابقة واللاحقة انطلاقاً من ورقة أو DOI' }
     ]},
     { group: 'الذكاء الاصطناعي العام', items: [
@@ -33,13 +35,10 @@
       { id: 'scholarcy', mode: 'document', name: 'Scholarcy', url: 'https://library.scholarcy.com/', max: 4800 },
       { id: 'chatpdf', mode: 'document', name: 'ChatPDF', url: 'https://www.chatpdf.com/' }
     ]},
-    { group: 'محركات الأوراق والمكتبات (يُنسخ استعلام قصير)', items: [
+    { group: 'محركات الأوراق (يُنسخ استعلام قصير)', items: [
       { id: 'semantic-scholar', mode: 'search', name: 'Semantic Scholar', url: 'https://www.semanticscholar.org/', deepLink: 'https://www.semanticscholar.org/search?q=' },
       { id: 'google-scholar', mode: 'search', name: 'Google Scholar', url: 'https://scholar.google.com/', deepLink: 'https://scholar.google.com/scholar?q=' },
-      { id: 'core', mode: 'search', name: 'CORE', url: 'https://core.ac.uk/search' },
-      { id: 'gallica', mode: 'search', name: 'Gallica', url: 'https://gallica.bnf.fr/' },
-      { id: 'persee', mode: 'search', name: 'Persée', url: 'https://www.persee.fr/' },
-      { id: 'openedition', mode: 'search', name: 'OpenEdition', url: 'https://search.openedition.org/' }
+      { id: 'core', mode: 'search', name: 'CORE', url: 'https://core.ac.uk/search' }
     ]}
   ];
   var PRESETS = [
