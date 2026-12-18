@@ -246,7 +246,7 @@ let toolbarsVisible = true;
 let findMatches = [], findIdx = 0;
 let spResults = [], spGlobalHits = [], spIdx = 0, spTab = 0, spTwoWordMode = false;
 let spCurBookMatches=[], spCurMatchIdx=0;
-let selText = '', selBookId = null, selPid = null;
+let selText = '', selBookId = null, selPid = null, selRangeSaved = null, pendingHlAbs = null;
 
 /* ============================================================
    نظام الحفظ اليدوي — بلا localStorage
@@ -2975,6 +2975,9 @@ function addBM(){
   if(sel){
     bm.color = HL_COLORS[0];
     bm.pid = selPid; // رقم الفقرة الثابت من لحظة التحديد — أدق من موضع النص وحده
+    const _meta = computeSelMeta();
+    if(_meta && _meta.f1 != null){ bm.pid2 = _meta.pid2; bm.f1 = _meta.f1; bm.f2 = _meta.f2; }
+    pendingHlAbs = _meta ? {ts:bm.ts, a:_meta.a, b:_meta.b} : null;
   } else {
     // بلا تحديد نص: نسجّل نسبة موضع التمرير الحالي داخل الإشارة نفسها،
     // حتى تُعيدك jumpToSnippet لاحقاً لنفس النقطة بدقة مهما تحرّكتِ
@@ -2987,18 +2990,50 @@ function addBM(){
   bookmarks.push(bm);
   markDirty();
   toast(sel ? '✓ تم تظليل النص وإضافته كإشارة مرجعية' : '✓ تم حفظ موضعك الحالي كإشارة مرجعية');
-  if(sel){ hideSelPopup(); applyPersistentHighlights(document.getElementById('bookText'), library[cur]); autoOpenBmNote(bm.ts, bm.bookId); }
+  if(sel){ hideSelPopup(); applyPersistentHighlights(document.getElementById('bookText'), library[cur]); pendingHlAbs = null; autoOpenBmNote(bm.ts, bm.bookId); }
+}
+/* موضع التحديد الحالي بالأرقام: إزاحتا بدايته ونهايته في textContent (للتظليل الفوري الدقيق)، ثم — مستقلةً عن لغة
+   النص المعروض — رقم فقرة النهاية ونسبة موضع البداية والنهاية داخل فقرتيهما (f1/f2 بين 0 و1). تُحفظ النسبتان في الإشارة
+   فيُعاد التظليل لاحقاً حتى لو تغيّر النص (ترجمة كروم تُغيّر الصياغة فلا يتطابق النص المحفوظ حرفياً). */
+function computeSelMeta(){
+  try{
+    const bt = document.getElementById('bookText'), r = selRangeSaved;
+    if(!bt || !r || !bt.contains(r.startContainer) || !bt.contains(r.endContainer)) return null;
+    const pre = document.createRange(); pre.selectNodeContents(bt);
+    pre.setEnd(r.startContainer, r.startOffset); const a = pre.toString().length;
+    pre.setEnd(r.endContainer, r.endOffset); const b = pre.toString().length;
+    if(!(b > a)) return null;
+    const out = {a, b};
+    const pid2 = getParagraphIdForNode(bt, r.endContainer);
+    if(typeof selPid === 'number' && typeof pid2 === 'number'){
+      const p1 = getParagraphTextRange(bt, selPid), p2 = getParagraphTextRange(bt, pid2);
+      if(p1 && p2 && p1.end > p1.start && p2.end > p2.start){
+        const cl = v => Math.max(0, Math.min(1, v));
+        out.pid2 = pid2;
+        out.f1 = Math.round(cl((a - p1.start) / (p1.end - p1.start)) * 10000) / 10000;
+        out.f2 = Math.round(cl((b - p2.start) / (p2.end - p2.start)) * 10000) / 10000;
+      }
+    }
+    return out;
+  }catch(_e){ return null; }
 }
 function highlightSelection(color, forceNote){
   if(cur<0) return;
-  const sel = window.getSelection().toString().trim();
+  // على بعض الأجهزة تُلغي لمسةُ زر التظليل التحديدَ قبل تنفيذها: نعود لنص التحديد المحفوظ ما دامت النافذة ظاهرة
+  const _pop = document.getElementById('sel-popup');
+  const sel = window.getSelection().toString().trim() || ((_pop && _pop.classList.contains('show')) ? String(selText || '').trim() : '');
   if(!sel){ toast('حدّدي نصاً أولاً'); return; }
   const hlTs = Date.now(), hlBook = library[cur].id;
-  bookmarks.push({bookId:hlBook, title:library[cur].title, snip: sel.slice(0,BM_SNIP_MAX), ts:hlTs, color, pid: selPid});
+  const hlBm = {bookId:hlBook, title:library[cur].title, snip: sel.slice(0,BM_SNIP_MAX), ts:hlTs, color, pid: selPid};
+  const _meta = computeSelMeta();
+  if(_meta && _meta.f1 != null){ hlBm.pid2 = _meta.pid2; hlBm.f1 = _meta.f1; hlBm.f2 = _meta.f2; }
+  pendingHlAbs = _meta ? {ts:hlTs, a:_meta.a, b:_meta.b} : null;
+  bookmarks.push(hlBm);
   markDirty();
   hideSelPopup();
   toast('✓ تم تظليل النص وإضافته كإشارة مرجعية');
   applyPersistentHighlights(document.getElementById('bookText'), library[cur]);
+  pendingHlAbs = null;
   autoOpenBmNote(hlTs, hlBook, forceNote);
 }
 /* يلوّن كل الإشارات المرجعية ذات اللون الخاصة بكتاب معيّن فوق نصه الحالي، عبر
@@ -3045,13 +3080,15 @@ function applyPersistentHighlights(container, book){
   // لا نُعيد تغليف نفس المقطع داخل نفسه مع كل محاولة متكررة من
   // watchForLateContentRewrite (قد تُستدعى هذه الدالة أكثر من 20 مرة لنفس
   // الكتاب أثناء انتظار استقرار ترجمة كروم).
-  if(!container._hlDone) container._hlDone = new Set();
-  const pending = marks.filter(m => !container._hlDone.has(m.ts) && chunkAcceptsMark(m));
+  // «مُطبَّق» = يوجد فعلاً في النص وسمٌ data-ts له الآن (لا علَم محفوظ قد يبقى بعد أن تُبدَّل عقد النص فيضيع التظليل)
+  const _have = new Set();
+  container.querySelectorAll('.persist-hl[data-ts]').forEach(s => _have.add(s.getAttribute('data-ts')));
+  const pending = marks.filter(m => !_have.has(String(m.ts)) && chunkAcceptsMark(m));
   if(!pending.length) return;
   const full = container.textContent;
   const ranges = [];
   const _wantedPids = new Set();
-  pending.forEach(m=>{ if(typeof m.pid === 'number'){ _wantedPids.add(m.pid); _wantedPids.add(m.pid+1); } });
+  pending.forEach(m=>{ if(typeof m.pid === 'number'){ _wantedPids.add(m.pid); _wantedPids.add(m.pid+1); if(typeof m.pid2 === 'number'){ _wantedPids.add(m.pid2); _wantedPids.add(m.pid2+1); } } });
   const _paraOffs = paragraphOffsetsFor(container, _wantedPids);
   const _paraRange = pid => _paraOffs.has(pid) ? { start:_paraOffs.get(pid), end:(_paraOffs.has(pid+1) ? _paraOffs.get(pid+1) : full.length) } : null;
   pending.forEach(m=>{
@@ -3061,8 +3098,13 @@ function applyPersistentHighlights(container, book){
     // الكتاب كله، ويتجنّب الالتباس لو تكرر نفس المقطع في فقرة أخرى؛ نتراجع
     // للبحث القديم (كامل full) حين لا يوجد pid (بيانات قديمة) أو تعذّر
     // العثور على نطاق الفقرة أو لم يُعثر على q ضمنه تحديداً.
-    let idx = -1;
-    if(typeof m.pid === 'number'){
+    let idx = -1, endIdx = -1;
+    const _nz = s => String(s).replace(/\s+/g, '');
+    if(pendingHlAbs && pendingHlAbs.ts === m.ts && pendingHlAbs.b > pendingHlAbs.a && pendingHlAbs.b <= full.length
+       && _nz(full.slice(pendingHlAbs.a, pendingHlAbs.b)).indexOf(_nz(q)) === 0){
+      idx = pendingHlAbs.a; endIdx = pendingHlAbs.b; // تحديد لتوّه: نطاقه الفعلي معروف بدقة — لا بحث نصي
+    }
+    if(idx < 0 && typeof m.pid === 'number'){
       const pr = _paraRange(m.pid);
       if(pr){
         const localIdx = full.slice(pr.start, pr.end).indexOf(q);
@@ -3070,9 +3112,24 @@ function applyPersistentHighlights(container, book){
       }
     }
     if(idx < 0) idx = full.indexOf(q);
-    let endIdx = idx + q.length;
+    if(endIdx < 0) endIdx = idx + q.length;
     if(idx < 0){ const lo = findSnipLoose(container, q); if(lo){ idx = lo.start; endIdx = lo.end; } } // تحديد عبر فقرات / مسافات مختلفة
-    if(idx>=0){ ranges.push({start:idx, end:endIdx, color:m.color, ts:m.ts}); container._hlDone.add(m.ts); }
+    if(idx < 0 && typeof m.pid === 'number'){
+      // لم يتطابق النص المحفوظ مع النص المعروض (شائع مع ترجمة كروم): نبقي التظليل بدل إسقاطه —
+      // بنسبة موضعه داخل الفقرة (f1/f2) مضبوطة على حدود الكلمات، أو بالفقرة كاملة للإشارات القديمة بلا نسب.
+      const p1 = _paraRange(m.pid), p2 = (typeof m.pid2 === 'number') ? _paraRange(m.pid2) : p1;
+      if(p1 && p2){
+        let s = p1.start, e = p2.end;
+        if(typeof m.f1 === 'number' && typeof m.f2 === 'number'){
+          s = p1.start + Math.round(m.f1 * (p1.end - p1.start));
+          e = p2.start + Math.round(m.f2 * (p2.end - p2.start));
+          while(s > p1.start && !/\s/.test(full.charAt(s - 1))) s--;
+          while(e < p2.end && e < full.length && !/\s/.test(full.charAt(e))) e++;
+        }
+        if(e > s){ idx = s; endIdx = e; }
+      }
+    }
+    if(idx>=0){ ranges.push({start:idx, end:endIdx, color:m.color, ts:m.ts}); }
   });
   if(!ranges.length) return;
   ranges.sort((a,b)=>a.start-b.start);
@@ -3093,6 +3150,7 @@ function applyPersistentHighlights(container, book){
       if(s > cursor) frag.appendChild(document.createTextNode(node.nodeValue.slice(cursor-nodeStart, s-nodeStart)));
       const span = document.createElement('span');
       span.className = 'persist-hl';
+      span.setAttribute('data-ts', String(r.ts));
       span.style.background = r.color;
       span.textContent = node.nodeValue.slice(s-nodeStart, e-nodeStart);
       frag.appendChild(span);
@@ -3103,6 +3161,20 @@ function applyPersistentHighlights(container, book){
     node.parentNode.replaceChild(frag, node);
   });
 }
+/* بعد انتهاء ترجمة كروم: أعد تطبيق أي تظليل ناقص. آمنة وتكرارها بلا أثر — لا تمسّ إلا تظليلاً لا وسمَ له في النص. */
+(function(){
+  let timers = [];
+  function reapply(){
+    try{ if(cur >= 0 && library[cur]) applyPersistentHighlights(document.getElementById('bookText'), library[cur]); }catch(_e){}
+  }
+  try{
+    new MutationObserver(function(){
+      if(!isChromeTranslated()) return;
+      timers.forEach(clearTimeout);
+      timers = [1200, 4000, 9000].map(ms => setTimeout(reapply, ms));
+    }).observe(document.documentElement, {attributes:true, attributeFilter:['class']});
+  }catch(_e){}
+})();
 /* ينتقل لمقتطف نصي محفوظ (من إشارة مرجعية أو ملاحظة) داخل كتاب،
    ويلوّنه إن وُجد، أو يفتح بداية الكتاب فقط إن كان المقتطف عاماً
    (مثل "(بداية الصفحة)") أو تعذّر إيجاده حرفياً في النص. إن كان
@@ -3408,6 +3480,7 @@ function handleSelectionUpdate(){
     selText=txt; selBookId=(cur>=0&&library[cur])?library[cur].id:null;
     const range=sel.getRangeAt(0), rect=range.getBoundingClientRect();
     selPid = getParagraphIdForNode(document.getElementById('bookText'), range.startContainer);
+    try{ selRangeSaved = range.cloneRange(); }catch(_e){ selRangeSaved = null; }
     const popup=document.getElementById('sel-popup');
     popup.classList.add('show'); // نظهرها أولاً حتى نقيس عرضها الفعلي (عدد الأزرار متغيّر وليس ثابتاً)
     const pw=popup.offsetWidth, m=8;
@@ -3821,7 +3894,7 @@ function init(){
         try{ refreshBmNoteChips(); }catch(_e){}
         renderBM(); renderSavedThemes();
         var hasBook = cur>=0 && library[cur];
-        if(info.bookmarks && hasBook && !isChromeTranslated()){
+        if(info.bookmarks && hasBook){
           applyPersistentHighlights(document.getElementById('bookText'), library[cur]);
         }
         var c1 = document.getElementById('cw1');
