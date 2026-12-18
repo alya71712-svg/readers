@@ -3135,8 +3135,40 @@ function findSnipLoose(container, snip){
   if(!m || !m[0].length) return null;
   return { start: cl.toDomStart(m.index), end: cl.toDomEnd(m.index + m[0].length) };
 }
+/* تنظيف التظليلات المكرّرة: إشارات (تظليلات) لكتاب واحد على المقطع نفسه تماماً — الكتاب والفقرة ونص التحديد (ونسبة الموضع
+   إن وُجدت في الاثنتين) — تُبقي الأحدث وتحذف الأقدم. لا يُحذف أبداً ما عليه ملاحظة. مرة واحدة لكل كتاب في كل جلسة. */
+const _dedupedBooks = new Set();
+function dedupeBookmarks(bookId){
+  const marks = bookmarks.filter(b => b.bookId === bookId && b.color && b.snip && b.snip !== '(بداية الصفحة)' && typeof b.pid === 'number');
+  if(marks.length < 2) return 0;
+  const groups = new Map();
+  marks.forEach(b => {
+    const k = b.pid + '|' + (typeof b.pid2 === 'number' ? b.pid2 : b.pid) + '|' + b.snip.trim();
+    if(!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(b);
+  });
+  const drop = new Set();
+  groups.forEach(g => {
+    if(g.length < 2) return;
+    g.sort((x, y) => y.ts - x.ts); // الأحدث أولاً
+    g.forEach((b, i) => {
+      if(i === 0 || b.note) return;
+      const newer = g.slice(0, i).some(n => !(typeof n.f1 === 'number' && typeof b.f1 === 'number' && (n.f1 !== b.f1 || n.f2 !== b.f2)));
+      if(newer) drop.add(b);
+    });
+  });
+  if(!drop.size) return 0;
+  for(let i = bookmarks.length - 1; i >= 0; i--) if(drop.has(bookmarks[i])) bookmarks.splice(i, 1);
+  markDirty();
+  try{ renderBM(); }catch(_e){}
+  return drop.size;
+}
 function applyPersistentHighlights(container, book){
   if(!container || !book) return;
+  if(!_dedupedBooks.has(book.id) && bookmarks.some(b => b.bookId === book.id)){
+    _dedupedBooks.add(book.id);
+    try{ const n = dedupeBookmarks(book.id); if(n) toast('✓ حُذف ' + n + ' تظليل مكرّر (بلا ملاحظة)'); }catch(_e){}
+  }
   const marks = bookmarks.filter(b => b.bookId===book.id && b.color && b.snip && b.snip!=='(بداية الصفحة)');
   if(!marks.length) return;
   // نتذكّر — على عنصر الحاوي نفسه — أي إشارات سبق تطبيقها بنجاح فعلاً، حتى
