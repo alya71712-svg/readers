@@ -2987,17 +2987,19 @@ function addBM(){
   bookmarks.push(bm);
   markDirty();
   toast(sel ? '✓ تم تظليل النص وإضافته كإشارة مرجعية' : '✓ تم حفظ موضعك الحالي كإشارة مرجعية');
-  if(sel){ hideSelPopup(); applyPersistentHighlights(document.getElementById('bookText'), library[cur]); }
+  if(sel){ hideSelPopup(); applyPersistentHighlights(document.getElementById('bookText'), library[cur]); autoOpenBmNote(bm.ts, bm.bookId); }
 }
 function highlightSelection(color){
   if(cur<0) return;
   const sel = window.getSelection().toString().trim();
   if(!sel){ toast('حدّدي نصاً أولاً'); return; }
-  bookmarks.push({bookId:library[cur].id, title:library[cur].title, snip: sel.slice(0,BM_SNIP_MAX), ts:Date.now(), color, pid: selPid});
+  const hlTs = Date.now(), hlBook = library[cur].id;
+  bookmarks.push({bookId:hlBook, title:library[cur].title, snip: sel.slice(0,BM_SNIP_MAX), ts:hlTs, color, pid: selPid});
   markDirty();
   hideSelPopup();
   toast('✓ تم تظليل النص وإضافته كإشارة مرجعية');
   applyPersistentHighlights(document.getElementById('bookText'), library[cur]);
+  autoOpenBmNote(hlTs, hlBook);
 }
 /* يلوّن كل الإشارات المرجعية ذات اللون الخاصة بكتاب معيّن فوق نصه الحالي، عبر
    المشي على عُقد DOM النصية فقط (TreeWalker) وتقسيم ما يتقاطع منها مع نطاق
@@ -3199,10 +3201,35 @@ function refreshBmNoteChips(){
     c.title = bmNoteTitle(b);
   });
 }
+/* فتح مربع الملاحظة تلقائياً بعد كل تظليل جديد (يُحفظ الخيار في localStorage؛ الافتراضي: مفعّل).
+   الإلغاء/Esc يُبقي التظليل كما هو بلا ملاحظة. */
+const AUTO_NOTE_KEY = 'readers_autonote_v1';
+function autoNoteOn(){ try{ return localStorage.getItem(AUTO_NOTE_KEY) !== '0'; }catch(_e){ return true; } }
+function setAutoNote(on){ try{ localStorage.setItem(AUTO_NOTE_KEY, on ? '1' : '0'); }catch(_e){} }
+function autoOpenBmNote(ts, bookId){
+  if(!autoNoteOn()) return;
+  setTimeout(() => { try{ openBmNote(ts, bookId); }catch(_e){} }, 60);
+}
+function ensureAutoNoteToggle(){
+  if(document.getElementById('bmnote-auto')) return;
+  const btns = document.getElementById('bmnote-btns'); if(!btns || !btns.parentNode) return;
+  const lab = document.createElement('label');
+  lab.id = 'bmnote-auto';
+  lab.style.cssText = 'display:flex;align-items:center;gap:8px;margin:8px 0;font:13px sans-serif;color:var(--text2);cursor:pointer';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox'; cb.style.cssText = 'width:20px;height:20px';
+  cb.checked = autoNoteOn();
+  cb.addEventListener('change', () => setAutoNote(cb.checked));
+  lab.appendChild(cb);
+  lab.appendChild(document.createTextNode('افتح هذا المربع تلقائياً بعد كل تظليل'));
+  btns.parentNode.insertBefore(lab, btns);
+}
 function openBmNote(ts, bookId){
   const b = findBMByTs(ts, bookId); if(!b) return;
   bmNoteEditing = { ts: b.ts, bookId: b.bookId };
   hideSelPopup();
+  ensureAutoNoteToggle();
+  { const cb = document.querySelector('#bmnote-auto input'); if(cb) cb.checked = autoNoteOn(); }
   const hasText = b.snip && b.snip !== '(بداية الصفحة)';
   document.getElementById('bmnote-ctx').textContent = hasText ? (b.snip.length > 160 ? b.snip.slice(0, 160) + '…' : b.snip) : '(إشارة بلا نص محدَّد — موضع في الكتاب)';
   const inp = document.getElementById('bmnote-inp');
