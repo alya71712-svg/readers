@@ -3405,6 +3405,7 @@ function openBmNote(ts, bookId){
   hideSelPopup();
   ensureAutoNoteToggle();
   { const cb = document.querySelector('#bmnote-auto input'); if(cb) cb.checked = autoNoteOn(); }
+  ensureHlDeleteBtn(b);
   const hasText = b.snip && b.snip !== '(بداية الصفحة)';
   document.getElementById('bmnote-ctx').textContent = hasText ? (b.snip.length > 160 ? b.snip.slice(0, 160) + '…' : b.snip) : '(إشارة بلا نص محدَّد — موضع في الكتاب)';
   const inp = document.getElementById('bmnote-inp');
@@ -3432,6 +3433,44 @@ function saveBmNote(){
   closeBmNote();
 }
 function deleteBmNote(){ document.getElementById('bmnote-inp').value = ''; saveBmNote(); }
+/* زر «حذف التظليل والملاحظة»: يُنشأ من هنا (الكود مشترك) فلا يلزم تعديل مربع الملاحظة في كل قارئ.
+   يحذف الإشارة نفسها (بملاحظتها) من القائمة ويزيل تظليلها ومربعها من النص فوراً. يسأل تأكيداً قبل الحذف. */
+function ensureHlDeleteBtn(b){
+  let btn = document.getElementById('bmnote-delhl');
+  if(!btn){
+    const btns = document.getElementById('bmnote-btns'); if(!btns) return;
+    btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'bmnote-delhl'; btn.className = 'tbtn';
+    btn.style.cssText = 'border-color:#e57373;color:#e57373';
+    btn.addEventListener('click', deleteBmHighlight);
+    const after = document.getElementById('bmnote-del');
+    if(after && after.parentNode === btns) btns.insertBefore(btn, after.nextSibling); else btns.appendChild(btn);
+  }
+  btn.textContent = (b && b.color) ? '🗑 حذف التظليل والملاحظة' : '🗑 حذف الإشارة';
+}
+function deleteBmHighlight(){
+  if(!bmNoteEditing) return;
+  const ts = bmNoteEditing.ts, bookId = bmNoteEditing.bookId;
+  const b = findBMByTs(ts, bookId);
+  if(!b){ closeBmNote(); return; }
+  const what = b.color ? (b.note ? 'التظليل والملاحظة معاً' : 'هذا التظليل') : 'هذه الإشارة';
+  if(!confirm('حذف ' + what + '؟ لا يمكن التراجع.')) return;
+  const i = bookmarks.indexOf(b); if(i >= 0) bookmarks.splice(i, 1);
+  markDirty();
+  closeBmNote();
+  const bt = document.getElementById('bookText');
+  if(bt){
+    bt.querySelectorAll('.persist-hl[data-ts="' + ts + '"]').forEach(sp => {
+      const par = sp.parentNode; if(!par) return;
+      while(sp.firstChild) par.insertBefore(sp.firstChild, sp); // نُبقي أي تظليل متداخل داخله
+      par.removeChild(sp);
+    });
+    bt.querySelectorAll('.bm-note-chip[data-ts="' + ts + '"]').forEach(c => c.remove());
+    try{ if(cur >= 0 && library[cur]) applyPersistentHighlights(bt, library[cur]); }catch(_e){} // يُظهر ما كان محجوباً تحته
+  }
+  renderBM();
+  toast('✓ تم الحذف');
+}
 document.addEventListener('click', function(e){
   const c = e.target && e.target.closest ? e.target.closest('.bm-note-chip') : null;
   if(!c) return;
