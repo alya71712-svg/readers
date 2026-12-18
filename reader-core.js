@@ -2250,7 +2250,15 @@ function bookTextClean(el){
   return {
     text: parts.join(''),
     toDomStart(ci){ if(!segC.length) return ci; const s = find(ci, false); return segD[s] + (ci - segC[s]); },
-    toDomEnd(ce){ if(!segC.length) return ce; const s = find(ce, true); return segD[s] + (ce - segC[s]); }
+    toDomEnd(ce){ if(!segC.length) return ce; const s = find(ce, true); return segD[s] + (ce - segC[s]); },
+    // عكس الخريطة: إزاحة textContent ← إزاحة النص النظيف (ما وقع داخل شارة رقم فقرة يُسقَط على نهاية النص الذي قبلها)
+    toClean(di){
+      if(!segC.length) return di;
+      if(di <= segD[0]) return 0; // قبل أول نص (داخل شارة الفقرة الأولى أو قبلها)
+      let lo = 0, hi = segD.length - 1, r = 0;
+      while(lo <= hi){ const mid = (lo + hi) >> 1; if(segD[mid] <= di){ r = mid; lo = mid + 1; } else hi = mid - 1; }
+      return segC[r] + Math.min(di - segD[r], parts[r].length);
+    }
   };
 }
 /* كل مطابقات استعلام داخل نص (بإزاحات ذلك النص نفسه): o.fuzzy = بحث ضبابي، o.stem = جذر خفيف،
@@ -2976,7 +2984,7 @@ function addBM(){
     bm.color = HL_COLORS[0];
     bm.pid = selPid; // رقم الفقرة الثابت من لحظة التحديد — أدق من موضع النص وحده
     const _meta = computeSelMeta();
-    if(_meta && _meta.f1 != null){ bm.pid2 = _meta.pid2; bm.f1 = _meta.f1; bm.f2 = _meta.f2; }
+    if(_meta && _meta.f1 != null){ ['pid2','f1','f2','s1','s2','n1','n2'].forEach(k => { if(_meta[k] != null) bm[k] = _meta[k]; }); }
     pendingHlAbs = _meta ? {ts:bm.ts, a:_meta.a, b:_meta.b} : null;
   } else {
     // بلا تحديد نص: نسجّل نسبة موضع التمرير الحالي داخل الإشارة نفسها،
@@ -2992,8 +3000,68 @@ function addBM(){
   toast(sel ? '✓ تم تظليل النص وإضافته كإشارة مرجعية' : '✓ تم حفظ موضعك الحالي كإشارة مرجعية');
   if(sel){ hideSelPopup(); applyPersistentHighlights(document.getElementById('bookText'), library[cur]); pendingHlAbs = null; autoOpenBmNote(bm.ts, bm.bookId); }
 }
+/* ===== تقسيم الفقرة إلى جمل (لتثبيت التظليل برقم الفقرة + رقم الجملة) =====
+   الفكرة: كروم يترجم جملة بجملة فيبقى عدد الجمل وترتيبها ثابتاً وإن تغيّرت الصياغة، بخلاف طول النص ومواضع الأحرف.
+   القاعدة تعمل على اللاتينية والعربية معاً. لا تُقطع الجملة عند: اختصار شائع (Dr. St. cf. …) أو حرف مفرد (A. B.)
+   أو حين يلي النقطةَ حرفٌ صغير أو رقم. إن اختلف عدد الجمل لاحقاً عمّا حُفظ نعود للنسبة داخل الفقرة. */
+const SENT_ABBR = new Set(['dr','mr','mrs','ms','st','sts','vs','cf','ca','ed','eds','vol','vols','no','nos','pp','fr','mt','ch','chs','fig','figs','ibid','op','cit','esp','viz','etc','trans','repr','rev','lit','prof','jr','sr','ff','col','cols','fol','fols','sq','sqq','vv','gen','ex','lev','num','deut','ps','prov','isa','jer','ezek','matt','lk','jn','rom','cor','gal','eph','phil','heb','rev','ant','bell','hist','eccl','leg','op']);
+function splitSentences(text){
+  const out = [], n = text.length;
+  let start = 0, m;
+  const re = /[.!?؟\u037E…۔]+["'”’»)\]]*(?=\s|$)/g;
+  const firstNonSpace = i => { while(i < n && /\s/.test(text.charAt(i))) i++; return i; };
+  while((m = re.exec(text)) !== null){
+    const endPos = m.index + m[0].length;
+    if(m[0].charAt(0) === '.'){
+      const wm = /([\p{L}\p{N}]+)$/u.exec(text.slice(Math.max(start, m.index - 14), m.index));
+      const w = wm ? wm[1] : '';
+      if(w.length === 1 || SENT_ABBR.has(w.toLowerCase())) continue;
+      const j = firstNonSpace(endPos);
+      if(j < n && (/\p{Ll}/u.test(text.charAt(j)) || /\d/.test(text.charAt(j)))) continue;
+    }
+    const s0 = firstNonSpace(start);
+    if(endPos > s0) out.push([s0, endPos]);
+    start = endPos;
+  }
+  const s0 = firstNonSpace(start);
+  let e = n; while(e > s0 && /\s/.test(text.charAt(e - 1))) e--;
+  if(e > s0) out.push([s0, e]);
+  return out;
+}
+/* جمل فقرة (نطاقها pr في textContent) بإزاحات textContent، بلا نص شارات أرقام الفقرات. */
+function paraSentencesDom(cl, pr){
+  const cs = cl.toClean(pr.start), ce = cl.toClean(pr.end);
+  return splitSentences(cl.text.slice(cs, ce)).map(x => [cl.toDomStart(cs + x[0]), cl.toDomEnd(cs + x[1])]);
+}
+/* رقم الجملة (من 0) التي تحوي إزاحة textContent معيّنة داخل فقرة، مع عدد جمل الفقرة. atEnd: الإزاحة نهاية تحديد (حرفها الأخير هو ما قبلها). */
+function sentenceIndexAt(sents, off, atEnd){
+  if(!sents.length) return null;
+  let o = atEnd ? off - 1 : off;
+  let k = -1;
+  for(let i = 0; i < sents.length; i++){
+    if(o < sents[i][1]){ k = i; break; }
+  }
+  if(k < 0) k = sents.length - 1;
+  if(atEnd && o < sents[k][0] && k > 0) k--; // الإزاحة في فراغ قبل الجملة: نهاية التحديد تخصّ التي قبلها
+  return {i:k, n:sents.length};
+}
+/* حقول الموضع المحفوظة مع الإشارة: pid2 (فقرة النهاية)، f1/f2 (نسبة الموضع داخل الفقرة)، s1/s2 (رقم الجملة) وn1/n2 (عدد جمل الفقرة).
+   a/b إزاحتا البداية والنهاية في textContent؛ p1/p2 نطاقا فقرتي البداية والنهاية؛ cl = bookTextClean للحاوية. */
+function selectionPositionFields(cl, p1, p2, a, b, pid2){
+  if(!p1 || !p2 || !(p1.end > p1.start) || !(p2.end > p2.start)) return null;
+  const cut = v => Math.max(0, Math.min(1, v));
+  const out = { pid2: pid2,
+    f1: Math.round(cut((a - p1.start) / (p1.end - p1.start)) * 10000) / 10000,
+    f2: Math.round(cut((b - p2.start) / (p2.end - p2.start)) * 10000) / 10000 };
+  try{
+    const s1 = sentenceIndexAt(paraSentencesDom(cl, p1), a, false);
+    const s2 = (p2 === p1 || (p2.start === p1.start && p2.end === p1.end)) ? sentenceIndexAt(paraSentencesDom(cl, p1), b, true) : sentenceIndexAt(paraSentencesDom(cl, p2), b, true);
+    if(s1 && s2){ out.s1 = s1.i; out.n1 = s1.n; out.s2 = s2.i; out.n2 = s2.n; }
+  }catch(_e){}
+  return out;
+}
 /* موضع التحديد الحالي بالأرقام: إزاحتا بدايته ونهايته في textContent (للتظليل الفوري الدقيق)، ثم — مستقلةً عن لغة
-   النص المعروض — رقم فقرة النهاية ونسبة موضع البداية والنهاية داخل فقرتيهما (f1/f2 بين 0 و1). تُحفظ النسبتان في الإشارة
+   النص المعروض — رقم الفقرة ورقم الجملة ونسبة الموضع داخل الفقرة (انظر selectionPositionFields). تُحفظ في الإشارة
    فيُعاد التظليل لاحقاً حتى لو تغيّر النص (ترجمة كروم تُغيّر الصياغة فلا يتطابق النص المحفوظ حرفياً). */
 function computeSelMeta(){
   try{
@@ -3006,13 +3074,8 @@ function computeSelMeta(){
     const out = {a, b};
     const pid2 = getParagraphIdForNode(bt, r.endContainer);
     if(typeof selPid === 'number' && typeof pid2 === 'number'){
-      const p1 = getParagraphTextRange(bt, selPid), p2 = getParagraphTextRange(bt, pid2);
-      if(p1 && p2 && p1.end > p1.start && p2.end > p2.start){
-        const cl = v => Math.max(0, Math.min(1, v));
-        out.pid2 = pid2;
-        out.f1 = Math.round(cl((a - p1.start) / (p1.end - p1.start)) * 10000) / 10000;
-        out.f2 = Math.round(cl((b - p2.start) / (p2.end - p2.start)) * 10000) / 10000;
-      }
+      const f = selectionPositionFields(bookTextClean(bt), getParagraphTextRange(bt, selPid), getParagraphTextRange(bt, pid2), a, b, pid2);
+      if(f) Object.assign(out, f);
     }
     return out;
   }catch(_e){ return null; }
@@ -3026,7 +3089,7 @@ function highlightSelection(color, forceNote){
   const hlTs = Date.now(), hlBook = library[cur].id;
   const hlBm = {bookId:hlBook, title:library[cur].title, snip: sel.slice(0,BM_SNIP_MAX), ts:hlTs, color, pid: selPid};
   const _meta = computeSelMeta();
-  if(_meta && _meta.f1 != null){ hlBm.pid2 = _meta.pid2; hlBm.f1 = _meta.f1; hlBm.f2 = _meta.f2; }
+  if(_meta && _meta.f1 != null){ ['pid2','f1','f2','s1','s2','n1','n2'].forEach(k => { if(_meta[k] != null) hlBm[k] = _meta[k]; }); }
   pendingHlAbs = _meta ? {ts:hlTs, a:_meta.a, b:_meta.b} : null;
   bookmarks.push(hlBm);
   markDirty();
@@ -3090,6 +3153,8 @@ function applyPersistentHighlights(container, book){
   const _wantedPids = new Set();
   pending.forEach(m=>{ if(typeof m.pid === 'number'){ _wantedPids.add(m.pid); _wantedPids.add(m.pid+1); if(typeof m.pid2 === 'number'){ _wantedPids.add(m.pid2); _wantedPids.add(m.pid2+1); } } });
   const _paraOffs = paragraphOffsetsFor(container, _wantedPids);
+  let _cl = null; const getCl = () => _cl || (_cl = bookTextClean(container));
+  let _backfilled = false;
   const _paraRange = pid => _paraOffs.has(pid) ? { start:_paraOffs.get(pid), end:(_paraOffs.has(pid+1) ? _paraOffs.get(pid+1) : full.length) } : null;
   pending.forEach(m=>{
     const q = m.snip.replace(/…$/,'').trim();
@@ -3119,18 +3184,42 @@ function applyPersistentHighlights(container, book){
       // بنسبة موضعه داخل الفقرة (f1/f2) مضبوطة على حدود الكلمات، أو بالفقرة كاملة للإشارات القديمة بلا نسب.
       const p1 = _paraRange(m.pid), p2 = (typeof m.pid2 === 'number') ? _paraRange(m.pid2) : p1;
       if(p1 && p2){
-        let s = p1.start, e = p2.end;
-        if(typeof m.f1 === 'number' && typeof m.f2 === 'number'){
+        let s = p1.start, e = p2.end, bySent = false;
+        // 1) رقم الفقرة + رقم الجملة: يُعتمد إن بقي عدد جمل الفقرتين كما حُفظ
+        if(typeof m.s1 === 'number' && typeof m.s2 === 'number' && typeof m.n1 === 'number' && typeof m.n2 === 'number'){
+          try{
+            const L1 = paraSentencesDom(getCl(), p1), L2 = (p2 === p1) ? L1 : paraSentencesDom(getCl(), p2);
+            if(L1.length === m.n1 && L2.length === m.n2 && m.s1 < L1.length && m.s2 < L2.length && L2[m.s2][1] > L1[m.s1][0]){
+              s = L1[m.s1][0]; e = L2[m.s2][1]; bySent = true;
+            }
+          }catch(_e){}
+        }
+        // 2) نسبة الموضع داخل الفقرة، مضبوطة على حدود الكلمات
+        if(!bySent && typeof m.f1 === 'number' && typeof m.f2 === 'number'){
           s = p1.start + Math.round(m.f1 * (p1.end - p1.start));
           e = p2.start + Math.round(m.f2 * (p2.end - p2.start));
           while(s > p1.start && !/\s/.test(full.charAt(s - 1))) s--;
           while(e < p2.end && e < full.length && !/\s/.test(full.charAt(e))) e++;
         }
+        // 3) وإلا الفقرة كاملة (إشارات قديمة بلا موضع محفوظ)
         if(e > s){ idx = s; endIdx = e; }
       }
     }
-    if(idx>=0){ ranges.push({start:idx, end:endIdx, color:m.color, ts:m.ts}); }
+    if(idx>=0){
+      ranges.push({start:idx, end:endIdx, color:m.color, ts:m.ts});
+      // إشارة قديمة بلا موضع محفوظ وقد وُجد نصها فعلاً داخل فقرة واحدة: نحفظ موضعها (فقرة+جملة+نسبة) كي لا تضيع لاحقاً
+      if(m.s1 === undefined && m.f1 === undefined && typeof m.pid === 'number' && !(pendingHlAbs && pendingHlAbs.ts === m.ts)){
+        const q1 = _paraRange(m.pid);
+        if(q1 && idx >= q1.start && endIdx <= q1.end){
+          try{
+            const f = selectionPositionFields(getCl(), q1, q1, idx, endIdx, m.pid);
+            if(f){ Object.assign(m, f); _backfilled = true; }
+          }catch(_e){}
+        }
+      }
+    }
   });
+  if(_backfilled) markDirty();
   if(!ranges.length) return;
   ranges.sort((a,b)=>a.start-b.start);
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
