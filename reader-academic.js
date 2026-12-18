@@ -93,10 +93,40 @@
         author: a => 'https://openalex.org/works?filter=raw_author_name.search:' + enc(a.replace(/[,|:]/g, ' ')) }
     ]}
   ];
-  const LIB_SCOPES = [['topic', 'كتب مشابهة (بالموضوع)'], ['author', 'مؤلفات المؤلف']];
-  const lib = { bookKey: null, title: '', author: '', topic: '', scope: 'topic', suggestions: [], suggestState: '' };
+  // الصيغ التالية بحسب المعروف عن كل موقع ولم يُتحقق منها آلياً (المواقع تحجب الأدوات الآلية).
+  const DATABASES = [
+    { group: 'قواعد البيانات المتخصصة', items: [
+      { name: 'JSTOR', url: 'https://www.jstor.org/', note: 'دوريات وكتب أكاديمية في التاريخ والعلوم الإنسانية',
+        topic: k => 'https://www.jstor.org/action/doBasicSearch?Query=' + enc(k),
+        author: a => 'https://www.jstor.org/action/doBasicSearch?Query=' + enc('au:("' + a + '")') },
+      { name: 'IxTheo', url: 'https://ixtheo.de/', note: 'فهرس متخصص في اللاهوت وتاريخ الأديان',
+        topic: k => 'https://ixtheo.de/Search/Results?lookfor=' + enc(k) + '&type=AllFields',
+        author: a => 'https://ixtheo.de/Search/Results?lookfor=' + enc(a) + '&type=Author' },
+      { name: 'PhilPapers', url: 'https://philpapers.org/', note: 'فهرس متخصص في الفلسفة، بما فيها الفلسفة القديمة',
+        topic: k => 'https://philpapers.org/s/' + enc(k),
+        author: a => 'https://philpapers.org/s/' + enc(a) },
+      { name: 'Project MUSE', url: 'https://muse.jhu.edu/', note: 'كتب ودوريات جامعية في العلوم الإنسانية والدراسات الدينية',
+        topic: k => 'https://muse.jhu.edu/search?action=search&query=' + enc('content:' + k + ':and'),
+        author: a => 'https://muse.jhu.edu/search?action=search&query=' + enc('author:' + a + ':and') },
+      { name: 'Persée', url: 'https://www.persee.fr/', note: 'دوريات العلوم الإنسانية الفرنسية بنص كامل (الموضوع بالفرنسية أنسب)',
+        topic: k => 'https://www.persee.fr/search?ta=article&q=' + enc(k),
+        author: a => 'https://www.persee.fr/search?ta=article&q=' + enc(a) },
+      { name: 'OpenEdition', url: 'https://search.openedition.org/', note: 'كتب ودوريات ومدونات أكاديمية مفتوحة بالفرنسية وغيرها',
+        topic: k => 'https://search.openedition.org/index.php?q=' + enc(k),
+        author: a => 'https://search.openedition.org/index.php?q=' + enc(a) },
+      { name: 'Inciteful', url: 'https://inciteful.xyz/', note: 'شبكات الأبحاث انطلاقاً من ورقة أو DOI؛ الصق العنوان في خانته' }
+    ]}
+  ];
+  const FINDERS = {
+    libraries: { title: '🏛 المكتبات والأرشيفات', sub: 'ابحث عن كتب مشابهة أو عن مؤلفات المؤلف. لا تُرسل أي فقرة.', groups: LIBRARIES,
+      scopes: [['topic', 'كتب مشابهة (بالموضوع)'], ['author', 'مؤلفات المؤلف']] },
+    databases: { title: '📚 قواعد البيانات العلمية', sub: 'ابحث عن دراسات مشابهة أو عن أعمال المؤلف، أو انتقل إلى «بالفقرة المحددة» للبحث بنص الفقرة. لا تُرسل أي فقرة هنا.', groups: DATABASES,
+      scopes: [['topic', 'دراسات مشابهة (بالموضوع)'], ['author', 'أعمال المؤلف'], ['passage', 'بالفقرة المحددة']] }
+  };
+  const lib = { bookKey: null, title: '', author: '', topic: '', scopes: { libraries: 'topic', databases: 'topic' }, suggestions: [], suggestState: '' };
+  const curScope = () => lib.scopes[state.view] || 'topic';
   const clean = v => safeText(v).replace(/["()\\]/g, ' ').replace(/\s+/g, ' ').trim();
-  function libraryQuery() { return lib.scope === 'author' ? clean(lib.author) : clean(lib.topic); }
+  function libraryQuery() { return curScope() === 'author' ? clean(lib.author) : clean(lib.topic); }
   function prefillLibrary() {
     const book = currentBook(1);
     const key = book ? safeText(book.id || book.title) : '';
@@ -134,13 +164,14 @@
     lib.suggestState = words.length ? '' : 'لم أجد الكتاب في OpenAlex؛ اكتب الموضوع بنفسك.';
   }
   function renderLibraries() {
-    const topicMode = lib.scope === 'topic';
-    const cards = LIBRARIES.map((group, g) => '<section class="reader-research-group"><h3>' + escapeHtml(group.group) + '</h3><div class="reader-research-platforms">' +
-      group.items.map((item, i) => '<a class="reader-research-platform" data-lib="' + g + '-' + i + '" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer"><strong translate="no">' + escapeHtml(item.name) + '</strong><span>' + escapeHtml(item.note) + '</span><span class="reader-research-cta">' + (item[lib.scope] ? 'فتح نتائج البحث ↗' : 'نسخ وفتح الموقع ↗') + '</span></a>').join('') +
+    const cfg = FINDERS[state.view], scope = curScope(), view = state.view;
+    const topicMode = scope === 'topic';
+    const cards = cfg.groups.map((group, g) => '<section class="reader-research-group"><h3>' + escapeHtml(group.group) + '</h3><div class="reader-research-platforms">' +
+      group.items.map((item, i) => '<a class="reader-research-platform" data-lib="' + g + '-' + i + '" href="' + escapeHtml(item.url) + '" target="_blank" rel="noopener noreferrer"><strong translate="no">' + escapeHtml(item.name) + '</strong><span>' + escapeHtml(item.note) + '</span><span class="reader-research-cta">' + (item[scope] ? 'فتح نتائج البحث ↗' : 'نسخ وفتح الموقع ↗') + '</span></a>').join('') +
       '</div></section>').join('');
     const input = (field, label, hint) => '<div class="reader-research-question-box"><label>' + label + '<input type="text" dir="auto" class="reader-research-question" data-field="' + field + '"' + (hint ? ' placeholder="' + hint + '"' : '') + '></label></div>';
-    panel.innerHTML = '<div class="reader-research-head"><div><strong>🏛 المكتبات والأرشيفات</strong><div class="reader-research-sub">ابحث عن كتب مشابهة أو عن مؤلفات المؤلف. لا تُرسل أي فقرة.</div></div><button type="button" class="reader-research-close" aria-label="إغلاق">×</button></div>' +
-      '<div class="reader-research-presets">' + LIB_SCOPES.map(s => '<button type="button" class="reader-research-chip" data-scope="' + s[0] + '">' + s[1] + '</button>').join('') + '</div>' +
+    panel.innerHTML = '<div class="reader-research-head"><div><strong>' + cfg.title + '</strong><div class="reader-research-sub">' + cfg.sub + '</div></div><button type="button" class="reader-research-close" aria-label="إغلاق">×</button></div>' +
+      '<div class="reader-research-presets">' + cfg.scopes.map(s => '<button type="button" class="reader-research-chip" data-scope="' + s[0] + '">' + s[1] + '</button>').join('') + '</div>' +
       (topicMode
         ? input('topic', 'الموضوع أو الكلمات المفتاحية (الأفضل بالإنجليزية)', 'مثال: biblical exegesis Alexandria') +
           '<div class="reader-research-actions"><button type="button" class="reader-research-secondary" data-action="suggest">✨ اقترح موضوعات من الكتاب المفتوح</button></div>' +
@@ -148,16 +179,16 @@
           '<details class="reader-research-notes-opt"><summary>الكتاب المرجعي (لاقتراح الموضوعات فقط)</summary>' + input('title', 'عنوان الكتاب') + input('author', 'المؤلف') + '</details>'
         : input('author', 'المؤلف')) + cards;
     const links = Array.from(panel.querySelectorAll('a[data-lib]'));
-    const itemOf = link => { const p = link.dataset.lib.split('-'); return LIBRARIES[p[0]].items[p[1]]; };
+    const itemOf = link => { const p = link.dataset.lib.split('-'); return cfg.groups[p[0]].items[p[1]]; };
     const chipBox = panel.querySelector('.reader-lib-chips');
     const refresh = () => {
       const q = libraryQuery();
-      links.forEach(link => { const item = itemOf(link); link.href = item[lib.scope] && q ? item[lib.scope](q) : item.url; });
+      links.forEach(link => { const item = itemOf(link); link.href = item[scope] && q ? item[scope](q) : item.url; });
       panel.querySelectorAll('[data-scope]').forEach(chip => {
-        const on = chip.dataset.scope === lib.scope;
+        const on = chip.dataset.scope === scope;
         chip.setAttribute('aria-pressed', on ? 'true' : 'false');
         chip.style.borderColor = on ? 'var(--gold,#a7864a)' : '';
-        chip.textContent = (on ? '✓ ' : '') + LIB_SCOPES.find(s => s[0] === chip.dataset.scope)[1];
+        chip.textContent = (on ? '✓ ' : '') + cfg.scopes.find(s => s[0] === chip.dataset.scope)[1];
       });
       const st = panel.querySelector('.reader-lib-state'); if (st) st.textContent = lib.suggestState;
       if (chipBox) {
@@ -182,14 +213,14 @@
       inp.value = lib[inp.dataset.field];
       inp.addEventListener('input', () => { lib[inp.dataset.field] = inp.value; if (inp.dataset.field !== 'title') refresh(); });
     });
-    panel.querySelectorAll('[data-scope]').forEach(chip => chip.addEventListener('click', () => { lib.scope = chip.dataset.scope; renderLibraries(); if (state.open) positionPanel(); }));
+    panel.querySelectorAll('[data-scope]').forEach(chip => chip.addEventListener('click', () => { lib.scopes[view] = chip.dataset.scope; renderPanel(); if (state.open) positionPanel(); }));
     const suggestBtn = panel.querySelector('[data-action=suggest]');
-    if (suggestBtn) suggestBtn.addEventListener('click', async () => { await suggestTopics(); if (state.view === 'libraries' && state.open) { renderLibraries(); positionPanel(); } });
+    if (suggestBtn) suggestBtn.addEventListener('click', async () => { await suggestTopics(); if (state.view === view && state.open) { renderLibraries(); positionPanel(); } });
     // الرابط يُفتح مباشرةً كرابط عادي (لا تحظره المتصفحات)؛ النسخ فقط للمواقع التي لا تقبل البحث بالرابط.
     links.forEach(link => link.addEventListener('click', event => {
       const q = libraryQuery();
       if (!q) { event.preventDefault(); showToast(topicMode ? 'اكتب موضوعاً أو اضغط «اقترح موضوعات» أولاً.' : 'اكتب اسم المؤلف أولاً.'); return; }
-      if (!itemOf(link)[lib.scope] && copySync(q)) showToast('✓ نُسخ النص؛ الصقه في خانة البحث');
+      if (!itemOf(link)[scope] && copySync(q)) showToast('✓ نُسخ النص؛ الصقه في خانة البحث');
     }));
     panel.querySelector('.reader-research-close').addEventListener('click', closePanel);
     refresh();
@@ -723,19 +754,21 @@
   }
   function renderPanel() {
     if (!panel) return;
-    if (state.view === 'libraries') { renderLibraries(); if (state.open) positionPanel(); return; }
+    if (state.view === 'libraries' || (state.view === 'databases' && curScope() !== 'passage')) { renderLibraries(); if (state.open) positionPanel(); return; }
     const databaseMode = state.view === 'databases';
     const panelTitle = databaseMode ? '📚 قواعد البيانات العلمية' : '🔬 منصات البحث العلمي';
     const panelDescription = databaseMode
       ? 'فهارس ومكتبات أكاديمية متخصصة للبحث في الدراسات والكتب والدوريات والمصادر الأولية. اضغط ☆ لإضافة قاعدة إلى المفضلة.'
       : 'تُنسخ الحزمة دائماً؛ مساعدات الذكاء الاصطناعي تتلقى توجيهاً للإجابة بالعربية، أما محركات وفهارس الأوراق فتعرض النتائج بلغاتها الأصلية. المنصات المكتوب عليها «بالاستعلام جاهزاً» تُفتح والسؤال فيها؛ والباقي الصقي فيه الحزمة المنسوخة. اضغط ☆ لتثبيت منصة في المفضلة. حدود الاستخدام المجاني قد تتغير؛ أدوات الخرائط تحتاج غالباً ورقة أو DOI، والدفاتر تتطلب إضافة النص كمصدر.';
     panel.innerHTML = '<div class="reader-research-head"><div><strong>' + panelTitle + '</strong><div class="reader-research-sub">' + panelDescription + '</div></div><button type="button" class="reader-research-close" aria-label="إغلاق">×</button></div>' +
+      (databaseMode ? '<div class="reader-research-presets">' + FINDERS.databases.scopes.map(sc => '<button type="button" class="reader-research-chip" data-scope="' + sc[0] + '"' + (sc[0] === 'passage' ? ' style="border-color:var(--gold,#a7864a)"' : '') + '>' + (sc[0] === 'passage' ? '✓ ' : '') + sc[1] + '</button>').join('') + '</div>' : '') +
       '<div class="reader-research-context"></div>' +
       '<div class="reader-research-question-box"><label>سؤالك البحثي (اختياري)<textarea class="reader-research-question" rows="2" maxlength="' + MAX_QUESTION_CHARS + '" placeholder="اتركه فارغاً لاستخدام السؤال الافتراضي: فحص دقة الفكرة"></textarea></label><div class="reader-research-presets">' + PRESETS.map(p => '<button type="button" class="reader-research-chip" data-preset="' + escapeHtml(p.id) + '">' + escapeHtml(p.label) + '</button>').join('') + '</div></div>' +
       '<div class="reader-research-actions"><button type="button" class="reader-research-secondary" data-action="use-selection">استخدام النص المحدد</button><button type="button" class="reader-research-secondary" data-action="show-annotations">اختيار ملاحظة أو تظليل محفوظ</button><button type="button" class="reader-research-secondary" data-action="save-to-file">حفظ في ملف بحث</button><a class="reader-research-secondary" href="../research.html" style="display:inline-block;text-decoration:none">إدارة الملفات</a></div>' +
       '<label class="reader-research-filter-check reader-research-notes-opt"><input type="checkbox" class="reader-research-include-notes"> تضمين ملاحظاتي وتظليلاتي المرتبطة بالحزمة (مطفأ افتراضياً حفاظاً على خصوصية أفكارك)</label>' +
       '<div class="reader-research-picker" ' + (state.view === 'annotations' ? '' : 'hidden') + '><label>ابحث في الملاحظات والتظليلات<input type="search" class="reader-research-filter" placeholder="عنوان الكتاب أو نص الملاحظة…"></label><label class="reader-research-filter-check"><input type="checkbox" class="reader-research-current-only" checked> الكتاب المفتوح فقط</label><div class="reader-research-annotation-list"></div></div>' +
       '<div class="reader-research-platform-list" ' + (state.view === 'annotations' ? 'hidden' : '') + '>' + platformMarkup() + '</div>';
+    panel.querySelectorAll('[data-scope]').forEach(chip => chip.addEventListener('click', () => { lib.scopes.databases = chip.dataset.scope; renderPanel(); if (state.open) positionPanel(); }));
     panel.querySelector('.reader-research-close').addEventListener('click', closePanel);
     panel.querySelector('[data-action="use-selection"]').addEventListener('click', () => {
       if (!selectCurrentPassage()) showToast('حدّد نصاً داخل الكتاب أولاً، أو اختر ملاحظة/تظليلاً محفوظاً.');
@@ -920,6 +953,7 @@
     databaseTrigger.title = 'افتح قواعد البيانات والمكتبات الأكاديمية المتخصصة';
     databaseTrigger.addEventListener('click', event => {
       event.stopPropagation();
+      prefillLibrary();
       state.view = 'databases';
       state.open = true; panel.hidden = false;
       const context = activeContext();
