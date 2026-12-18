@@ -2989,7 +2989,7 @@ function addBM(){
   toast(sel ? '✓ تم تظليل النص وإضافته كإشارة مرجعية' : '✓ تم حفظ موضعك الحالي كإشارة مرجعية');
   if(sel){ hideSelPopup(); applyPersistentHighlights(document.getElementById('bookText'), library[cur]); autoOpenBmNote(bm.ts, bm.bookId); }
 }
-function highlightSelection(color){
+function highlightSelection(color, forceNote){
   if(cur<0) return;
   const sel = window.getSelection().toString().trim();
   if(!sel){ toast('حدّدي نصاً أولاً'); return; }
@@ -2999,7 +2999,7 @@ function highlightSelection(color){
   hideSelPopup();
   toast('✓ تم تظليل النص وإضافته كإشارة مرجعية');
   applyPersistentHighlights(document.getElementById('bookText'), library[cur]);
-  autoOpenBmNote(hlTs, hlBook);
+  autoOpenBmNote(hlTs, hlBook, forceNote);
 }
 /* يلوّن كل الإشارات المرجعية ذات اللون الخاصة بكتاب معيّن فوق نصه الحالي، عبر
    المشي على عُقد DOM النصية فقط (TreeWalker) وتقسيم ما يتقاطع منها مع نطاق
@@ -3206,8 +3206,8 @@ function refreshBmNoteChips(){
 const AUTO_NOTE_KEY = 'readers_autonote_v1';
 function autoNoteOn(){ try{ return localStorage.getItem(AUTO_NOTE_KEY) !== '0'; }catch(_e){ return true; } }
 function setAutoNote(on){ try{ localStorage.setItem(AUTO_NOTE_KEY, on ? '1' : '0'); }catch(_e){} }
-function autoOpenBmNote(ts, bookId){
-  if(!autoNoteOn()) return;
+function autoOpenBmNote(ts, bookId, force){
+  if(!force && !autoNoteOn()) return;
   setTimeout(() => { try{ openBmNote(ts, bookId); }catch(_e){} }, 60);
 }
 function ensureAutoNoteToggle(){
@@ -3272,7 +3272,13 @@ document.addEventListener('keydown', function(e){
 
 /* ===== NOTES ===== */
 function openNotes(){ closeAllPanels(); document.getElementById('ntp').classList.add('show'); renderNotes(); }
+/* زر «📝 ملاحظة» في نافذة التحديد: صار يظلّل النص (أصفر) ويفتح مربع ملاحظة الإشارة نفسه — نظام واحد بدل نظام الملاحظات القديم.
+   لوحة «الملاحظات» القديمة وما فيها من ملاحظات سابقة باقية كما هي (renderNotes/delNote). */
 function addNoteFromSel(){
+  if(!selText || !selBookId || cur<0) return;
+  highlightSelection(HL_COLORS[0], true);
+}
+function addNoteFromSelLegacy(){
   if(!selText || !selBookId) return; hideSelPopup(); closeAllPanels();
   const b = getBookById(selBookId); if(!b) return;
   document.getElementById('ntp').classList.add('show');
