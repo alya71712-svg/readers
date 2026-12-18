@@ -144,7 +144,7 @@ function deleteBook(id){
     cur2 = indexOfBookId(wasCur2Id);
   }
 
-  buildSB(); renderBM(); renderNotes();
+  buildSB(); renderBM();
   toast('🗑 حُذف "'+book.title+'" — اضغطي "📚 حفظ" لتثبيت الحذف');
 }
 
@@ -246,7 +246,7 @@ let toolbarsVisible = true;
 let findMatches = [], findIdx = 0;
 let spResults = [], spGlobalHits = [], spIdx = 0, spTab = 0, spTwoWordMode = false;
 let spCurBookMatches=[], spCurMatchIdx=0;
-let selText = '', selBookId = null, selPid = null, pendingNoteSnip = '', pendingNotePid = null;
+let selText = '', selBookId = null, selPid = null;
 
 /* ============================================================
    نظام الحفظ اليدوي — بلا localStorage
@@ -352,7 +352,7 @@ function importUserData(evt){
       savedThemes = data.savedThemes || []; readStatus = data.readStatus || {}; readingPosition = data.readingPosition || {};
       dataDirty = false; updateSaveIndicator();
       saveUserDataLocal(); // البيانات المستوردة تصبح فوراً هي النسخة المحفوظة تلقائياً في هذا المتصفح
-      buildSB(); renderBM(); renderNotes(); renderSavedThemes();
+      buildSB(); renderBM(); renderSavedThemes();
       toast('✓ تم استيراد بياناتك ودمجها في الحفظ التلقائي لهذا المتصفح');
     }catch(err){ toast('✕ الملف غير صالح — تأكدي أنه ملف تصدير من هذا القارئ'); }
     evt.target.value = '';
@@ -3270,44 +3270,6 @@ document.addEventListener('keydown', function(e){
   else if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); saveBmNote(); }
 });
 
-/* ===== NOTES ===== */
-function openNotes(){ closeAllPanels(); document.getElementById('ntp').classList.add('show'); renderNotes(); }
-/* زر «📝 ملاحظة» في نافذة التحديد: صار يظلّل النص (أصفر) ويفتح مربع ملاحظة الإشارة نفسه — نظام واحد بدل نظام الملاحظات القديم.
-   لوحة «الملاحظات» القديمة وما فيها من ملاحظات سابقة باقية كما هي (renderNotes/delNote). */
-function addNoteFromSel(){
-  if(!selText || !selBookId || cur<0) return;
-  highlightSelection(HL_COLORS[0], true);
-}
-function addNoteFromSelLegacy(){
-  if(!selText || !selBookId) return; hideSelPopup(); closeAllPanels();
-  const b = getBookById(selBookId); if(!b) return;
-  document.getElementById('ntp').classList.add('show');
-  document.getElementById('note-form').style.display='block';
-  document.getElementById('note-ctx').textContent = b.title+' — "'+selText.slice(0,60)+'…"';
-  pendingNoteSnip = selText;
-  pendingNotePid = selPid;
-  renderNotes();
-}
-function saveNote(){
-  const txt=document.getElementById('note-inp').value.trim(); if(!txt || !selBookId) return;
-  const b = getBookById(selBookId); if(!b) return;
-  notes.push({bookId:selBookId, book:b.title, snip:pendingNoteSnip.slice(0,80), pid:pendingNotePid, text:txt, ts:Date.now()});
-  markDirty();
-  cancelNote(); renderNotes(); toast('✓ تم حفظ الملاحظة');
-}
-function cancelNote(){ document.getElementById('note-form').style.display='none'; document.getElementById('note-inp').value=''; pendingNoteSnip=''; pendingNotePid=null; }
-function renderNotes(){
-  const el=document.getElementById('notes-list'); el.innerHTML='';
-  if(!notes.length){ el.innerHTML='<div class="empty-panel">لا ملاحظات بعد — حددي نصاً واضغطي 📝</div>'; return; }
-  let nNums=null; try{ if(window.ReaderNumbers) nNums=ReaderNumbers.forReader(LOCAL_STORAGE_KEY,{bookmarks:bookmarks,notes:notes}); }catch(_e){ nNums=null; }
-  notes.forEach((n,i)=>{
-    const d=document.createElement('div'); d.className='note-item';
-    d.innerHTML='<button class="del-btn" onclick="delNote('+i+',event)">✕</button><div class="note-item-book">'+(nNums&&nNums.numOf(true,n.bookId,n.ts)?'<span class="bm-no" title="رقمها في «تصدير مرتب»">'+nNums.numOf(true,n.bookId,n.ts)+'</span>':'')+escapeHtml(n.book)+'</div><div class="note-item-snip">"'+escapeHtml(n.snip)+'…"</div><div class="note-item-text">'+escapeHtml(n.text)+'</div>';
-    d.onclick=(e)=>{ if(e.target.classList.contains('del-btn'))return; jumpToSnippet(n.bookId, n.snip, undefined, n.pid); };
-    el.appendChild(d);
-  });
-}
-function delNote(i,e){ e.stopPropagation(); notes.splice(i,1); markDirty(); renderNotes(); }
 
 /* ===== STATS ===== */
 function openStats(){ closeAllPanels(); document.getElementById('stp').classList.add('show'); renderStats(); }
@@ -3808,7 +3770,7 @@ function runAdvancedSearch(){
 
 /* ===== PANEL MANAGEMENT ===== */
 function closePanel(id){ const p=document.getElementById(id); if(p) p.classList.remove('show'); }
-function closeAllPanels(){ ['sp','bmp','s2p','cmp-panel','adv-search-panel','ntp','stp','aip','entp','tlp','abp','btocp','pp','ctp','chp'].forEach(id=>closePanel(id)); }
+function closeAllPanels(){ ['sp','bmp','s2p','cmp-panel','adv-search-panel','stp','aip','entp','tlp','abp','btocp','pp','ctp','chp'].forEach(id=>closePanel(id)); }
 
 /* ===== TOAST ===== */
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
@@ -3835,7 +3797,7 @@ function init(){
     if(i>=0) startIdx = i; // نفتح آخر كتاب كنتِ تقرئينه، لا الكتاب الأول في المكتبة دائماً
   }
   if(library.length > 0){ collapseSBIfNarrow(false); showBook(startIdx); }
-  renderBM(); renderNotes(); renderSavedThemes();
+  renderBM(); renderSavedThemes();
   setupImmersiveTap('cw1'); setupImmersiveTap('cw2');
   if(restored && (bookmarks.length || notes.length || Object.keys(readingPosition).length)){
     toast('✓ تم استرجاع موضع قراءتك وإشاراتك تلقائياً من هذا المتصفح');
@@ -3857,7 +3819,7 @@ function init(){
         if(READER.keepLastBook && preferredLastBookId){ var _lastIdx = indexOfBookId(preferredLastBookId); if(_lastIdx >= 0 && (!library[cur] || library[cur].id !== preferredLastBookId)){ ReaderCloud.quiet(function(){ showBook(_lastIdx); }); } }
         if(info.readStatus) buildSB();
         try{ refreshBmNoteChips(); }catch(_e){}
-        renderBM(); renderNotes(); renderSavedThemes();
+        renderBM(); renderSavedThemes();
         var hasBook = cur>=0 && library[cur];
         if(info.bookmarks && hasBook && !isChromeTranslated()){
           applyPersistentHighlights(document.getElementById('bookText'), library[cur]);

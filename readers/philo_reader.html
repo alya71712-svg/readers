@@ -64,7 +64,6 @@
     <button class="tbtn" onclick="openSearch2()">📚 بحث موضوعي</button>
     <button class="tbtn" id="split-btn" onclick="toggleBookComparePanel()">⚡ مقارنة</button>
      <button class="tbtn" id="close-compare-btn" onclick="closeBookCompare()" title="إغلاق لوحة المقارنة وإنهاء العرض المتجاور" aria-label="إغلاق المقارنة">✕ إغلاق</button>
-    <button class="tbtn" onclick="openNotes()">📝 ملاحظاتي</button>
     <button class="tbtn" onclick="openStats()">📊 إحصاء</button>
     <button class="tbtn" onclick="openEntities()">👤 فهرس الأعلام</button>
     <button class="tbtn" onclick="openTimeline()">🕐 الخط الزمني</button>
@@ -171,21 +170,6 @@
     </label>
     <div id="saved-themes" class="saved-themes"></div>
     <div id="theme-res"></div>
-  </div>
-</div>
-
-<div class="rpanel" id="ntp" translate="no">
-  <div class="rp-head"><h2>📝 ملاحظاتي</h2><button class="tbtn" onclick="closePanel('ntp')">✕</button></div>
-  <div class="rp-body">
-    <div class="note-form" id="note-form" style="display:none">
-      <div style="font-size:11px;color:var(--green);font-family:sans-serif;margin-bottom:6px" id="note-ctx"></div>
-      <textarea id="note-inp" placeholder="أدخل ملاحظتك…"></textarea>
-      <div class="note-form-btns">
-        <button class="tbtn" onclick="cancelNote()">إلغاء</button>
-        <button class="tbtn on" onclick="saveNote()">حفظ</button>
-      </div>
-    </div>
-    <div id="notes-list"><div class="empty-panel">لا ملاحظات بعد — حددي نصاً واضغطي 📝</div></div>
   </div>
 </div>
 
