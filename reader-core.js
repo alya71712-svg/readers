@@ -3232,21 +3232,35 @@ function applyPersistentHighlights(container, book){
     if(node.parentElement && node.parentElement.closest('.para-num')) return; // لا نُظلّل أرقام الشارات نفسها
     const hit = ranges.filter(r => r.start < nodeEnd && r.end > nodeStart);
     if(!hit.length) return;
+    // تقسيم العقدة إلى مقاطع بحسب حدود كل التظليلات: كل مقطع يُكتب مرة واحدة فقط ويُلوَّن بلون أحدث إشارة تغطيه.
+    // (كانت الحلقة السابقة تكتب نص كل تظليل على حدة، فإذا تداخل تظليلان تكرّر النص المتداخل في الصفحة.)
+    const cuts = new Set([nodeStart, nodeEnd]);
+    hit.forEach(r => { cuts.add(Math.max(r.start, nodeStart)); cuts.add(Math.min(r.end, nodeEnd)); });
+    const pts = Array.from(cuts).sort((a,b)=>a-b);
+    const segs = [];
+    for(let i = 0; i + 1 < pts.length; i++){
+      const p = pts[i], q = pts[i+1];
+      if(q <= p) continue;
+      let top = null;
+      hit.forEach(r => { if(r.start <= p && r.end >= q && (!top || r.ts >= top.ts)) top = r; });
+      const last = segs[segs.length - 1];
+      if(last && last.r === top && last.e === p) last.e = q; else segs.push({s:p, e:q, r:top});
+    }
+    const lastSegOf = new Map();
+    segs.forEach((g, i) => { if(g.r) lastSegOf.set(g.r, i); });
     const frag = document.createDocumentFragment();
-    let cursor = nodeStart;
-    hit.forEach(r=>{
-      const s = Math.max(r.start, nodeStart), e = Math.min(r.end, nodeEnd);
-      if(s > cursor) frag.appendChild(document.createTextNode(node.nodeValue.slice(cursor-nodeStart, s-nodeStart)));
+    segs.forEach((g, i) => {
+      const txt = node.nodeValue.slice(g.s - nodeStart, g.e - nodeStart);
+      if(!g.r){ frag.appendChild(document.createTextNode(txt)); return; }
       const span = document.createElement('span');
       span.className = 'persist-hl';
-      span.setAttribute('data-ts', String(r.ts));
-      span.style.background = r.color;
-      span.textContent = node.nodeValue.slice(s-nodeStart, e-nodeStart);
+      span.setAttribute('data-ts', String(g.r.ts));
+      span.style.background = g.r.color;
+      span.textContent = txt;
       frag.appendChild(span);
-      if(e >= r.end) frag.appendChild(makeBmNoteChip(r.ts, book.id)); // مربع الملاحظة بعد آخر جزء من هذا التظليل فقط
-      cursor = e;
+      // مربع الملاحظة بعد آخر جزء ظاهر من هذا التظليل، وفقط إن انتهى التظليل داخل هذه العقدة
+      if(g.r.end <= nodeEnd && lastSegOf.get(g.r) === i) frag.appendChild(makeBmNoteChip(g.r.ts, book.id));
     });
-    if(cursor < nodeEnd) frag.appendChild(document.createTextNode(node.nodeValue.slice(cursor-nodeStart)));
     node.parentNode.replaceChild(frag, node);
   });
 }
