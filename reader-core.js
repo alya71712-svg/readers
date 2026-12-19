@@ -1814,6 +1814,7 @@ function showBook(i, forceRebuild){
   scrollMainTo(0); // كتاب يُفتح يبدأ من أعلاه — لا يرث إزاحة الكتاب السابق — ثم تعيد الدالة التالية موضعه المحفوظ إن وُجد
   restoreScrollForCurrentBook();
   watchForLateContentRewrite(book.id);
+  setTimeout(function(){ if(!isChromeTranslated() && Date.now() >= _trFreezeUntil){ const p = getFirstVisibleParagraphPid(); if(p) _trPid = p; } }, 1200); // نقطة البداية لإعادة التثبيت عند الترجمة
   updatePagePill();
   buildSB();
   if(document.getElementById('btocp') && document.getElementById('btocp').classList.contains('show')) renderBookToc();
@@ -2412,7 +2413,37 @@ function renderFindHereAIBox(){
 }
 
 /* ===== SCROLL PROGRESS ===== */
+/* ===== بقاء القارئ عند الفقرة نفسها عند تشغيل/إيقاف ترجمة كروم =====
+   الترجمة تغيّر طول النص (العربية أطول/أقصر من الأصل) فيبقى scrollTop بالبكسل كما هو ويقع على فقرة أخرى (70 ← 89).
+   الحل: نتذكّر رقم أول فقرة ظاهرة (لا البكسل) من آخر تمرير فعلي للمستخدم، وعند تبدّل حالة الترجمة نعيد التمرير
+   إلى مرساة تلك الفقرة على دفعات قصيرة، ونتوقف فور أي لمس/تمرير من المستخدم. تمرير فقط — بلا أي كتابة في DOM. */
+let _trPid = null, _trInputTs = 0, _trFreezeUntil = 0, _trWasTranslated = false;
+['wheel','touchstart','touchmove','mousedown','keydown'].forEach(function(ev){
+  window.addEventListener(ev, function(){ _trInputTs = Date.now(); }, {passive:true, capture:true});
+});
+function trackReadingPid(){
+  const now = Date.now();
+  if(now < _trFreezeUntil || now - _trInputTs > 2000) return; // لا نسجّل إلا بعد تمرير المستخدم نفسه، وليس تحرّكاً ناتجاً عن إعادة التخطيط
+  const p = getFirstVisibleParagraphPid(); if(p) _trPid = p;
+}
+function reanchorAfterTranslation(){
+  _trWasTranslated = isChromeTranslated();
+  const pid = _trPid, t0 = Date.now(); _trFreezeUntil = t0 + 12000;
+  if(!pid || cur < 0) return;
+  [150, 500, 1200, 2500, 4500, 7500, 11000].forEach(function(ms){
+    setTimeout(function(){
+      if(_trInputTs > t0) return; // المستخدم تحرّك بنفسه بعد التبديل: لا ننازعه
+      try{ scrollToParagraphAnchor(pid); }catch(_e){}
+    }, ms);
+  });
+}
+try{
+  new MutationObserver(function(){
+    if(isChromeTranslated() !== _trWasTranslated) reanchorAfterTranslation();
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['class']});
+}catch(_e){}
 function onScroll(){
+  trackReadingPid();
   const pct = getViewRatio() * 100;
   document.getElementById('read-progress-fill').style.width = pct+'%';
   scheduleSavePosition(pct/100);
@@ -3358,6 +3389,12 @@ function jumpToSnippet(bookId, snip, ratio, pid){
    الكتب في المكتبة نفسها (مع وضع أي كتاب مرجعي حُذف من المكتبة لاحقاً
    في آخر القائمة بدل إخفاء إشاراته). bmOpenGroups تُبقي حالة الفتح/الطي
    محفوظة عبر إعادات renderBM المتكررة (كحذف إشارة من داخل مجموعة). */
+/* رقم الفقرة (أو المدى «70–72») بجوار كل إشارة في لوحة مرجعياتي */
+function bmParaLabel(b){
+  if(typeof b.pid !== 'number') return '';
+  const r = (typeof b.pid2 === 'number' && b.pid2 !== b.pid) ? (Math.min(b.pid,b.pid2)+'–'+Math.max(b.pid,b.pid2)) : String(b.pid);
+  return '<span class="bm-para" translate="no" title="رقم الفقرة">ف'+r+'</span>';
+}
 function renderBM(){
   const el=document.getElementById('bm-list'); el.innerHTML='';
   // رقم كل إشارة = رقمها في «تصدير مرتب» (reader-numbers.js)؛ يُحسب من بيانات كل القراء مع بيانات هذا القارئ الحيّة
@@ -3379,7 +3416,7 @@ function renderBM(){
         const d=document.createElement('div'); d.className='bmi';
         const dot = b.color ? '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+b.color.replace(',.4)',',1)')+';margin-left:5px;vertical-align:middle"></span>' : '';
         const preview = b.snip.length>80 ? b.snip.slice(0,80)+'…' : b.snip;
-        d.innerHTML='<button class="del-btn" onclick="delBM('+b.ts+',event)">✕</button><button class="bmi-note-btn" type="button" title="ملاحظة على الإشارة">'+(b.note?'📝':'✎')+'</button><div class="bmi-s">'+(bmNums?'<span class="bm-no" title="رقمه في «تصدير مرتب»">'+bmNums.numOf(false,b.bookId,b.ts)+'</span>':'')+dot+escapeHtml(preview)+'</div>'+(b.note?'<div class="bmi-note">'+escapeHtml(b.note)+'</div>':'');
+        d.innerHTML='<button class="del-btn" onclick="delBM('+b.ts+',event)">✕</button><button class="bmi-note-btn" type="button" title="ملاحظة على الإشارة">'+(b.note?'📝':'✎')+'</button><div class="bmi-s">'+bmParaLabel(b)+(bmNums?'<span class="bm-no" title="رقمه في «تصدير مرتب»">'+bmNums.numOf(false,b.bookId,b.ts)+'</span>':'')+dot+escapeHtml(preview)+'</div>'+(b.note?'<div class="bmi-note">'+escapeHtml(b.note)+'</div>':'');
         d.querySelector('.bmi-note-btn').onclick=(ev)=>{ ev.stopPropagation(); openBmNote(b.ts, b.bookId); };
         d.onclick=(e)=>{ if(e.target.closest('.del-btn, .bmi-note-btn'))return; jumpToSnippet(b.bookId, b.snip, b.ratio, b.pid); closePanel('bmp'); };
         body.appendChild(d);

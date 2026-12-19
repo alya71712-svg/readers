@@ -448,3 +448,6 @@ textarea.ab-inp{resize:vertical;min-height:180px;line-height:1.6;font-family:Geo
 .tl-dot.source{background:var(--green)}
 .tl-label{font-size:13px;color:var(--text2);line-height:1.4}
 .tl-src-badge{font-size:9px;background:rgba(90,158,90,.2);color:var(--green);border-radius:6px;padding:1px 6px;margin-right:4px}
+
+/* رقم الفقرة بجوار الإشارة في لوحة مرجعياتي */
+.bm-para{display:inline-block;min-width:34px;padding:0 6px;margin-inline-end:6px;border-radius:10px;background:#FF3B30;color:#fff;font:700 12px/1.7 sans-serif;text-align:center;vertical-align:middle;direction:ltr;unicode-bidi:isolate}
