@@ -2984,7 +2984,7 @@ function addBM(){
     bm.color = HL_COLORS[0];
     bm.pid = selPid; // رقم الفقرة الثابت من لحظة التحديد — أدق من موضع النص وحده
     const _meta = computeSelMeta();
-    if(_meta && _meta.f1 != null){ ['pid2','f1','f2','s1','s2','n1','n2'].forEach(k => { if(_meta[k] != null) bm[k] = _meta[k]; }); }
+    if(_meta && _meta.f1 != null){ ['pid2','f1','f2','s1','s2','n1','n2','ss1','ss2'].forEach(k => { if(_meta[k] != null) bm[k] = _meta[k]; }); }
     pendingHlAbs = _meta ? {ts:bm.ts, a:_meta.a, b:_meta.b} : null;
   } else {
     // بلا تحديد نص: نسجّل نسبة موضع التمرير الحالي داخل الإشارة نفسها،
@@ -3056,7 +3056,16 @@ function selectionPositionFields(cl, p1, p2, a, b, pid2){
   try{
     const s1 = sentenceIndexAt(paraSentencesDom(cl, p1), a, false);
     const s2 = (p2 === p1 || (p2.start === p1.start && p2.end === p1.end)) ? sentenceIndexAt(paraSentencesDom(cl, p1), b, true) : sentenceIndexAt(paraSentencesDom(cl, p2), b, true);
-    if(s1 && s2){ out.s1 = s1.i; out.n1 = s1.n; out.s2 = s2.i; out.n2 = s2.n; }
+    if(s1 && s2){
+      out.s1 = s1.i; out.n1 = s1.n; out.s2 = s2.i; out.n2 = s2.n;
+      // موضع البداية/النهاية كنسبة داخل جملتيهما — يُظلَّل به الجزء المحدَّد فقط لا الجملة كاملة
+      const L1 = paraSentencesDom(cl, p1), L2 = (p2 === p1 || (p2.start === p1.start && p2.end === p1.end)) ? L1 : paraSentencesDom(cl, p2);
+      const A = L1[s1.i], B = L2[s2.i];
+      if(A && B && A[1] > A[0] && B[1] > B[0]){
+        out.ss1 = Math.round(cut((a - A[0]) / (A[1] - A[0])) * 10000) / 10000;
+        out.ss2 = Math.round(cut((b - B[0]) / (B[1] - B[0])) * 10000) / 10000;
+      }
+    }
   }catch(_e){}
   return out;
 }
@@ -3089,7 +3098,7 @@ function highlightSelection(color, forceNote){
   const hlTs = Date.now(), hlBook = library[cur].id;
   const hlBm = {bookId:hlBook, title:library[cur].title, snip: sel.slice(0,BM_SNIP_MAX), ts:hlTs, color, pid: selPid};
   const _meta = computeSelMeta();
-  if(_meta && _meta.f1 != null){ ['pid2','f1','f2','s1','s2','n1','n2'].forEach(k => { if(_meta[k] != null) hlBm[k] = _meta[k]; }); }
+  if(_meta && _meta.f1 != null){ ['pid2','f1','f2','s1','s2','n1','n2','ss1','ss2'].forEach(k => { if(_meta[k] != null) hlBm[k] = _meta[k]; }); }
   pendingHlAbs = _meta ? {ts:hlTs, a:_meta.a, b:_meta.b} : null;
   bookmarks.push(hlBm);
   markDirty();
@@ -3195,7 +3204,7 @@ function applyPersistentHighlights(container, book){
     // الكتاب كله، ويتجنّب الالتباس لو تكرر نفس المقطع في فقرة أخرى؛ نتراجع
     // للبحث القديم (كامل full) حين لا يوجد pid (بيانات قديمة) أو تعذّر
     // العثور على نطاق الفقرة أو لم يُعثر على q ضمنه تحديداً.
-    let idx = -1, endIdx = -1;
+    let idx = -1, endIdx = -1, approx = false;
     const _nz = s => String(s).replace(/\s+/g, '');
     if(pendingHlAbs && pendingHlAbs.ts === m.ts && pendingHlAbs.b > pendingHlAbs.a && pendingHlAbs.b <= full.length
        && _nz(full.slice(pendingHlAbs.a, pendingHlAbs.b)).indexOf(_nz(q)) === 0){
@@ -3223,6 +3232,15 @@ function applyPersistentHighlights(container, book){
             const L1 = paraSentencesDom(getCl(), p1), L2 = (p2 === p1) ? L1 : paraSentencesDom(getCl(), p2);
             if(L1.length === m.n1 && L2.length === m.n2 && m.s1 < L1.length && m.s2 < L2.length && L2[m.s2][1] > L1[m.s1][0]){
               s = L1[m.s1][0]; e = L2[m.s2][1]; bySent = true;
+              if(typeof m.ss1 === 'number' && typeof m.ss2 === 'number'){
+                // الجزء المحدَّد داخل الجملة فقط، مضبوطاً على حدود الكلمات
+                const s0 = s, e0 = e;
+                s = L1[m.s1][0] + Math.round(m.ss1 * (L1[m.s1][1] - L1[m.s1][0]));
+                e = L2[m.s2][0] + Math.round(m.ss2 * (L2[m.s2][1] - L2[m.s2][0]));
+                while(s > s0 && !/\s/.test(full.charAt(s - 1))) s--;
+                while(e < e0 && e < full.length && !/\s/.test(full.charAt(e))) e++;
+                if(!(e > s)){ s = s0; e = e0; }
+              }
             }
           }catch(_e){}
         }
@@ -3234,11 +3252,11 @@ function applyPersistentHighlights(container, book){
           while(e < p2.end && e < full.length && !/\s/.test(full.charAt(e))) e++;
         }
         // 3) وإلا الفقرة كاملة (إشارات قديمة بلا موضع محفوظ)
-        if(e > s){ idx = s; endIdx = e; }
+        if(e > s){ idx = s; endIdx = e; approx = true; }
       }
     }
     if(idx>=0){
-      ranges.push({start:idx, end:endIdx, color:m.color, ts:m.ts});
+      ranges.push({start:idx, end:endIdx, color:m.color, ts:m.ts, approx});
       // إشارة قديمة بلا موضع محفوظ وقد وُجد نصها فعلاً داخل فقرة واحدة: نحفظ موضعها (فقرة+جملة+نسبة) كي لا تضيع لاحقاً
       if(m.s1 === undefined && m.f1 === undefined && typeof m.pid === 'number' && !(pendingHlAbs && pendingHlAbs.ts === m.ts)){
         const q1 = _paraRange(m.pid);
@@ -3285,7 +3303,8 @@ function applyPersistentHighlights(container, book){
       const txt = node.nodeValue.slice(g.s - nodeStart, g.e - nodeStart);
       if(!g.r){ frag.appendChild(document.createTextNode(txt)); return; }
       const span = document.createElement('span');
-      span.className = 'persist-hl';
+      span.className = 'persist-hl' + (g.r.approx ? ' persist-hl-approx' : '');
+      if(g.r.approx) span.title = 'تظليل تقريبي (الموضع محسوب لا مطابق حرفياً)';
       span.setAttribute('data-ts', String(g.r.ts));
       span.style.background = g.r.color;
       span.textContent = txt;

@@ -364,7 +364,8 @@ body.light{--bg:#f5f0e4;--bg2:#ede6d0;--bg3:#e0d8bc;--text:#1a1408;--text2:#5a4a
 #sel-popup button{background:none;border:1px solid var(--border);color:var(--text2);padding:3px 9px;cursor:pointer;font-size:11px;border-radius:3px;font-family:sans-serif}
 #sel-popup button:hover{border-color:var(--gold);color:var(--gold)}
 .hl-swatch{width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,.35);cursor:pointer;padding:0;background:none}
-.persist-hl{border-radius:3px;padding:0 1px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.persist-hl{border-radius:3px;padding:0 1px;box-decoration-break:clone;-webkit-box-decoration-break:clone;color:#000}
+.persist-hl-approx{border-bottom:2px dashed rgba(0,0,0,.55)}
 /* ملاحظة الإشارة المرجعية: مربع صغير بجوار كل تظليل (✎ باهت حتى تكتب ملاحظة، ثم 📝 مُلوَّن بعد الحفظ).
    الرمز يُرسَم بـ ::before فلا يدخل في textContent، فلا تنزاح مواضع التظليل ولا البحث ولا أرقام الفقرات. */
 .bm-note-chip{display:inline-block;vertical-align:middle;box-sizing:border-box;min-width:20px;height:20px;margin:0 3px;padding:0 2px;border:1px dashed var(--border);border-radius:5px;background:transparent;color:var(--text2);font:11px/18px sans-serif;text-align:center;cursor:pointer;opacity:.55;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
