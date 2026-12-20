@@ -90,7 +90,10 @@
         author: a => 'https://core.ac.uk/search?q=' + enc('authors:("' + a + '")') },
       { name: 'OpenAlex', url: 'https://openalex.org/', note: 'فهرس مفتوح للكتب والأوراق',
         topic: k => 'https://openalex.org/works?filter=title_and_abstract.search:' + enc(k.replace(/[,|:]/g, ' ')) + ',type:book',
-        author: a => 'https://openalex.org/works?filter=raw_author_name.search:' + enc(a.replace(/[,|:]/g, ' ')) }
+        author: a => 'https://openalex.org/works?filter=raw_author_name.search:' + enc(a.replace(/[,|:]/g, ' ')) },
+      { name: 'Google Scholar', url: 'https://scholar.google.com/', note: 'فهرس واسع للدراسات والاستشهادات',
+        topic: k => 'https://scholar.google.com/scholar?q=' + enc(k),
+        author: a => 'https://scholar.google.com/scholar?q=' + enc('author:"' + a + '"') }
     ]}
   ];
   // الصيغ التالية بحسب المعروف عن كل موقع ولم يُتحقق منها آلياً (المواقع تحجب الأدوات الآلية).
@@ -99,6 +102,9 @@
       { name: 'JSTOR', url: 'https://www.jstor.org/', note: 'دوريات وكتب أكاديمية في التاريخ والعلوم الإنسانية',
         topic: k => 'https://www.jstor.org/action/doBasicSearch?Query=' + enc(k),
         author: a => 'https://www.jstor.org/action/doBasicSearch?Query=' + enc('au:("' + a + '")') },
+      { name: 'Google Scholar', url: 'https://scholar.google.com/', note: 'فهرس واسع للدراسات والاستشهادات',
+        topic: k => 'https://scholar.google.com/scholar?q=' + enc(k),
+        author: a => 'https://scholar.google.com/scholar?q=' + enc('author:"' + a + '"') },
       { name: 'IxTheo', url: 'https://ixtheo.de/', note: 'فهرس متخصص في اللاهوت وتاريخ الأديان',
         topic: k => 'https://ixtheo.de/Search/Results?lookfor=' + enc(k) + '&type=AllFields',
         author: a => 'https://ixtheo.de/Search/Results?lookfor=' + enc(a) + '&type=Author' },
