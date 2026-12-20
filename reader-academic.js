@@ -129,13 +129,43 @@
       { name: 'Inciteful', url: 'https://inciteful.xyz/', note: 'شبكات الأبحاث انطلاقاً من ورقة أو DOI؛ الصق العنوان في خانته' }
     ]}
   ];
+  // رسائل الدكتوراه والماجستير. DART-Europe أُغلق نهائياً في 3 فبراير 2025 فلم يُدرج.
+  // الأسماء والنطاقات تحقّقتُ منها عبر الويب؛ أما صيغ روابط البحث (OATD وNDLTD وHAL) فبحسب المعروف ولم تُختبر آلياً،
+  // وما لا رابط بحث له (theses.fr وEThOS وdidaktorika وmandumah) يُفتح موقعه ويُنسخ الاستعلام للصقه.
+  const THESES = [
+    { group: 'رسائل مفتوحة النص الكامل', items: [
+      { name: 'OATD', url: 'https://oatd.org/', note: 'رسائل مفتوحة من جامعات حول العالم؛ نص كامل',
+        topic: k => 'https://oatd.org/oatd/search?q=' + enc(k) + '&form=basic',
+        author: a => 'https://oatd.org/oatd/search?q=' + enc(a) + '&form=basic' },
+      { name: 'NDLTD', url: 'https://search.ndltd.org/', note: 'البحث العالمي في الرسائل الإلكترونية',
+        topic: k => 'https://search.ndltd.org/search.php?q=' + enc(k),
+        author: a => 'https://search.ndltd.org/search.php?q=' + enc(a) },
+      { name: 'HAL theses', url: 'https://theses.hal.science/', note: 'رسائل فرنسية بنص كامل (الموضوع بالفرنسية أنسب)',
+        topic: k => 'https://theses.hal.science/search/index/?q=' + enc(k),
+        author: a => 'https://theses.hal.science/search/index/?q=' + enc(a) },
+      { name: 'BASE', url: 'https://www.base-search.net/', note: 'مستودعات جامعية؛ تضم رسائل ضمن نتائجها',
+        topic: k => 'https://www.base-search.net/Search/Results?lookfor=' + enc(k) + '&type=all',
+        author: a => 'https://www.base-search.net/Search/Results?lookfor=' + enc(a) + '&type=aut' },
+      { name: 'CORE', url: 'https://core.ac.uk/', note: 'مستودعات مفتوحة؛ تضم رسائل ضمن نتائجها',
+        topic: k => 'https://core.ac.uk/search?q=' + enc(k),
+        author: a => 'https://core.ac.uk/search?q=' + enc('authors:("' + a + '")') }
+    ]},
+    { group: 'فهارس وطنية وعربية (النص الكامل قد يكون مقيّداً)', items: [
+      { name: 'theses.fr', url: 'https://theses.fr/', note: 'الفهرس الفرنسي للرسائل؛ الصق الاستعلام في الخانة' },
+      { name: 'EThOS (المكتبة البريطانية)', url: 'https://ethos.bl.uk/', note: 'بيانات الرسائل البريطانية؛ زر الوصول يحيل إلى مستودع الجامعة؛ الصق الاستعلام' },
+      { name: 'didaktorika.gr', url: 'https://didaktorika.gr/', note: 'الأرشيف الوطني اليوناني للرسائل؛ الصق الاستعلام' },
+      { name: 'دار المنظومة', url: 'https://search.mandumah.com/', note: 'رسائل عربية؛ غالباً بحساب أو اشتراك؛ الصق الاستعلام' }
+    ]}
+  ];
   const FINDERS = {
     libraries: { title: '🏛 المكتبات والأرشيفات', sub: 'ابحث عن كتب مشابهة أو عن مؤلفات المؤلف. لا تُرسل أي فقرة.', groups: LIBRARIES,
       scopes: [['topic', 'كتب مشابهة (بالموضوع)'], ['author', 'مؤلفات المؤلف']] },
     databases: { title: '📚 قواعد البيانات العلمية', sub: 'ابحث عن دراسات مشابهة أو عن أعمال المؤلف، أو انتقل إلى «بالفقرة المحددة» للبحث بنص الفقرة. لا تُرسل أي فقرة هنا.', groups: DATABASES,
-      scopes: [['topic', 'دراسات مشابهة (بالموضوع)'], ['author', 'أعمال المؤلف'], ['passage', 'بالفقرة المحددة']] }
+      scopes: [['topic', 'دراسات مشابهة (بالموضوع)'], ['author', 'أعمال المؤلف'], ['passage', 'بالفقرة المحددة']] },
+    theses: { title: '🎓 رسائل الدكتوراه والماجستير', sub: 'ابحث عن رسائل جامعية بالموضوع أو باسم الباحث. لا تُرسل أي فقرة.', groups: THESES,
+      scopes: [['topic', 'رسائل مشابهة (بالموضوع)'], ['author', 'رسائل الباحث']] }
   };
-  const lib = { bookKey: null, title: '', author: '', topic: '', scopes: { libraries: 'topic', databases: 'topic' }, suggestions: [], suggestState: '' };
+  const lib = { bookKey: null, title: '', author: '', topic: '', scopes: { libraries: 'topic', databases: 'topic', theses: 'topic' }, suggestions: [], suggestState: '' };
   const curScope = () => lib.scopes[state.view] || 'topic';
   const clean = v => safeText(v).replace(/["()\\]/g, ' ').replace(/\s+/g, ' ').trim();
   function libraryQuery() { return curScope() === 'author' ? clean(lib.author) : clean(lib.topic); }
@@ -766,7 +796,7 @@
   }
   function renderPanel() {
     if (!panel) return;
-    if (state.view === 'libraries' || (state.view === 'databases' && curScope() !== 'passage')) { renderLibraries(); if (state.open) positionPanel(); return; }
+    if (state.view === 'libraries' || state.view === 'theses' || (state.view === 'databases' && curScope() !== 'passage')) { renderLibraries(); if (state.open) positionPanel(); return; }
     const databaseMode = state.view === 'databases';
     const panelTitle = databaseMode ? '📚 قواعد البيانات العلمية' : '🔬 منصات البحث العلمي';
     const panelDescription = databaseMode
@@ -984,6 +1014,17 @@
       renderPanel(); positionPanel();
     });
     root.appendChild(libraryTrigger);
+    const thesesTrigger = document.createElement('button'); thesesTrigger.type = 'button';
+    thesesTrigger.className = 'tbtn reader-theses-trigger'; thesesTrigger.textContent = '🎓 رسائل الدكتوراه والماجستير';
+    thesesTrigger.title = 'ابحث عن رسائل جامعية بالموضوع أو باسم الباحث';
+    thesesTrigger.addEventListener('click', event => {
+      event.stopPropagation();
+      prefillLibrary();
+      state.view = 'theses';
+      state.open = true; panel.hidden = false;
+      renderPanel(); positionPanel();
+    });
+    root.appendChild(thesesTrigger);
     const indexButton = Array.from(toolbar.querySelectorAll('button')).find(button => button.textContent.trim() === '☰');
     if (indexButton && indexButton.parentElement === toolbar) toolbar.insertBefore(root, indexButton.nextSibling);
     else toolbar.appendChild(root);
