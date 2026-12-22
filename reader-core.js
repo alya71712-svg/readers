@@ -2080,7 +2080,7 @@ function showBook2(i){
 
 /* ===== TOOLBAR / THEME / FONT ===== */
 function toggleSB(){ document.getElementById('sb').classList.toggle('hide'); }
-/* هاتف/شاشة ضيّقة (<600px): الشريط الجانبي (300px) يلتهم عرض النص كله، فيُطوى تلقائياً عند الفتح (إن وُجد كتاب) وبعد اختيار كتاب منه؛ ويعود بزر ☰.
+/* هاتف/شاشة ضيّقة (<600px): الشريط الجانبي (300px) يلتهم عرض النص كله، فيُطوى تلقائياً عند الفتح وبعد اختيار كتاب منه؛ ويعود بزر ☰.
    animate=false عند الفتح: بلا انزلاق مرئي. */
 function collapseSBIfNarrow(animate){
   if(!window.matchMedia || !window.matchMedia('(max-width:600px)').matches) return;
@@ -4099,7 +4099,9 @@ function init(){
     const i = indexOfBookId(restored.lastBookId);
     if(i>=0) startIdx = i; // نفتح آخر كتاب كنتِ تقرئينه، لا الكتاب الأول في المكتبة دائماً
   }
-  if(library.length > 0){ collapseSBIfNarrow(false); showBook(startIdx); }
+  // يُطوى على الهاتف حتى لو كانت المكتبة فارغة الآن: الكتب تصل من السحابة بعد الفتح، وكان الشريط الجانبي المفتوح يقصّ أزرار اللوحة العلوية
+  collapseSBIfNarrow(false);
+  if(library.length > 0) showBook(startIdx);
   renderBM(); renderSavedThemes();
   setupImmersiveTap('cw1'); setupImmersiveTap('cw2');
   if(restored && (bookmarks.length || notes.length || Object.keys(readingPosition).length)){

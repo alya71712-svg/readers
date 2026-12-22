@@ -217,15 +217,15 @@ body.panel-hidden .panel-toggle{position:fixed;right:0;top:50%;transform:transla
 // texts: عدد النصوص داخل القارئ (للعرض فقط)  |  accent: لون شريط البطاقة
 // ============================================================
 const READERS=[
- {id:'origen',   title:'أوريجانوس السكندري',      sub:'Origen',                 desc:'نصوص أوريجانوس ومراجعها — الإسكندرية في القرن الثالث.',                 texts:54, accent:'#8B4E3A', file:'readers/origen_reader.html'},
- {id:'philo',    title:'فيلون السكندري',           sub:'Philo of Alexandria',    desc:'أعمال فيلون، وفيها التأويل الرمزي (الزوج = الحاكم، الزوجة = الجماعة).',   texts:49, accent:'#5B6F94', file:'readers/philo_reader.html'},
- {id:'josephus', title:'يوسيفوس',                  sub:'Flavius Josephus',       desc:'نصوص يوسيفوس المؤرخ اليهودي الروماني.',                                    texts:31, accent:'#C9A84C', file:'readers/josephus_reader.html'},
- {id:'heraclius',title:'هرقل',                      sub:'Heraclius',              desc:'المصادر الأساسية لعصر الإمبراطور هرقل وحروبه مع الفرس.',                  texts:17, accent:'#7A3B5E', file:'readers/heraclius_reader.html'},
- {id:'heraclius-other',title:'مصادر هرقل الأجنبية',sub:'Heraclius — other sources',desc:'مصادر بالإنجليزية والفرنسية والإسبانية والبولندية.',                  texts:19, accent:'#2F6F73', file:'readers/another_heraclius_reader.html'},
- {id:'filo-leop',title:'فيلو — الطبعة الموسّعة',      sub:'Philo — extended edition',desc:'طبعة موسّعة من نصوص فيلو الإسكندراني.',                                  texts:14, accent:'#4A7C59', file:'readers/filo_leop_reader.html'},
- {id:'heraclius-legend',title:'أسطورة هرقل',       sub:'Heraclius legend',       desc:'نصوص الأسطورة والتراث الشعبي حول هرقل.',                                    texts:12, accent:'#B5651D', file:'readers/heraclius_legend_reader.html'},
- {id:'motherhood',title:'الأمومة',                  sub:'Motherhood',             desc:'نصوص عن الأمومة في التراث القديم.',                                         texts:8,  accent:'#C0506B', file:'readers/motherhood_reader.html'},
- {id:'woman-filo',title:'المرأة في كتابات فيلو',   sub:'Woman in Philo',         desc:'كتابات فيلو عن المرأة والجماعة.',                                           texts:8,  accent:'#4A5E8A', file:'readers/woman_in_filo_writers_reader.html'},
+ {id:'origen',   title:'أوريجانوس السكندري',      sub:'Origen',                 desc:'نصوص أوريجانوس ومراجعها — الإسكندرية في القرن الثالث.',                 texts:0, accent:'#8B4E3A', file:'readers/origen_reader.html'},
+ {id:'philo',    title:'فيلون السكندري',           sub:'Philo of Alexandria',    desc:'أعمال فيلون، وفيها التأويل الرمزي (الزوج = الحاكم، الزوجة = الجماعة).',   texts:0, accent:'#5B6F94', file:'readers/philo_reader.html'},
+ {id:'josephus', title:'يوسيفوس',                  sub:'Flavius Josephus',       desc:'نصوص يوسيفوس المؤرخ اليهودي الروماني.',                                    texts:0, accent:'#C9A84C', file:'readers/josephus_reader.html'},
+ {id:'heraclius',title:'هرقل',                      sub:'Heraclius',              desc:'المصادر الأساسية لعصر الإمبراطور هرقل وحروبه مع الفرس.',                  texts:0, accent:'#7A3B5E', file:'readers/heraclius_reader.html'},
+ {id:'heraclius-other',title:'مصادر هرقل الأجنبية',sub:'Heraclius — other sources',desc:'مصادر بالإنجليزية والفرنسية والإسبانية والبولندية.',                  texts:0, accent:'#2F6F73', file:'readers/another_heraclius_reader.html'},
+ {id:'filo-leop',title:'فيلو — الطبعة الموسّعة',      sub:'Philo — extended edition',desc:'طبعة موسّعة من نصوص فيلو الإسكندراني.',                                  texts:0, accent:'#4A7C59', file:'readers/filo_leop_reader.html'},
+ {id:'heraclius-legend',title:'أسطورة هرقل',       sub:'Heraclius legend',       desc:'نصوص الأسطورة والتراث الشعبي حول هرقل.',                                    texts:0, accent:'#B5651D', file:'readers/heraclius_legend_reader.html'},
+ {id:'motherhood',title:'الأمومة',                  sub:'Motherhood',             desc:'نصوص عن الأمومة في التراث القديم.',                                         texts:0,  accent:'#C0506B', file:'readers/motherhood_reader.html'},
+ {id:'woman-filo',title:'المرأة في كتابات فيلو',   sub:'Woman in Philo',         desc:'كتابات فيلو عن المرأة والجماعة.',                                           texts:0,  accent:'#4A5E8A', file:'readers/woman_in_filo_writers_reader.html'},
  {id:'template', title:'مؤتمر فيلو السنوي',        sub:'my_reader',              desc:'كتب مؤتمر فيلو السنوي (أضيفت يدوياً ومحفوظة في السحابة).',                                     texts:0,  accent:'#64748B', file:'readers/my_reader.html'}
 ];
 
@@ -326,7 +326,7 @@ function render(){
   if(!list.length)grid.appendChild(el('div',{class:'empty',text:'لا توجد نتائج مطابقة للبحث.'}));
   list.forEach(r=>{
     const idx=READERS.indexOf(r)+1,missing=availability[r.id]===false;
-    const badge=missing?el('span',{class:'badge missing',text:'الملف غير موجود'}):(last&&last.id===r.id?el('span',{class:'badge last',text:'آخر ما قرأت'}):el('span',{class:'badge',text:r.texts?`${r.texts} نصاً`:'فارغ'}));
+    const badge=missing?el('span',{class:'badge missing',text:'الملف غير موجود'}):(last&&last.id===r.id?el('span',{class:'badge last',text:'آخر ما قرأت'}):el('span',{class:'badge',text:badgeText(r)}));
     const a=el('a',{class:'card'+(missing?' missing':''),href:r.file,style:`--card-accent:${r.accent}`,'data-id':r.id,onclick:()=>markOpened(r)},[
       el('div',{class:'card-top'},[el('span',{class:'num',text:String(idx)}),badge]),
       el('h3',{text:r.title}),
@@ -405,7 +405,7 @@ function openModal(title,body,footer){
   );
   modalBackdrop.classList.add('open');
 }
-function closeModal(){if(typeof chatAbort!=='undefined'&&chatAbort)chatAbort.abort();modalBackdrop.classList.remove('open')}
+function closeModal(){if(typeof chatAbort!=='undefined'&&chatAbort)chatAbort.abort();modalBackdrop.classList.remove('open');loadBookCounts()}
 function backdropClose(e){if(e.target===modalBackdrop)closeModal()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 
@@ -434,6 +434,45 @@ function readCachedUserBooks(key){
     };
   });
 }
+// ---------- عدد الكتب: ما في ملف القارئ (texts) + الكتب المحفوظة في السحابة ----------
+const K_COUNTS='readers_book_counts_v1';
+let bookCounts={},countsRun=0;
+try{bookCounts=JSON.parse(store.get(K_COUNTS)||'{}')||{}}catch{}
+function badgeText(r){
+  const known=bookCounts[r.id],n=(r.texts||0)+(known||0);
+  if(n)return n+' كتاب';
+  if(known===0)return 'فارغ';
+  return window.ReaderCloud&&ReaderCloud.getCode()?'…':'غير مربوط';
+}
+// معرّفات كتب القارئ في فهرس السحابة؛ null إن لم يكن الجهاز مربوطاً أو تعذّر الاتصال
+async function cloudBookIds(key){
+  const RC=window.ReaderCloud;
+  if(!key||!RC||!RC.configured()||!RC.getCode())return null;
+  try{
+    const row=await RC._rpc('rs_get',{p_hash:await RC._hash(),p_reader:'userbooks2:'+key});
+    return Object.keys((row&&row.payload&&row.payload.books)||{});
+  }catch{return null}
+}
+function pendingBooks(key){
+  try{return JSON.parse(store.get(key+'_userbooks_pending')||'{}')||{}}catch{return {}}
+}
+async function loadBookCounts(){
+  const run=++countsRun;
+  await Promise.all(READERS.map(async r=>{
+    const key=r.key||READER_KEYS[r.id];if(!key)return;
+    const cloud=await cloudBookIds(key);
+    const ids=new Set(cloud||(await readCachedUserBooks(key)).map(b=>String(b.id)));
+    const pending=pendingBooks(key);
+    Object.keys(pending.add||{}).forEach(id=>ids.add(id));
+    Object.keys(pending.del||{}).forEach(id=>ids.delete(id));
+    if(run!==countsRun)return;
+    // بلا سحابة ولا نسخة محلية: نُبقي آخر عدد معروف بدل إظهار صفر
+    if(cloud||ids.size){bookCounts[r.id]=ids.size;store.set(K_COUNTS,JSON.stringify(bookCounts));render()}
+  }));
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')loadBookCounts()});
+window.addEventListener('pageshow',e=>{if(e.persisted)loadBookCounts()});
+
 async function countReaderBooks(reader){
   let books,partial=false,sizeBytes=null;
   try{
@@ -448,8 +487,12 @@ async function countReaderBooks(reader){
   const measure=b=>{const id=String(b.id);if(!base.has(id)&&typeof b.content==='string')added.set(id,new Blob([b.content]).size)};
   const key=reader.key||(typeof READER_KEYS!=='undefined'&&READER_KEYS[reader.id]);
   if(key){
-    (await readCachedUserBooks(key)).forEach(b=>{ids.add(String(b.id));measure(b)});
-    let pending={};try{pending=JSON.parse(store.get(key+'_userbooks_pending')||'{}')||{}}catch{}
+    const cloud=await cloudBookIds(key);
+    const inCloud=new Set(cloud||[]);
+    inCloud.forEach(id=>ids.add(id));
+    const pending=pendingBooks(key);
+    // عند توفر فهرس السحابة نتجاهل النسخ المحلية القديمة التي حُذفت منه
+    (await readCachedUserBooks(key)).forEach(b=>{const id=String(b.id);if(cloud&&!inCloud.has(id)&&!base.has(id)&&!(pending.add||{})[id])return;ids.add(id);measure(b)});
     Object.entries(pending.add||{}).forEach(([id,b])=>{ids.add(String(id));if(b)measure(Object.assign({},b,{id}))});
     Object.keys(pending.del||{}).forEach(id=>{ids.delete(String(id));added.delete(String(id))});
   }
@@ -459,7 +502,7 @@ async function countReaderBooks(reader){
 }
 async function openStats(){
   const mb=bytes=>(bytes/1048576).toFixed(1);
-  const cacheKey='readers_stats_cache_v2';
+  const cacheKey='readers_stats_cache_v3';
   const readers=READERS.slice();
   const signature=readers.map(r=>[r.id,r.file||'',r.cid||'',r.ver||'',r.texts||0].join(':')).join('|');
   const tile=(label,value)=>el('div',{class:'stat-tile'},[el('b',{text:String(value)}),el('span',{text:label})]);
@@ -1454,6 +1497,7 @@ configureBridge();
   checkFiles();
   if(location.hash==='#sync'){history.replaceState(null,'',location.pathname+location.search);openCloud();}
   await loadCustom();
+  loadBookCounts();
   const requestedTool=new URLSearchParams(location.search).get('open');
   if(requestedTool==='organized'||requestedTool==='chat'){
     history.replaceState(null,'',location.pathname+location.hash);
