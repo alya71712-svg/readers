@@ -192,6 +192,7 @@ body.panel-hidden .panel-toggle{position:fixed;right:0;top:50%;transform:transla
           <button class="nav-btn" type="button" onclick="openAdd()" title="إضافة قارئ من ملف HTML موجود"><span class="nav-icon">✎</span>إضافة قارئ محلي</button>
           <button class="nav-btn" type="button" onclick="recheck()" title="إعادة فحص الملفات"><span class="nav-icon">⟳</span>فحص الملفات</button>
           <button class="nav-btn" type="button" onclick="openCloud()" title="المزامنة السحابية"><span class="nav-icon">☁</span>المزامنة</button>
+          <button class="nav-btn" type="button" onclick="openFullBackup()" title="نسخة احتياطية كاملة من السحابة (كتبك وتظليلك) في ملف ZIP"><span class="nav-icon">💾</span>نسخة احتياطية</button>
           <a class="nav-btn backup-btn" href="https://github.com/alya71712-svg/readers/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer" title="تنزيل نسخة ZIP من ملفات الموقع والقراء الموجودة في GitHub" aria-label="تحميل نسخة مضغوطة احتياطية من ملفات موقع القراء العشرة"><span class="nav-icon">⬇</span>تحميل نسخة مضغوطة من الموقع</a>
         </div>
         <div class="panel-note">من داخل القارئ، افتح «🧰 الأدوات» ثم مجموعة «الذكاء الاصطناعي» للوصول إلى التصدير المرتب وملفات البحث ومنصات البحث والنماذج. زر النسخة المضغوطة ينزّل ملفات الموقع المحفوظة في GitHub.</div>
@@ -206,6 +207,7 @@ body.panel-hidden .panel-toggle{position:fixed;right:0;top:50%;transform:transla
 <script src="cloud-config.js?v=1"></script>
 <script src="cloud-sync.js?v=6"></script>
 <script src="reader-custom.js?v=3"></script>
+<script src="backup-all.js?v=1"></script>
 <script src="reader-numbers.js?v=1"></script>
 <script src="research-files.js?v=2"></script>
 <script src="reader-bridge.js?v=7"></script>
