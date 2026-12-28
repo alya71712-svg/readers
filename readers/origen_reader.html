@@ -31,7 +31,7 @@
     </div>
   </div>
   <div id="sb-filter"><input id="fi" placeholder="ابحث في العناوين…" oninput="filterBooks(this.value)"></div>
-  <div id="bl"><div class="empty-panel">لا مصادر مدمجة بعد.<br>استخدمي زر "➕ إضافة كتاب" أعلاه لبدء المكتبة.</div></div>
+  <div id="bl"></div>
 </div>
 
 <button id="tb-fab" type="button" onclick="toggleToolbars()" translate="no" aria-label="إخفاء لوحة التحكم" title="إخفاء لوحة التحكم"><span class="fab-ic">▲</span><span class="fab-tx">إخفاء</span></button>
@@ -88,7 +88,7 @@
   </div>
   <div id="content-area">
     <div class="pane" id="pane1">
-      <div class="cw" id="cw1"><div id="empty-state"><div class="es-icon">📜</div><h2>لا نص مفتوح</h2><p>اختاري نصاً لأوريجانوس من القائمة على اليسار،<br>أو استخدمي "🔍 بحث عالمي" للبحث في المجموعة كاملة.</p></div></div>
+      <div class="cw" id="cw1"><div id="empty-state"><div class="es-icon">📜</div><h2>لا توجد كتب ظاهرة بعد</h2><p>إن لم يكن هذا الجهاز مربوطاً فاربطه من «المزامنة» في لوحة التحكم.<br>وإن كان مربوطاً فانتظر قليلاً حتى تصل كتبك، أو أضف كتاباً بزر «➕ إضافة كتاب».</p></div></div>
     </div>
     <div class="pane" id="pane2" style="display:none">
       <div class="pane-nav">
@@ -368,7 +368,7 @@ const timelineEvents = [
   {year:253, label:"وفاته في صور", sub:"بعد اعتقاله وتعذيبه في اضطهاد داكيوس عام 250م"},
 ];
 </script>
-<script src="../reader-core.js?v=5"></script>
+<script src="../reader-core.js?v=6"></script>
 
 
 </div><script>

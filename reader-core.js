@@ -189,10 +189,7 @@ async function saveReaderCopy(){
   docClone.querySelectorAll('#goog-gt-tt, iframe[name="votingFrame"]').forEach(el => el.remove());
   const cw1c = docClone.querySelector('#cw1'), cw2c = docClone.querySelector('#cw2');
   const tbTitleC = docClone.querySelector('#tb-title');
-  if(cw1c) cw1c.innerHTML = '<div id="empty-state"><div class="es-icon">📜</div><h2>المكتبة قيد البناء</h2>'
-    + '<p>هذا هيكل القارئ جاهز بكل ميزاته — بانتظار أول دفعة مصادر.<br>'
-    + 'ارفعي الملفات لي في المحادثة وسأدمجها هنا مباشرة داخل الكود،<br>'
-    + 'بحيث يفتح القارئ بكل محتواه على أي جهاز أو متصفح.</p></div>';
+  if(cw1c) cw1c.innerHTML = '<div id="empty-state"><div class="es-icon">📜</div><h2>لا توجد كتب ظاهرة بعد</h2><p>إن لم يكن هذا الجهاز مربوطاً فاربطه من «المزامنة» في لوحة التحكم.<br>وإن كان مربوطاً فانتظر قليلاً حتى تصل كتبك، أو أضف كتاباً بزر «➕ إضافة كتاب».</p></div>';
   if(cw2c) cw2c.innerHTML = '';
   if(tbTitleC) tbTitleC.textContent = READER.tbTitle;
   docClone.querySelectorAll('#read-progress-fill, #read-progress-fill2').forEach(el => { el.style.width = '0%'; });
@@ -401,7 +398,7 @@ function buildSB(){
     d.id = 'bi' + i;
     d.setAttribute('data-book-id',book.id);
     d.draggable = true;
-    const badge = book.isPD ? '<span class="pd-mark" title="نص كامل مضمّن">PD</span>' : '<span class="ref-mark" title="صفحة مرجعية">REF</span>';
+    const badge = book.isPD ? '' : '<span class="ref-mark" title="صفحة مرجعية">REF</span>';
     d.innerHTML = `<span class="read-dot"></span><button class="bi-btn bi-drag-handle" type="button" title="اسحب لترتيب المصدر" aria-label="اسحب لترتيب المصدر">⠿</button><span class="bi-title">${escapeHtml(book.title)}</span>${badge}<span class="bi-actions"><button class="bi-btn bi-order-btn" type="button" data-id="" data-delta="-1" title="نقل إلى الأعلى" aria-label="نقل إلى الأعلى">↑</button><button class="bi-btn bi-order-btn" type="button" data-id="" data-delta="1" title="نقل إلى الأسفل" aria-label="نقل إلى الأسفل">↓</button><button class="bi-btn del" type="button" title="حذف من المكتبة">🗑</button></span>`;
     d.querySelectorAll('.bi-order-btn').forEach(btn=>btn.setAttribute('data-id',book.id));
     d.onclick = (e) => { if(e.target.closest('.bi-order-btn,.bi-drag-handle')) return; collapseSBIfNarrow(false); showBook(i); };

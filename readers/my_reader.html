@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>قارئي — قالب فارغ للاستخدام</title>
+<title>مؤتمر فيلو السنوي</title>
 <link rel="stylesheet" href="../reader-core.css">
 <script src="../cloud-config.js?v=1"></script>
 <script src="../cloud-sync.js?v=5"></script>
@@ -31,7 +31,7 @@
     </div>
   </div>
   <div id="sb-filter"><input id="fi" placeholder="ابحث في العناوين…" oninput="filterBooks(this.value)"></div>
-  <div id="bl"><div class="empty-panel">لا مصادر مدمجة بعد.<br>استخدمي زر "➕ إضافة كتاب" أعلاه لبدء المكتبة.</div></div>
+  <div id="bl"></div>
 </div>
 
 <button id="tb-fab" type="button" onclick="toggleToolbars()" translate="no" aria-label="إخفاء لوحة التحكم" title="إخفاء لوحة التحكم"><span class="fab-ic">▲</span><span class="fab-tx">إخفاء</span></button>
@@ -92,7 +92,7 @@
   </div>
   <div id="content-area">
     <div class="pane" id="pane1">
-      <div class="cw" id="cw1"><div id="empty-state"><div class="es-icon">📜</div><h2>المكتبة قيد البناء</h2><p>هذا هيكل القارئ جاهز بكل ميزاته — بانتظار أول دفعة مصادر.<br>ارفعي الملفات لي في المحادثة وسأدمجها هنا مباشرة داخل الكود،<br>بحيث يفتح القارئ بكل محتواه على أي جهاز أو متصفح.</p></div></div>
+      <div class="cw" id="cw1"><div id="empty-state"><div class="es-icon">📜</div><h2>لا توجد كتب ظاهرة بعد</h2><p>إن لم يكن هذا الجهاز مربوطاً فاربطه من «المزامنة» في لوحة التحكم.<br>وإن كان مربوطاً فانتظر قليلاً حتى تصل كتبك، أو أضف كتاباً بزر «➕ إضافة كتاب».</p></div></div>
     </div>
     <div class="pane" id="pane2" style="display:none">
       <div class="pane-nav">
@@ -371,7 +371,7 @@ const missingSourcesRegistry = [
   {cat:"دراسة حديثة", title:"James Howard-Johnston — Witnesses to a World Crisis", status:"needed", note:""},
 ];
 </script>
-<script src="../reader-core.js?v=5"></script>
+<script src="../reader-core.js?v=6"></script>
 
 
 </div><script>
