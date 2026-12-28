@@ -144,7 +144,7 @@ function deleteBook(id){
     cur2 = indexOfBookId(wasCur2Id);
   }
 
-  buildSB(); renderBM(); renderNotes();
+  buildSB(); renderBM();
   toast('🗑 حُذف "'+book.title+'" — اضغطي "📚 حفظ" لتثبيت الحذف');
 }
 
@@ -246,7 +246,7 @@ let toolbarsVisible = true;
 let findMatches = [], findIdx = 0;
 let spResults = [], spGlobalHits = [], spIdx = 0, spTab = 0, spTwoWordMode = false;
 let spCurBookMatches=[], spCurMatchIdx=0;
-let selText = '', selBookId = null, selPid = null, pendingNoteSnip = '', pendingNotePid = null;
+let selText = '', selBookId = null, selPid = null, selRangeSaved = null, pendingHlAbs = null;
 
 /* ============================================================
    نظام الحفظ اليدوي — بلا localStorage
@@ -352,7 +352,7 @@ function importUserData(evt){
       savedThemes = data.savedThemes || []; readStatus = data.readStatus || {}; readingPosition = data.readingPosition || {};
       dataDirty = false; updateSaveIndicator();
       saveUserDataLocal(); // البيانات المستوردة تصبح فوراً هي النسخة المحفوظة تلقائياً في هذا المتصفح
-      buildSB(); renderBM(); renderNotes(); renderSavedThemes();
+      buildSB(); renderBM(); renderSavedThemes();
       toast('✓ تم استيراد بياناتك ودمجها في الحفظ التلقائي لهذا المتصفح');
     }catch(err){ toast('✕ الملف غير صالح — تأكدي أنه ملف تصدير من هذا القارئ'); }
     evt.target.value = '';
@@ -1814,6 +1814,7 @@ function showBook(i, forceRebuild){
   scrollMainTo(0); // كتاب يُفتح يبدأ من أعلاه — لا يرث إزاحة الكتاب السابق — ثم تعيد الدالة التالية موضعه المحفوظ إن وُجد
   restoreScrollForCurrentBook();
   watchForLateContentRewrite(book.id);
+  setTimeout(function(){ if(!isChromeTranslated() && Date.now() >= _trFreezeUntil){ const p = getFirstVisibleParagraphPid(); if(p) _trPid = p; } }, 1200); // نقطة البداية لإعادة التثبيت عند الترجمة
   updatePagePill();
   buildSB();
   if(document.getElementById('btocp') && document.getElementById('btocp').classList.contains('show')) renderBookToc();
@@ -2079,7 +2080,7 @@ function showBook2(i){
 
 /* ===== TOOLBAR / THEME / FONT ===== */
 function toggleSB(){ document.getElementById('sb').classList.toggle('hide'); }
-/* هاتف/شاشة ضيّقة (<600px): الشريط الجانبي (300px) يلتهم عرض النص كله، فيُطوى تلقائياً عند الفتح (إن وُجد كتاب) وبعد اختيار كتاب منه؛ ويعود بزر ☰.
+/* هاتف/شاشة ضيّقة (<600px): الشريط الجانبي (300px) يلتهم عرض النص كله، فيُطوى تلقائياً عند الفتح وبعد اختيار كتاب منه؛ ويعود بزر ☰.
    animate=false عند الفتح: بلا انزلاق مرئي. */
 function collapseSBIfNarrow(animate){
   if(!window.matchMedia || !window.matchMedia('(max-width:600px)').matches) return;
@@ -2250,7 +2251,15 @@ function bookTextClean(el){
   return {
     text: parts.join(''),
     toDomStart(ci){ if(!segC.length) return ci; const s = find(ci, false); return segD[s] + (ci - segC[s]); },
-    toDomEnd(ce){ if(!segC.length) return ce; const s = find(ce, true); return segD[s] + (ce - segC[s]); }
+    toDomEnd(ce){ if(!segC.length) return ce; const s = find(ce, true); return segD[s] + (ce - segC[s]); },
+    // عكس الخريطة: إزاحة textContent ← إزاحة النص النظيف (ما وقع داخل شارة رقم فقرة يُسقَط على نهاية النص الذي قبلها)
+    toClean(di){
+      if(!segC.length) return di;
+      if(di <= segD[0]) return 0; // قبل أول نص (داخل شارة الفقرة الأولى أو قبلها)
+      let lo = 0, hi = segD.length - 1, r = 0;
+      while(lo <= hi){ const mid = (lo + hi) >> 1; if(segD[mid] <= di){ r = mid; lo = mid + 1; } else hi = mid - 1; }
+      return segC[r] + Math.min(di - segD[r], parts[r].length);
+    }
   };
 }
 /* كل مطابقات استعلام داخل نص (بإزاحات ذلك النص نفسه): o.fuzzy = بحث ضبابي، o.stem = جذر خفيف،
@@ -2404,7 +2413,37 @@ function renderFindHereAIBox(){
 }
 
 /* ===== SCROLL PROGRESS ===== */
+/* ===== بقاء القارئ عند الفقرة نفسها عند تشغيل/إيقاف ترجمة كروم =====
+   الترجمة تغيّر طول النص (العربية أطول/أقصر من الأصل) فيبقى scrollTop بالبكسل كما هو ويقع على فقرة أخرى (70 ← 89).
+   الحل: نتذكّر رقم أول فقرة ظاهرة (لا البكسل) من آخر تمرير فعلي للمستخدم، وعند تبدّل حالة الترجمة نعيد التمرير
+   إلى مرساة تلك الفقرة على دفعات قصيرة، ونتوقف فور أي لمس/تمرير من المستخدم. تمرير فقط — بلا أي كتابة في DOM. */
+let _trPid = null, _trInputTs = 0, _trFreezeUntil = 0, _trWasTranslated = false;
+['wheel','touchstart','touchmove','mousedown','keydown'].forEach(function(ev){
+  window.addEventListener(ev, function(){ _trInputTs = Date.now(); }, {passive:true, capture:true});
+});
+function trackReadingPid(){
+  const now = Date.now();
+  if(now < _trFreezeUntil || now - _trInputTs > 2000) return; // لا نسجّل إلا بعد تمرير المستخدم نفسه، وليس تحرّكاً ناتجاً عن إعادة التخطيط
+  const p = getFirstVisibleParagraphPid(); if(p) _trPid = p;
+}
+function reanchorAfterTranslation(){
+  _trWasTranslated = isChromeTranslated();
+  const pid = _trPid, t0 = Date.now(); _trFreezeUntil = t0 + 12000;
+  if(!pid || cur < 0) return;
+  [150, 500, 1200, 2500, 4500, 7500, 11000].forEach(function(ms){
+    setTimeout(function(){
+      if(_trInputTs > t0) return; // المستخدم تحرّك بنفسه بعد التبديل: لا ننازعه
+      try{ scrollToParagraphAnchor(pid); }catch(_e){}
+    }, ms);
+  });
+}
+try{
+  new MutationObserver(function(){
+    if(isChromeTranslated() !== _trWasTranslated) reanchorAfterTranslation();
+  }).observe(document.documentElement, {attributes:true, attributeFilter:['class']});
+}catch(_e){}
 function onScroll(){
+  trackReadingPid();
   const pct = getViewRatio() * 100;
   document.getElementById('read-progress-fill').style.width = pct+'%';
   scheduleSavePosition(pct/100);
@@ -2975,6 +3014,9 @@ function addBM(){
   if(sel){
     bm.color = HL_COLORS[0];
     bm.pid = selPid; // رقم الفقرة الثابت من لحظة التحديد — أدق من موضع النص وحده
+    const _meta = computeSelMeta();
+    if(_meta && _meta.f1 != null){ ['pid2','f1','f2','s1','s2','n1','n2','ss1','ss2'].forEach(k => { if(_meta[k] != null) bm[k] = _meta[k]; }); }
+    pendingHlAbs = _meta ? {ts:bm.ts, a:_meta.a, b:_meta.b} : null;
   } else {
     // بلا تحديد نص: نسجّل نسبة موضع التمرير الحالي داخل الإشارة نفسها،
     // حتى تُعيدك jumpToSnippet لاحقاً لنفس النقطة بدقة مهما تحرّكتِ
@@ -2987,17 +3029,115 @@ function addBM(){
   bookmarks.push(bm);
   markDirty();
   toast(sel ? '✓ تم تظليل النص وإضافته كإشارة مرجعية' : '✓ تم حفظ موضعك الحالي كإشارة مرجعية');
-  if(sel){ hideSelPopup(); applyPersistentHighlights(document.getElementById('bookText'), library[cur]); }
+  if(sel){ hideSelPopup(); applyPersistentHighlights(document.getElementById('bookText'), library[cur]); pendingHlAbs = null; autoOpenBmNote(bm.ts, bm.bookId); }
 }
-function highlightSelection(color){
+/* ===== تقسيم الفقرة إلى جمل (لتثبيت التظليل برقم الفقرة + رقم الجملة) =====
+   الفكرة: كروم يترجم جملة بجملة فيبقى عدد الجمل وترتيبها ثابتاً وإن تغيّرت الصياغة، بخلاف طول النص ومواضع الأحرف.
+   القاعدة تعمل على اللاتينية والعربية معاً. لا تُقطع الجملة عند: اختصار شائع (Dr. St. cf. …) أو حرف مفرد (A. B.)
+   أو حين يلي النقطةَ حرفٌ صغير أو رقم. إن اختلف عدد الجمل لاحقاً عمّا حُفظ نعود للنسبة داخل الفقرة. */
+const SENT_ABBR = new Set(['dr','mr','mrs','ms','st','sts','vs','cf','ca','ed','eds','vol','vols','no','nos','pp','fr','mt','ch','chs','fig','figs','ibid','op','cit','esp','viz','etc','trans','repr','rev','lit','prof','jr','sr','ff','col','cols','fol','fols','sq','sqq','vv','gen','ex','lev','num','deut','ps','prov','isa','jer','ezek','matt','lk','jn','rom','cor','gal','eph','phil','heb','rev','ant','bell','hist','eccl','leg','op']);
+function splitSentences(text){
+  const out = [], n = text.length;
+  let start = 0, m;
+  const re = /[.!?؟\u037E…۔]+["'”’»)\]]*(?=\s|$)/g;
+  const firstNonSpace = i => { while(i < n && /\s/.test(text.charAt(i))) i++; return i; };
+  while((m = re.exec(text)) !== null){
+    const endPos = m.index + m[0].length;
+    if(m[0].charAt(0) === '.'){
+      const wm = /([\p{L}\p{N}]+)$/u.exec(text.slice(Math.max(start, m.index - 14), m.index));
+      const w = wm ? wm[1] : '';
+      if(w.length === 1 || SENT_ABBR.has(w.toLowerCase())) continue;
+      const j = firstNonSpace(endPos);
+      if(j < n && (/\p{Ll}/u.test(text.charAt(j)) || /\d/.test(text.charAt(j)))) continue;
+    }
+    const s0 = firstNonSpace(start);
+    if(endPos > s0) out.push([s0, endPos]);
+    start = endPos;
+  }
+  const s0 = firstNonSpace(start);
+  let e = n; while(e > s0 && /\s/.test(text.charAt(e - 1))) e--;
+  if(e > s0) out.push([s0, e]);
+  return out;
+}
+/* جمل فقرة (نطاقها pr في textContent) بإزاحات textContent، بلا نص شارات أرقام الفقرات. */
+function paraSentencesDom(cl, pr){
+  const cs = cl.toClean(pr.start), ce = cl.toClean(pr.end);
+  return splitSentences(cl.text.slice(cs, ce)).map(x => [cl.toDomStart(cs + x[0]), cl.toDomEnd(cs + x[1])]);
+}
+/* رقم الجملة (من 0) التي تحوي إزاحة textContent معيّنة داخل فقرة، مع عدد جمل الفقرة. atEnd: الإزاحة نهاية تحديد (حرفها الأخير هو ما قبلها). */
+function sentenceIndexAt(sents, off, atEnd){
+  if(!sents.length) return null;
+  let o = atEnd ? off - 1 : off;
+  let k = -1;
+  for(let i = 0; i < sents.length; i++){
+    if(o < sents[i][1]){ k = i; break; }
+  }
+  if(k < 0) k = sents.length - 1;
+  if(atEnd && o < sents[k][0] && k > 0) k--; // الإزاحة في فراغ قبل الجملة: نهاية التحديد تخصّ التي قبلها
+  return {i:k, n:sents.length};
+}
+/* حقول الموضع المحفوظة مع الإشارة: pid2 (فقرة النهاية)، f1/f2 (نسبة الموضع داخل الفقرة)، s1/s2 (رقم الجملة) وn1/n2 (عدد جمل الفقرة).
+   a/b إزاحتا البداية والنهاية في textContent؛ p1/p2 نطاقا فقرتي البداية والنهاية؛ cl = bookTextClean للحاوية. */
+function selectionPositionFields(cl, p1, p2, a, b, pid2){
+  if(!p1 || !p2 || !(p1.end > p1.start) || !(p2.end > p2.start)) return null;
+  const cut = v => Math.max(0, Math.min(1, v));
+  const out = { pid2: pid2,
+    f1: Math.round(cut((a - p1.start) / (p1.end - p1.start)) * 10000) / 10000,
+    f2: Math.round(cut((b - p2.start) / (p2.end - p2.start)) * 10000) / 10000 };
+  try{
+    const s1 = sentenceIndexAt(paraSentencesDom(cl, p1), a, false);
+    const s2 = (p2 === p1 || (p2.start === p1.start && p2.end === p1.end)) ? sentenceIndexAt(paraSentencesDom(cl, p1), b, true) : sentenceIndexAt(paraSentencesDom(cl, p2), b, true);
+    if(s1 && s2){
+      out.s1 = s1.i; out.n1 = s1.n; out.s2 = s2.i; out.n2 = s2.n;
+      // موضع البداية/النهاية كنسبة داخل جملتيهما — يُظلَّل به الجزء المحدَّد فقط لا الجملة كاملة
+      const L1 = paraSentencesDom(cl, p1), L2 = (p2 === p1 || (p2.start === p1.start && p2.end === p1.end)) ? L1 : paraSentencesDom(cl, p2);
+      const A = L1[s1.i], B = L2[s2.i];
+      if(A && B && A[1] > A[0] && B[1] > B[0]){
+        out.ss1 = Math.round(cut((a - A[0]) / (A[1] - A[0])) * 10000) / 10000;
+        out.ss2 = Math.round(cut((b - B[0]) / (B[1] - B[0])) * 10000) / 10000;
+      }
+    }
+  }catch(_e){}
+  return out;
+}
+/* موضع التحديد الحالي بالأرقام: إزاحتا بدايته ونهايته في textContent (للتظليل الفوري الدقيق)، ثم — مستقلةً عن لغة
+   النص المعروض — رقم الفقرة ورقم الجملة ونسبة الموضع داخل الفقرة (انظر selectionPositionFields). تُحفظ في الإشارة
+   فيُعاد التظليل لاحقاً حتى لو تغيّر النص (ترجمة كروم تُغيّر الصياغة فلا يتطابق النص المحفوظ حرفياً). */
+function computeSelMeta(){
+  try{
+    const bt = document.getElementById('bookText'), r = selRangeSaved;
+    if(!bt || !r || !bt.contains(r.startContainer) || !bt.contains(r.endContainer)) return null;
+    const pre = document.createRange(); pre.selectNodeContents(bt);
+    pre.setEnd(r.startContainer, r.startOffset); const a = pre.toString().length;
+    pre.setEnd(r.endContainer, r.endOffset); const b = pre.toString().length;
+    if(!(b > a)) return null;
+    const out = {a, b};
+    const pid2 = getParagraphIdForNode(bt, r.endContainer);
+    if(typeof selPid === 'number' && typeof pid2 === 'number'){
+      const f = selectionPositionFields(bookTextClean(bt), getParagraphTextRange(bt, selPid), getParagraphTextRange(bt, pid2), a, b, pid2);
+      if(f) Object.assign(out, f);
+    }
+    return out;
+  }catch(_e){ return null; }
+}
+function highlightSelection(color, forceNote){
   if(cur<0) return;
-  const sel = window.getSelection().toString().trim();
+  // على بعض الأجهزة تُلغي لمسةُ زر التظليل التحديدَ قبل تنفيذها: نعود لنص التحديد المحفوظ ما دامت النافذة ظاهرة
+  const _pop = document.getElementById('sel-popup');
+  const sel = window.getSelection().toString().trim() || ((_pop && _pop.classList.contains('show')) ? String(selText || '').trim() : '');
   if(!sel){ toast('حدّدي نصاً أولاً'); return; }
-  bookmarks.push({bookId:library[cur].id, title:library[cur].title, snip: sel.slice(0,BM_SNIP_MAX), ts:Date.now(), color, pid: selPid});
+  const hlTs = Date.now(), hlBook = library[cur].id;
+  const hlBm = {bookId:hlBook, title:library[cur].title, snip: sel.slice(0,BM_SNIP_MAX), ts:hlTs, color, pid: selPid};
+  const _meta = computeSelMeta();
+  if(_meta && _meta.f1 != null){ ['pid2','f1','f2','s1','s2','n1','n2','ss1','ss2'].forEach(k => { if(_meta[k] != null) hlBm[k] = _meta[k]; }); }
+  pendingHlAbs = _meta ? {ts:hlTs, a:_meta.a, b:_meta.b} : null;
+  bookmarks.push(hlBm);
   markDirty();
   hideSelPopup();
   toast('✓ تم تظليل النص وإضافته كإشارة مرجعية');
   applyPersistentHighlights(document.getElementById('bookText'), library[cur]);
+  pendingHlAbs = null;
+  autoOpenBmNote(hlTs, hlBook, forceNote);
 }
 /* يلوّن كل الإشارات المرجعية ذات اللون الخاصة بكتاب معيّن فوق نصه الحالي، عبر
    المشي على عُقد DOM النصية فقط (TreeWalker) وتقسيم ما يتقاطع منها مع نطاق
@@ -3035,22 +3175,58 @@ function findSnipLoose(container, snip){
   if(!m || !m[0].length) return null;
   return { start: cl.toDomStart(m.index), end: cl.toDomEnd(m.index + m[0].length) };
 }
+/* تنظيف التظليلات المكرّرة: إشارات (تظليلات) لكتاب واحد على المقطع نفسه تماماً — الكتاب والفقرة ونص التحديد (ونسبة الموضع
+   إن وُجدت في الاثنتين) — تُبقي الأحدث وتحذف الأقدم. لا يُحذف أبداً ما عليه ملاحظة. مرة واحدة لكل كتاب في كل جلسة. */
+const _dedupedBooks = new Set();
+function dedupeBookmarks(bookId){
+  const marks = bookmarks.filter(b => b.bookId === bookId && b.color && b.snip && b.snip !== '(بداية الصفحة)' && typeof b.pid === 'number');
+  if(marks.length < 2) return 0;
+  const groups = new Map();
+  marks.forEach(b => {
+    const k = b.pid + '|' + (typeof b.pid2 === 'number' ? b.pid2 : b.pid) + '|' + b.snip.trim();
+    if(!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(b);
+  });
+  const drop = new Set();
+  groups.forEach(g => {
+    if(g.length < 2) return;
+    g.sort((x, y) => y.ts - x.ts); // الأحدث أولاً
+    g.forEach((b, i) => {
+      if(i === 0 || b.note) return;
+      const newer = g.slice(0, i).some(n => !(typeof n.f1 === 'number' && typeof b.f1 === 'number' && (n.f1 !== b.f1 || n.f2 !== b.f2)));
+      if(newer) drop.add(b);
+    });
+  });
+  if(!drop.size) return 0;
+  for(let i = bookmarks.length - 1; i >= 0; i--) if(drop.has(bookmarks[i])) bookmarks.splice(i, 1);
+  markDirty();
+  try{ renderBM(); }catch(_e){}
+  return drop.size;
+}
 function applyPersistentHighlights(container, book){
   if(!container || !book) return;
+  if(!_dedupedBooks.has(book.id) && bookmarks.some(b => b.bookId === book.id)){
+    _dedupedBooks.add(book.id);
+    try{ const n = dedupeBookmarks(book.id); if(n) toast('✓ حُذف ' + n + ' تظليل مكرّر (بلا ملاحظة)'); }catch(_e){}
+  }
   const marks = bookmarks.filter(b => b.bookId===book.id && b.color && b.snip && b.snip!=='(بداية الصفحة)');
   if(!marks.length) return;
   // نتذكّر — على عنصر الحاوي نفسه — أي إشارات سبق تطبيقها بنجاح فعلاً، حتى
   // لا نُعيد تغليف نفس المقطع داخل نفسه مع كل محاولة متكررة من
   // watchForLateContentRewrite (قد تُستدعى هذه الدالة أكثر من 20 مرة لنفس
   // الكتاب أثناء انتظار استقرار ترجمة كروم).
-  if(!container._hlDone) container._hlDone = new Set();
-  const pending = marks.filter(m => !container._hlDone.has(m.ts) && chunkAcceptsMark(m));
+  // «مُطبَّق» = يوجد فعلاً في النص وسمٌ data-ts له الآن (لا علَم محفوظ قد يبقى بعد أن تُبدَّل عقد النص فيضيع التظليل)
+  const _have = new Set();
+  container.querySelectorAll('.persist-hl[data-ts]').forEach(s => _have.add(s.getAttribute('data-ts')));
+  const pending = marks.filter(m => !_have.has(String(m.ts)) && chunkAcceptsMark(m));
   if(!pending.length) return;
   const full = container.textContent;
   const ranges = [];
   const _wantedPids = new Set();
-  pending.forEach(m=>{ if(typeof m.pid === 'number'){ _wantedPids.add(m.pid); _wantedPids.add(m.pid+1); } });
+  pending.forEach(m=>{ if(typeof m.pid === 'number'){ _wantedPids.add(m.pid); _wantedPids.add(m.pid+1); if(typeof m.pid2 === 'number'){ _wantedPids.add(m.pid2); _wantedPids.add(m.pid2+1); } } });
   const _paraOffs = paragraphOffsetsFor(container, _wantedPids);
+  let _cl = null; const getCl = () => _cl || (_cl = bookTextClean(container));
+  let _backfilled = false;
   const _paraRange = pid => _paraOffs.has(pid) ? { start:_paraOffs.get(pid), end:(_paraOffs.has(pid+1) ? _paraOffs.get(pid+1) : full.length) } : null;
   pending.forEach(m=>{
     const q = m.snip.replace(/…$/,'').trim();
@@ -3059,8 +3235,13 @@ function applyPersistentHighlights(container, book){
     // الكتاب كله، ويتجنّب الالتباس لو تكرر نفس المقطع في فقرة أخرى؛ نتراجع
     // للبحث القديم (كامل full) حين لا يوجد pid (بيانات قديمة) أو تعذّر
     // العثور على نطاق الفقرة أو لم يُعثر على q ضمنه تحديداً.
-    let idx = -1;
-    if(typeof m.pid === 'number'){
+    let idx = -1, endIdx = -1, approx = false;
+    const _nz = s => String(s).replace(/\s+/g, '');
+    if(pendingHlAbs && pendingHlAbs.ts === m.ts && pendingHlAbs.b > pendingHlAbs.a && pendingHlAbs.b <= full.length
+       && _nz(full.slice(pendingHlAbs.a, pendingHlAbs.b)).indexOf(_nz(q)) === 0){
+      idx = pendingHlAbs.a; endIdx = pendingHlAbs.b; // تحديد لتوّه: نطاقه الفعلي معروف بدقة — لا بحث نصي
+    }
+    if(idx < 0 && typeof m.pid === 'number'){
       const pr = _paraRange(m.pid);
       if(pr){
         const localIdx = full.slice(pr.start, pr.end).indexOf(q);
@@ -3068,10 +3249,58 @@ function applyPersistentHighlights(container, book){
       }
     }
     if(idx < 0) idx = full.indexOf(q);
-    let endIdx = idx + q.length;
+    if(endIdx < 0) endIdx = idx + q.length;
     if(idx < 0){ const lo = findSnipLoose(container, q); if(lo){ idx = lo.start; endIdx = lo.end; } } // تحديد عبر فقرات / مسافات مختلفة
-    if(idx>=0){ ranges.push({start:idx, end:endIdx, color:m.color, ts:m.ts}); container._hlDone.add(m.ts); }
+    if(idx < 0 && typeof m.pid === 'number'){
+      // لم يتطابق النص المحفوظ مع النص المعروض (شائع مع ترجمة كروم): نبقي التظليل بدل إسقاطه —
+      // بنسبة موضعه داخل الفقرة (f1/f2) مضبوطة على حدود الكلمات، أو بالفقرة كاملة للإشارات القديمة بلا نسب.
+      const p1 = _paraRange(m.pid), p2 = (typeof m.pid2 === 'number') ? _paraRange(m.pid2) : p1;
+      if(p1 && p2){
+        let s = p1.start, e = p2.end, bySent = false;
+        // 1) رقم الفقرة + رقم الجملة: يُعتمد إن بقي عدد جمل الفقرتين كما حُفظ
+        if(typeof m.s1 === 'number' && typeof m.s2 === 'number' && typeof m.n1 === 'number' && typeof m.n2 === 'number'){
+          try{
+            const L1 = paraSentencesDom(getCl(), p1), L2 = (p2 === p1) ? L1 : paraSentencesDom(getCl(), p2);
+            if(L1.length === m.n1 && L2.length === m.n2 && m.s1 < L1.length && m.s2 < L2.length && L2[m.s2][1] > L1[m.s1][0]){
+              s = L1[m.s1][0]; e = L2[m.s2][1]; bySent = true;
+              if(typeof m.ss1 === 'number' && typeof m.ss2 === 'number'){
+                // الجزء المحدَّد داخل الجملة فقط، مضبوطاً على حدود الكلمات
+                const s0 = s, e0 = e;
+                s = L1[m.s1][0] + Math.round(m.ss1 * (L1[m.s1][1] - L1[m.s1][0]));
+                e = L2[m.s2][0] + Math.round(m.ss2 * (L2[m.s2][1] - L2[m.s2][0]));
+                while(s > s0 && !/\s/.test(full.charAt(s - 1))) s--;
+                while(e < e0 && e < full.length && !/\s/.test(full.charAt(e))) e++;
+                if(!(e > s)){ s = s0; e = e0; }
+              }
+            }
+          }catch(_e){}
+        }
+        // 2) نسبة الموضع داخل الفقرة، مضبوطة على حدود الكلمات
+        if(!bySent && typeof m.f1 === 'number' && typeof m.f2 === 'number'){
+          s = p1.start + Math.round(m.f1 * (p1.end - p1.start));
+          e = p2.start + Math.round(m.f2 * (p2.end - p2.start));
+          while(s > p1.start && !/\s/.test(full.charAt(s - 1))) s--;
+          while(e < p2.end && e < full.length && !/\s/.test(full.charAt(e))) e++;
+        }
+        // 3) وإلا الفقرة كاملة (إشارات قديمة بلا موضع محفوظ)
+        if(e > s){ idx = s; endIdx = e; approx = true; }
+      }
+    }
+    if(idx>=0){
+      ranges.push({start:idx, end:endIdx, color:m.color, ts:m.ts, approx});
+      // إشارة قديمة بلا موضع محفوظ وقد وُجد نصها فعلاً داخل فقرة واحدة: نحفظ موضعها (فقرة+جملة+نسبة) كي لا تضيع لاحقاً
+      if(m.s1 === undefined && m.f1 === undefined && typeof m.pid === 'number' && !(pendingHlAbs && pendingHlAbs.ts === m.ts)){
+        const q1 = _paraRange(m.pid);
+        if(q1 && idx >= q1.start && endIdx <= q1.end){
+          try{
+            const f = selectionPositionFields(getCl(), q1, q1, idx, endIdx, m.pid);
+            if(f){ Object.assign(m, f); _backfilled = true; }
+          }catch(_e){}
+        }
+      }
+    }
   });
+  if(_backfilled) markDirty();
   if(!ranges.length) return;
   ranges.sort((a,b)=>a.start-b.start);
   const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
@@ -3084,23 +3313,53 @@ function applyPersistentHighlights(container, book){
     if(node.parentElement && node.parentElement.closest('.para-num')) return; // لا نُظلّل أرقام الشارات نفسها
     const hit = ranges.filter(r => r.start < nodeEnd && r.end > nodeStart);
     if(!hit.length) return;
+    // تقسيم العقدة إلى مقاطع بحسب حدود كل التظليلات: كل مقطع يُكتب مرة واحدة فقط ويُلوَّن بلون أحدث إشارة تغطيه.
+    // (كانت الحلقة السابقة تكتب نص كل تظليل على حدة، فإذا تداخل تظليلان تكرّر النص المتداخل في الصفحة.)
+    const cuts = new Set([nodeStart, nodeEnd]);
+    hit.forEach(r => { cuts.add(Math.max(r.start, nodeStart)); cuts.add(Math.min(r.end, nodeEnd)); });
+    const pts = Array.from(cuts).sort((a,b)=>a-b);
+    const segs = [];
+    for(let i = 0; i + 1 < pts.length; i++){
+      const p = pts[i], q = pts[i+1];
+      if(q <= p) continue;
+      let top = null;
+      hit.forEach(r => { if(r.start <= p && r.end >= q && (!top || r.ts >= top.ts)) top = r; });
+      const last = segs[segs.length - 1];
+      if(last && last.r === top && last.e === p) last.e = q; else segs.push({s:p, e:q, r:top});
+    }
+    const lastSegOf = new Map();
+    segs.forEach((g, i) => { if(g.r) lastSegOf.set(g.r, i); });
     const frag = document.createDocumentFragment();
-    let cursor = nodeStart;
-    hit.forEach(r=>{
-      const s = Math.max(r.start, nodeStart), e = Math.min(r.end, nodeEnd);
-      if(s > cursor) frag.appendChild(document.createTextNode(node.nodeValue.slice(cursor-nodeStart, s-nodeStart)));
+    segs.forEach((g, i) => {
+      const txt = node.nodeValue.slice(g.s - nodeStart, g.e - nodeStart);
+      if(!g.r){ frag.appendChild(document.createTextNode(txt)); return; }
       const span = document.createElement('span');
-      span.className = 'persist-hl';
-      span.style.background = r.color;
-      span.textContent = node.nodeValue.slice(s-nodeStart, e-nodeStart);
+      span.className = 'persist-hl' + (g.r.approx ? ' persist-hl-approx' : '');
+      if(g.r.approx) span.title = 'تظليل تقريبي (الموضع محسوب لا مطابق حرفياً)';
+      span.setAttribute('data-ts', String(g.r.ts));
+      span.style.background = g.r.color;
+      span.textContent = txt;
       frag.appendChild(span);
-      if(e >= r.end) frag.appendChild(makeBmNoteChip(r.ts, book.id)); // مربع الملاحظة بعد آخر جزء من هذا التظليل فقط
-      cursor = e;
+      // مربع الملاحظة بعد آخر جزء ظاهر من هذا التظليل، وفقط إن انتهى التظليل داخل هذه العقدة
+      if(g.r.end <= nodeEnd && lastSegOf.get(g.r) === i) frag.appendChild(makeBmNoteChip(g.r.ts, book.id));
     });
-    if(cursor < nodeEnd) frag.appendChild(document.createTextNode(node.nodeValue.slice(cursor-nodeStart)));
     node.parentNode.replaceChild(frag, node);
   });
 }
+/* بعد انتهاء ترجمة كروم: أعد تطبيق أي تظليل ناقص. آمنة وتكرارها بلا أثر — لا تمسّ إلا تظليلاً لا وسمَ له في النص. */
+(function(){
+  let timers = [];
+  function reapply(){
+    try{ if(cur >= 0 && library[cur]) applyPersistentHighlights(document.getElementById('bookText'), library[cur]); }catch(_e){}
+  }
+  try{
+    new MutationObserver(function(){
+      if(!isChromeTranslated()) return;
+      timers.forEach(clearTimeout);
+      timers = [1200, 4000, 9000].map(ms => setTimeout(reapply, ms));
+    }).observe(document.documentElement, {attributes:true, attributeFilter:['class']});
+  }catch(_e){}
+})();
 /* ينتقل لمقتطف نصي محفوظ (من إشارة مرجعية أو ملاحظة) داخل كتاب،
    ويلوّنه إن وُجد، أو يفتح بداية الكتاب فقط إن كان المقتطف عاماً
    (مثل "(بداية الصفحة)") أو تعذّر إيجاده حرفياً في النص. إن كان
@@ -3130,6 +3389,12 @@ function jumpToSnippet(bookId, snip, ratio, pid){
    الكتب في المكتبة نفسها (مع وضع أي كتاب مرجعي حُذف من المكتبة لاحقاً
    في آخر القائمة بدل إخفاء إشاراته). bmOpenGroups تُبقي حالة الفتح/الطي
    محفوظة عبر إعادات renderBM المتكررة (كحذف إشارة من داخل مجموعة). */
+/* رقم الفقرة (أو المدى «70–72») بجوار كل إشارة في لوحة مرجعياتي */
+function bmParaLabel(b){
+  if(typeof b.pid !== 'number') return '';
+  const r = (typeof b.pid2 === 'number' && b.pid2 !== b.pid) ? (Math.min(b.pid,b.pid2)+'–'+Math.max(b.pid,b.pid2)) : String(b.pid);
+  return '<span class="bm-para" translate="no" title="رقم الفقرة">ف'+r+'</span>';
+}
 function renderBM(){
   const el=document.getElementById('bm-list'); el.innerHTML='';
   // رقم كل إشارة = رقمها في «تصدير مرتب» (reader-numbers.js)؛ يُحسب من بيانات كل القراء مع بيانات هذا القارئ الحيّة
@@ -3151,7 +3416,7 @@ function renderBM(){
         const d=document.createElement('div'); d.className='bmi';
         const dot = b.color ? '<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+b.color.replace(',.4)',',1)')+';margin-left:5px;vertical-align:middle"></span>' : '';
         const preview = b.snip.length>80 ? b.snip.slice(0,80)+'…' : b.snip;
-        d.innerHTML='<button class="del-btn" onclick="delBM('+b.ts+',event)">✕</button><button class="bmi-note-btn" type="button" title="ملاحظة على الإشارة">'+(b.note?'📝':'✎')+'</button><div class="bmi-s">'+(bmNums?'<span class="bm-no" title="رقمه في «تصدير مرتب»">'+bmNums.numOf(false,b.bookId,b.ts)+'</span>':'')+dot+escapeHtml(preview)+'</div>'+(b.note?'<div class="bmi-note">'+escapeHtml(b.note)+'</div>':'');
+        d.innerHTML='<button class="del-btn" onclick="delBM('+b.ts+',event)">✕</button><button class="bmi-note-btn" type="button" title="ملاحظة على الإشارة">'+(b.note?'📝':'✎')+'</button><div class="bmi-s">'+bmParaLabel(b)+(bmNums?'<span class="bm-no" title="رقمه في «تصدير مرتب»">'+bmNums.numOf(false,b.bookId,b.ts)+'</span>':'')+dot+escapeHtml(preview)+'</div>'+(b.note?'<div class="bmi-note">'+escapeHtml(b.note)+'</div>':'');
         d.querySelector('.bmi-note-btn').onclick=(ev)=>{ ev.stopPropagation(); openBmNote(b.ts, b.bookId); };
         d.onclick=(e)=>{ if(e.target.closest('.del-btn, .bmi-note-btn'))return; jumpToSnippet(b.bookId, b.snip, b.ratio, b.pid); closePanel('bmp'); };
         body.appendChild(d);
@@ -3199,10 +3464,36 @@ function refreshBmNoteChips(){
     c.title = bmNoteTitle(b);
   });
 }
+/* فتح مربع الملاحظة تلقائياً بعد كل تظليل جديد (يُحفظ الخيار في localStorage؛ الافتراضي: مفعّل).
+   الإلغاء/Esc يُبقي التظليل كما هو بلا ملاحظة. */
+const AUTO_NOTE_KEY = 'readers_autonote_v1';
+function autoNoteOn(){ try{ return localStorage.getItem(AUTO_NOTE_KEY) !== '0'; }catch(_e){ return true; } }
+function setAutoNote(on){ try{ localStorage.setItem(AUTO_NOTE_KEY, on ? '1' : '0'); }catch(_e){} }
+function autoOpenBmNote(ts, bookId, force){
+  if(!force && !autoNoteOn()) return;
+  setTimeout(() => { try{ openBmNote(ts, bookId); }catch(_e){} }, 60);
+}
+function ensureAutoNoteToggle(){
+  if(document.getElementById('bmnote-auto')) return;
+  const btns = document.getElementById('bmnote-btns'); if(!btns || !btns.parentNode) return;
+  const lab = document.createElement('label');
+  lab.id = 'bmnote-auto';
+  lab.style.cssText = 'display:flex;align-items:center;gap:8px;margin:8px 0;font:13px sans-serif;color:var(--text2);cursor:pointer';
+  const cb = document.createElement('input');
+  cb.type = 'checkbox'; cb.style.cssText = 'width:20px;height:20px';
+  cb.checked = autoNoteOn();
+  cb.addEventListener('change', () => setAutoNote(cb.checked));
+  lab.appendChild(cb);
+  lab.appendChild(document.createTextNode('افتح هذا المربع تلقائياً بعد كل تظليل'));
+  btns.parentNode.insertBefore(lab, btns);
+}
 function openBmNote(ts, bookId){
   const b = findBMByTs(ts, bookId); if(!b) return;
   bmNoteEditing = { ts: b.ts, bookId: b.bookId };
   hideSelPopup();
+  ensureAutoNoteToggle();
+  { const cb = document.querySelector('#bmnote-auto input'); if(cb) cb.checked = autoNoteOn(); }
+  ensureHlDeleteBtn(b);
   const hasText = b.snip && b.snip !== '(بداية الصفحة)';
   document.getElementById('bmnote-ctx').textContent = hasText ? (b.snip.length > 160 ? b.snip.slice(0, 160) + '…' : b.snip) : '(إشارة بلا نص محدَّد — موضع في الكتاب)';
   const inp = document.getElementById('bmnote-inp');
@@ -3230,6 +3521,44 @@ function saveBmNote(){
   closeBmNote();
 }
 function deleteBmNote(){ document.getElementById('bmnote-inp').value = ''; saveBmNote(); }
+/* زر «حذف التظليل والملاحظة»: يُنشأ من هنا (الكود مشترك) فلا يلزم تعديل مربع الملاحظة في كل قارئ.
+   يحذف الإشارة نفسها (بملاحظتها) من القائمة ويزيل تظليلها ومربعها من النص فوراً. يسأل تأكيداً قبل الحذف. */
+function ensureHlDeleteBtn(b){
+  let btn = document.getElementById('bmnote-delhl');
+  if(!btn){
+    const btns = document.getElementById('bmnote-btns'); if(!btns) return;
+    btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'bmnote-delhl'; btn.className = 'tbtn';
+    btn.style.cssText = 'border-color:#e57373;color:#e57373';
+    btn.addEventListener('click', deleteBmHighlight);
+    const after = document.getElementById('bmnote-del');
+    if(after && after.parentNode === btns) btns.insertBefore(btn, after.nextSibling); else btns.appendChild(btn);
+  }
+  btn.textContent = (b && b.color) ? '🗑 حذف التظليل والملاحظة' : '🗑 حذف الإشارة';
+}
+function deleteBmHighlight(){
+  if(!bmNoteEditing) return;
+  const ts = bmNoteEditing.ts, bookId = bmNoteEditing.bookId;
+  const b = findBMByTs(ts, bookId);
+  if(!b){ closeBmNote(); return; }
+  const what = b.color ? (b.note ? 'التظليل والملاحظة معاً' : 'هذا التظليل') : 'هذه الإشارة';
+  if(!confirm('حذف ' + what + '؟ لا يمكن التراجع.')) return;
+  const i = bookmarks.indexOf(b); if(i >= 0) bookmarks.splice(i, 1);
+  markDirty();
+  closeBmNote();
+  const bt = document.getElementById('bookText');
+  if(bt){
+    bt.querySelectorAll('.persist-hl[data-ts="' + ts + '"]').forEach(sp => {
+      const par = sp.parentNode; if(!par) return;
+      while(sp.firstChild) par.insertBefore(sp.firstChild, sp); // نُبقي أي تظليل متداخل داخله
+      par.removeChild(sp);
+    });
+    bt.querySelectorAll('.bm-note-chip[data-ts="' + ts + '"]').forEach(c => c.remove());
+    try{ if(cur >= 0 && library[cur]) applyPersistentHighlights(bt, library[cur]); }catch(_e){} // يُظهر ما كان محجوباً تحته
+  }
+  renderBM();
+  toast('✓ تم الحذف');
+}
 document.addEventListener('click', function(e){
   const c = e.target && e.target.closest ? e.target.closest('.bm-note-chip') : null;
   if(!c) return;
@@ -3243,38 +3572,6 @@ document.addEventListener('keydown', function(e){
   else if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); saveBmNote(); }
 });
 
-/* ===== NOTES ===== */
-function openNotes(){ closeAllPanels(); document.getElementById('ntp').classList.add('show'); renderNotes(); }
-function addNoteFromSel(){
-  if(!selText || !selBookId) return; hideSelPopup(); closeAllPanels();
-  const b = getBookById(selBookId); if(!b) return;
-  document.getElementById('ntp').classList.add('show');
-  document.getElementById('note-form').style.display='block';
-  document.getElementById('note-ctx').textContent = b.title+' — "'+selText.slice(0,60)+'…"';
-  pendingNoteSnip = selText;
-  pendingNotePid = selPid;
-  renderNotes();
-}
-function saveNote(){
-  const txt=document.getElementById('note-inp').value.trim(); if(!txt || !selBookId) return;
-  const b = getBookById(selBookId); if(!b) return;
-  notes.push({bookId:selBookId, book:b.title, snip:pendingNoteSnip.slice(0,80), pid:pendingNotePid, text:txt, ts:Date.now()});
-  markDirty();
-  cancelNote(); renderNotes(); toast('✓ تم حفظ الملاحظة');
-}
-function cancelNote(){ document.getElementById('note-form').style.display='none'; document.getElementById('note-inp').value=''; pendingNoteSnip=''; pendingNotePid=null; }
-function renderNotes(){
-  const el=document.getElementById('notes-list'); el.innerHTML='';
-  if(!notes.length){ el.innerHTML='<div class="empty-panel">لا ملاحظات بعد — حددي نصاً واضغطي 📝</div>'; return; }
-  let nNums=null; try{ if(window.ReaderNumbers) nNums=ReaderNumbers.forReader(LOCAL_STORAGE_KEY,{bookmarks:bookmarks,notes:notes}); }catch(_e){ nNums=null; }
-  notes.forEach((n,i)=>{
-    const d=document.createElement('div'); d.className='note-item';
-    d.innerHTML='<button class="del-btn" onclick="delNote('+i+',event)">✕</button><div class="note-item-book">'+(nNums&&nNums.numOf(true,n.bookId,n.ts)?'<span class="bm-no" title="رقمها في «تصدير مرتب»">'+nNums.numOf(true,n.bookId,n.ts)+'</span>':'')+escapeHtml(n.book)+'</div><div class="note-item-snip">"'+escapeHtml(n.snip)+'…"</div><div class="note-item-text">'+escapeHtml(n.text)+'</div>';
-    d.onclick=(e)=>{ if(e.target.classList.contains('del-btn'))return; jumpToSnippet(n.bookId, n.snip, undefined, n.pid); };
-    el.appendChild(d);
-  });
-}
-function delNote(i,e){ e.stopPropagation(); notes.splice(i,1); markDirty(); renderNotes(); }
 
 /* ===== STATS ===== */
 function openStats(){ closeAllPanels(); document.getElementById('stp').classList.add('show'); renderStats(); }
@@ -3413,6 +3710,7 @@ function handleSelectionUpdate(){
     selText=txt; selBookId=(cur>=0&&library[cur])?library[cur].id:null;
     const range=sel.getRangeAt(0), rect=range.getBoundingClientRect();
     selPid = getParagraphIdForNode(document.getElementById('bookText'), range.startContainer);
+    try{ selRangeSaved = range.cloneRange(); }catch(_e){ selRangeSaved = null; }
     const popup=document.getElementById('sel-popup');
     popup.classList.add('show'); // نظهرها أولاً حتى نقيس عرضها الفعلي (عدد الأزرار متغيّر وليس ثابتاً)
     const pw=popup.offsetWidth, m=8;
@@ -3775,7 +4073,7 @@ function runAdvancedSearch(){
 
 /* ===== PANEL MANAGEMENT ===== */
 function closePanel(id){ const p=document.getElementById(id); if(p) p.classList.remove('show'); }
-function closeAllPanels(){ ['sp','bmp','s2p','cmp-panel','adv-search-panel','ntp','stp','aip','entp','tlp','abp','btocp','pp','ctp','chp'].forEach(id=>closePanel(id)); }
+function closeAllPanels(){ ['sp','bmp','s2p','cmp-panel','adv-search-panel','stp','aip','entp','tlp','abp','btocp','pp','ctp','chp'].forEach(id=>closePanel(id)); }
 
 /* ===== TOAST ===== */
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2500); }
@@ -3801,8 +4099,10 @@ function init(){
     const i = indexOfBookId(restored.lastBookId);
     if(i>=0) startIdx = i; // نفتح آخر كتاب كنتِ تقرئينه، لا الكتاب الأول في المكتبة دائماً
   }
-  if(library.length > 0){ collapseSBIfNarrow(false); showBook(startIdx); }
-  renderBM(); renderNotes(); renderSavedThemes();
+  // يُطوى على الهاتف حتى لو كانت المكتبة فارغة الآن: الكتب تصل من السحابة بعد الفتح، وكان الشريط الجانبي المفتوح يقصّ أزرار اللوحة العلوية
+  collapseSBIfNarrow(false);
+  if(library.length > 0) showBook(startIdx);
+  renderBM(); renderSavedThemes();
   setupImmersiveTap('cw1'); setupImmersiveTap('cw2');
   if(restored && (bookmarks.length || notes.length || Object.keys(readingPosition).length)){
     toast('✓ تم استرجاع موضع قراءتك وإشاراتك تلقائياً من هذا المتصفح');
@@ -3824,9 +4124,9 @@ function init(){
         if(READER.keepLastBook && preferredLastBookId){ var _lastIdx = indexOfBookId(preferredLastBookId); if(_lastIdx >= 0 && (!library[cur] || library[cur].id !== preferredLastBookId)){ ReaderCloud.quiet(function(){ showBook(_lastIdx); }); } }
         if(info.readStatus) buildSB();
         try{ refreshBmNoteChips(); }catch(_e){}
-        renderBM(); renderNotes(); renderSavedThemes();
+        renderBM(); renderSavedThemes();
         var hasBook = cur>=0 && library[cur];
-        if(info.bookmarks && hasBook && !isChromeTranslated()){
+        if(info.bookmarks && hasBook){
           applyPersistentHighlights(document.getElementById('bookText'), library[cur]);
         }
         var c1 = document.getElementById('cw1');

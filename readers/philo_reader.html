@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head>
-<script src="../site-gate.js?v=2"></script>
+<script src="../site-gate.js?v=3"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
@@ -10,7 +10,7 @@
 <script src="../cloud-sync.js?v=5"></script>
 <script src="../reader-ai.js?v=21"></script>
 <script src="../research-files.js?v=2"></script>
-<script src="../reader-academic.js?v=25"></script>
+<script src="../reader-academic.js?v=30"></script>
 <script src="../reader-numbers.js?v=1"></script>
 <script src="../reader-menu.js?v=15"></script>
 <script src="../reader-fixes.js?v=5"></script>
@@ -64,7 +64,6 @@
     <button class="tbtn" onclick="openSearch2()">📚 بحث موضوعي</button>
     <button class="tbtn" id="split-btn" onclick="toggleBookComparePanel()">⚡ مقارنة</button>
      <button class="tbtn" id="close-compare-btn" onclick="closeBookCompare()" title="إغلاق لوحة المقارنة وإنهاء العرض المتجاور" aria-label="إغلاق المقارنة">✕ إغلاق</button>
-    <button class="tbtn" onclick="openNotes()">📝 ملاحظاتي</button>
     <button class="tbtn" onclick="openStats()">📊 إحصاء</button>
     <button class="tbtn" onclick="openEntities()">👤 فهرس الأعلام</button>
     <button class="tbtn" onclick="openTimeline()">🕐 الخط الزمني</button>
@@ -174,21 +173,6 @@
   </div>
 </div>
 
-<div class="rpanel" id="ntp" translate="no">
-  <div class="rp-head"><h2>📝 ملاحظاتي</h2><button class="tbtn" onclick="closePanel('ntp')">✕</button></div>
-  <div class="rp-body">
-    <div class="note-form" id="note-form" style="display:none">
-      <div style="font-size:11px;color:var(--green);font-family:sans-serif;margin-bottom:6px" id="note-ctx"></div>
-      <textarea id="note-inp" placeholder="أدخل ملاحظتك…"></textarea>
-      <div class="note-form-btns">
-        <button class="tbtn" onclick="cancelNote()">إلغاء</button>
-        <button class="tbtn on" onclick="saveNote()">حفظ</button>
-      </div>
-    </div>
-    <div id="notes-list"><div class="empty-panel">لا ملاحظات بعد — حددي نصاً واضغطي 📝</div></div>
-  </div>
-</div>
-
 <div class="rpanel" id="stp" translate="no">
   <div class="rp-head"><h2>📊 إحصاءات النص</h2><button class="tbtn" onclick="closePanel('stp')">✕</button></div>
   <div class="rp-body" id="st-body"></div>
@@ -290,7 +274,6 @@
   <button class="hl-swatch" style="background:rgba(77,225,255,1)" onclick="highlightSelection('rgba(77,225,255,.65)')" title="تظليل أزرق"></button>
   <button class="hl-swatch" style="background:rgba(255,120,120,1)" onclick="highlightSelection('rgba(255,120,120,.65)')" title="تظليل أحمر"></button>
   <button onclick="analyzeSelection()">🧠 حلّل</button>
-  <button onclick="addNoteFromSel()">📝 ملاحظة</button>
   <button onclick="copyQuote()">📤 نسخ</button>
   <button onclick="crossRefSelection()">🔗 كواشف</button>
   <button onclick="hideSelPopup()">✕</button>
@@ -395,7 +378,7 @@ const timelineEvents = [
   {year:50, label:"وفاة فيلون الإسكندري", sub:"بعد حياة حافلة بالتفسير والفلسفة"},
 ];
 </script>
-<script src="../reader-core.js"></script>
+<script src="../reader-core.js?v=5"></script>
 
 
 </div><script>
@@ -416,5 +399,5 @@ const timelineEvents = [
 <script>window.CLOUD_BOOK_ORDER=["philo01","philo02","philo03","philo04","philo05","philo06","philo07","philo08","philo09","philo10","philo11","philo12","philo13","philo14","philo15","philo16","philo17","philo18","philo19","philo20","philo21","philo22","philo23","philo24","philo25","philo26","philo27","philo28","philo29","philo30","philo31","philo32","philo33","philo34","philo35","philo36","philo37","philo38","philo39","philo40","philo41","philo42","philo43","philo44","philo45","philo46","philo47","philo48","b_mvm1u2ft_xgtsgm"];</script>
 <script src="../reader-userbooks.js?v=8"></script>
 <script src="../reader-book-order.js?v=7"></script>
-<script src="../reader-paraedit.js?v=2"></script>
+<script src="../reader-paraedit.js?v=3"></script>
 </body></html>

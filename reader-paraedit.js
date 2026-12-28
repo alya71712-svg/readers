@@ -1,4 +1,4 @@
-/* reader-paraedit.js v2 — وصل الفقرات وفصلها يدوياً (للنص بلغته الأصلية فقط).
+/* reader-paraedit.js v3 — وصل الفقرات وفصلها يدوياً (للنص بلغته الأصلية فقط).
    • علامة ⊕ في نهاية كل فقرة ← «وصل مع ما بعدها» أو إلغاء الوصل.
    • تحديد كلمة (ضغطة مطوّلة) ← زر «✂ فصل الفقرة هنا»، وعلامة ✂ لإلغاء الفصل.
    التعديل على العرض فقط: نص الكتاب وأرقام الفقرات المحفوظة لا تتغير (بعد الوصل يختفي رقم الفقرة الملحقة).
@@ -174,7 +174,7 @@ function makeMark(next){
   return m;
 }
 function addMarks(c){
-  var badges = c.querySelectorAll('.para-num');
+  var badges = c.querySelectorAll('.para-num:not(.pj-sub)'); // شارات الأجزاء المفصولة (4.2) بلا مرساة
   for(var i = 1; i < badges.length; i++){
     var pid = Number(badges[i].dataset.pid), a = anchorOf(c, pid);
     if(!a || headingBetween(a)) continue;

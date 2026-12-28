@@ -11,7 +11,7 @@
 
   var SG_SALT = 'readers-gate-v1';
   var SG_ITER = 300000;
-  var SG_HASH = 'f91f3ec2d101d3a86a1858f56ea6833f1e9baedcd3b410e199988c6285722c5c';
+  var SG_HASH = 'adca62fa27e4637e03ed50449a625c19ac0ea8ea234cdf13ea001785c2708871';
   var KEY = 'sg_ok_v1';
 
   var root = document.documentElement;
