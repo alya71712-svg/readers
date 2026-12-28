@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="site-gate.js?v=2"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#8b4e3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="القراء العشرة">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>القراء العشرة | مشروع القراء العشرة</title>
+<style>
+:root{--font-size:15px;--bg:#f7f1e7;--paper:#fffdf8;--ink:#463728;--muted:#7a6a58;--accent:#8b4e3a;--accent2:#6e3b2b;--line:#ddc8a8;--cell:#fff;--soft:#fff4df;--shadow:0 14px 40px rgba(15,23,42,.10)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:18px;background:var(--bg);color:var(--ink);font-family:"Tajawal",Tahoma,Arial,sans-serif;transition:background .25s,color .25s}
+.app{max-width:1280px;margin:auto;position:relative}
+.paper{background:var(--paper);border:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,var(--paper),var(--soft))}
+.brand{display:flex;align-items:center;gap:13px}
+.brand-mark{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:var(--accent);color:#fff;font-size:23px;box-shadow:0 8px 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+h1{font-size:clamp(20px,3vw,30px);margin:0 0 4px}
+.subtitle{margin:0;color:var(--muted);font-size:13px}
+.date-box{text-align:left;white-space:nowrap}
+.date-label{font-size:12px;color:var(--muted);display:block}
+.today{font-weight:800;font-size:18px;color:var(--accent)}
+.font-control{position:relative}
+.font-button{width:38px;height:38px;padding:0;border-radius:10px;font-size:18px;background:var(--soft);color:var(--accent);border:1px solid var(--line)}
+.font-menu{display:none;position:absolute;top:44px;left:0;z-index:12;min-width:150px;padding:10px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);text-align:center}
+.font-menu.open{display:block}
+.font-menu-title{display:block;margin-bottom:7px;color:var(--muted);font-size:12px}
+.font-actions{display:flex;align-items:center;justify-content:center;gap:8px}
+.font-actions button{padding:6px 11px}
+.font-value{min-width:45px;font-weight:800;color:var(--accent)}
+.layout{display:block;padding:22px}
+.workspace{min-width:0}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
+.section-title h2{margin:0;font-size:20px}
+.hint{font-size:12px;color:var(--muted)}
+button{border:0;border-radius:11px;padding:10px 15px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;background:var(--accent);color:#fff;transition:transform .15s,filter .15s,background .15s}
+button:hover{filter:brightness(1.06);transform:translateY(-1px)}
+button.secondary{background:color-mix(in srgb,var(--muted) 85%,#000)}
+button.ghost{background:var(--soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 20%,var(--line))}
+.search-row{display:flex;gap:9px;margin:0 0 14px}
+.search-row input{flex:1;min-width:0;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--cell);color:var(--ink);font:inherit;font-size:15px;outline:0}
+.search-row input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.resume{display:none;align-items:center;justify-content:space-between;gap:12px;margin:0 0 16px;padding:13px 16px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line));border-radius:14px;background:var(--soft)}
+.resume.show{display:flex}
+.resume b{color:var(--accent)}
+.resume small{display:block;color:var(--muted);margin-top:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{position:relative;display:flex;flex-direction:column;gap:9px;padding:16px 16px 14px;border:1px solid var(--line);border-radius:16px;background:var(--cell);overflow:hidden;color:inherit;text-decoration:none;transition:transform .15s,box-shadow .15s,border-color .15s}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--card-accent,var(--accent))}
+.card:hover{transform:translateY(-3px);box-shadow:var(--shadow);border-color:var(--card-accent,var(--accent))}
+.card:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+.num{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--card-accent,var(--accent));color:#fff;font-weight:800;font-size:14px}
+.badge{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--card-accent,var(--accent));font-weight:800;border:1px solid var(--line)}
+.badge.last{background:var(--card-accent,var(--accent));color:#fff;border-color:transparent}
+.badge.missing{background:#fee2e2;color:#b91c1c;border-color:#fecaca}
+.card h3{margin:2px 0 0;font-size:calc(var(--font-size) + 3px);line-height:1.4}
+.card p{margin:0;font-size:calc(var(--font-size) - 2px);line-height:1.7;color:var(--muted);flex:1}
+.card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:9px;border-top:1px dashed var(--line);font-size:12px;color:var(--muted)}
+.card-foot .open{color:var(--card-accent,var(--accent));font-weight:800;font-size:14px}
+.card.missing{opacity:.62}
+.empty{padding:22px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);text-align:center;grid-column:1/-1}
+.control-panel{border:1px solid var(--line);border-radius:18px;padding:14px;background:color-mix(in srgb,var(--paper) 88%,var(--soft));height:max-content;position:static;margin-top:18px}
+.panel-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:11px}
+.panel-heading h3{margin:0;font-size:16px}
+.panel-toggle{position:absolute;top:11px;right:-1px;transform:translateX(100%);width:38px;height:38px;padding:0;border-radius:0 11px 11px 0;display:grid;place-items:center;background:var(--accent);font-size:18px}
+.nav-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.nav-btn{width:100%;min-width:0;display:flex;align-items:center;gap:5px;justify-content:center;margin:0;padding:12px 6px;font-size:16px;line-height:1.3;text-align:center;text-decoration:none;white-space:nowrap;background:transparent;color:var(--ink);border:1px solid var(--line)}
+.nav-btn:hover{background:var(--soft);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+.nav-icon{font-size:19px;flex:none;text-align:center}
+.nav-btn.backup-btn{grid-column:1/-1;white-space:normal;font-size:14px;line-height:1.35;padding:10px 8px}
+.nav-grid>:last-child:nth-child(odd){grid-column:1/-1}
+.panel-note{font-size:12px;line-height:1.7;color:var(--muted);border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;padding:18px;z-index:20}
+.modal-backdrop.open{display:flex}
+.modal{width:min(760px,100%);max-height:90vh;overflow:auto;background:var(--paper);border-radius:20px;box-shadow:0 25px 70px rgba(0,0,0,.25);padding:22px}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+.modal-head h2{margin:0;font-size:22px}
+.close{background:transparent;color:var(--muted);font-size:24px;padding:3px 10px}
+.modal-footer{margin-top:16px;display:flex;justify-content:flex-start;gap:9px}
+.theme-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.theme-card{border:2px solid var(--line);background:var(--cell);color:var(--ink);padding:12px;border-radius:14px;text-align:right}
+.theme-card.selected{border-color:var(--accent)}
+.swatches{display:flex;gap:5px;margin-bottom:9px}
+.swatches i{height:28px;flex:1;border-radius:6px}
+.steps{margin:0;padding:0 20px 0 0;line-height:2}
+.steps code{direction:ltr;unicode-bidi:isolate;background:var(--soft);padding:1px 7px;border-radius:6px;font-size:13px}
+.stat-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stat-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:10px 6px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.stat-tile b{font-size:22px;color:var(--accent)}
+.stat-tile span{font-size:13px;color:var(--muted)}
+.stat-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat-card{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px}
+.stat-card h3{margin:0;font-size:15px;line-height:1.5}
+.stat-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:auto}
+.stat-field{display:flex;flex-direction:column;align-items:center;padding:6px;border-radius:8px;background:var(--soft)}
+.stat-field span{font-size:12px;color:var(--muted)}
+.stat-field b{font-size:17px}
+.stat-note{margin:0;font-size:12px;color:var(--muted)}
+@media(max-width:560px){.stat-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.stat-cards{grid-template-columns:minmax(0,1fr)}}
+.status{min-height:20px;margin-top:10px;font-size:13px;color:var(--accent)}
+body.panel-hidden .layout{grid-template-columns:1fr}
+body.panel-hidden .control-panel{display:none}
+body.panel-hidden .panel-toggle{position:fixed;right:0;top:50%;transform:translateY(-50%);border-radius:11px 0 0 11px;z-index:10}
+@media(max-width:760px){
+  body{padding:8px}
+  .topbar{padding:16px;align-items:flex-start;flex-wrap:wrap}
+  .date-box{text-align:right}
+  .layout{padding:13px;display:block}
+  .control-panel{position:static;margin-top:18px}
+  .panel-toggle{right:12px;top:12px;transform:none;border-radius:11px}
+  .brand-mark{width:38px;height:38px}
+  .today{font-size:15px}
+  .grid{grid-template-columns:1fr}
+}
+/* ---------- المحادثة ---------- */
+.modal.chat-modal{width:min(820px,100%);height:88vh;max-height:860px;display:flex;flex-direction:column;overflow:hidden;padding:16px}
+.chat-modal .modal-head{margin-bottom:8px}
+.chat-modal .modal-head h2{font-size:19px}
+.chat-wrap{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.chat-bar{display:flex;gap:8px;flex-wrap:wrap}
+.chat-bar button{padding:7px 12px;font-size:13px}
+.chat-list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px}
+.chat-empty{margin:auto;max-width:420px;text-align:center;color:var(--muted);line-height:1.9;font-size:14px}
+.bubble{padding:11px 14px;border-radius:14px;line-height:1.9;font-size:calc(var(--font-size) + 1px);overflow-wrap:anywhere}
+.bubble.user{align-self:flex-start;max-width:88%;background:var(--accent);color:#fff;white-space:pre-wrap}
+.bubble.assistant{align-self:stretch;background:var(--soft);border:1px solid var(--line)}
+.bubble.error{align-self:stretch;background:#fee2e2;color:#991b1b;border:1px solid #fecaca;white-space:pre-wrap;font-size:14px}
+.bubble.typing{color:var(--muted)}
+.bubble p{margin:0 0 .6em}
+.bubble ul,.bubble ol{margin:0 0 .6em;padding:0 22px 0 0}
+.bubble>*:last-child{margin-bottom:0}
+.bubble pre{direction:ltr;text-align:left;overflow:auto;background:rgba(0,0,0,.08);padding:10px;border-radius:10px;margin:.4em 0;font-size:13px}
+.bubble code{direction:ltr;unicode-bidi:isolate;font-size:.9em;background:rgba(0,0,0,.07);padding:1px 5px;border-radius:5px}
+.bubble pre code{background:none;padding:0}
+.md-h{font-weight:800;margin:.5em 0 .3em;color:var(--accent)}
+.chat-compose{display:flex;gap:8px;align-items:flex-end}
+.chat-input,.chat-field{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--cell);color:var(--ink);font:inherit;font-size:15px;outline:0}
+.chat-input{flex:1;min-width:0;width:auto;resize:none;max-height:140px;line-height:1.6}
+.chat-input:focus,.chat-field:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
+.chat-send{padding:11px 18px;white-space:nowrap}
+.chat-send.stop{background:#b91c1c}
+.chat-note{font-size:11px;color:var(--muted);text-align:center}
+.model-tag{align-self:flex-start;text-align:start;direction:ltr;unicode-bidi:isolate;margin:-4px 6px 4px;word-break:break-all}
+.chat-pick{flex:1 1 100%;padding:8px 10px;font-size:13px;direction:ltr;text-align:left}
+.chat-status{font-size:13px;color:var(--accent);text-align:start;padding:0 4px}
+.chat-status:empty{display:none}
+.exp-chk{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:14px;font-weight:400}
+.exp-chk input{width:18px;height:18px;margin:0}
+.exp-out{min-height:220px;font-size:13px;line-height:1.7;resize:vertical}
+.exp-info{min-height:20px;font-size:13px;color:var(--accent);margin:8px 0}
+.chat-form label{display:block;margin:12px 0 5px;font-weight:700;font-size:14px}
+.chat-form p{margin:6px 0;font-size:13px;line-height:1.8;color:var(--muted)}
+.chat-form .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.manus-brief{padding:12px 14px;border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line));border-radius:14px;background:var(--soft);line-height:1.8}
+.manus-steps{margin:9px 0 2px;padding-inline-start:22px;color:var(--muted);font-size:13px;line-height:1.9}
+.manus-actions{align-items:stretch}
+.manus-actions>*{flex:1 1 150px;text-align:center;justify-content:center;min-height:44px}
+.manus-open-link{display:inline-flex;align-items:center;border-radius:11px;padding:10px 15px;font-weight:700;text-decoration:none;background:var(--soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line))}
+.manus-open-link:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:2px}
+@media(max-width:760px){.modal.chat-modal{width:100%;height:94vh;height:94dvh;padding:12px;border-radius:16px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="paper">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark">📖</div><div><h1>القراء العشرة</h1><p class="subtitle">مشروع القراء العشرة — قارئ لكل مؤلف أو موضوع</p></div></div>
+      <div class="date-box"><span class="date-label">تاريخ اليوم</span><span class="today" id="today"></span></div>
+      <div class="font-control"><button class="font-button" type="button" onclick="toggleFontMenu()" title="التحكم في حجم الخط" aria-label="التحكم في حجم الخط">A</button><div class="font-menu" id="fontMenu"><span class="font-menu-title">حجم خط البطاقات</span><div class="font-actions"><button type="button" onclick="changeFontSize(-1)">−</button><span class="font-value" id="fontValue">15</span><button type="button" onclick="changeFontSize(1)">+</button></div></div></div>
+    </header>
+    <main class="layout">
+      <section class="workspace">
+        <div class="resume" id="resume"><div><b id="resumeTitle"></b><small id="resumeWhen"></small></div><button type="button" id="resumeBtn">تابع القراءة</button></div>
+        <div class="section-title"><h2>اختر القارئ</h2><span class="hint" id="countHint"></span></div>
+        <div class="search-row"><input id="q" type="search" placeholder="ابحث باسم القارئ أو المؤلف أو الموضوع…" autocomplete="off" aria-label="بحث في القراء"></div>
+        <div class="grid" id="grid"></div>
+        <div class="status" id="status" role="status"></div>
+      </section>
+      <aside class="control-panel" id="controlPanel">
+        <div class="panel-heading"><h3>لوحة التحكم</h3><span>☰</span></div>
+        <div class="nav-grid">
+          <button class="nav-btn" type="button" onclick="openThemes()" title="السيمات"><span class="nav-icon">◐</span>السيمات</button>
+          <button class="nav-btn" type="button" onclick="openStats()" title="إحصاءات المكتبة"><span class="nav-icon">▦</span>إحصاءات</button>
+          <button class="nav-btn" type="button" onclick="openRenameReaders()" title="إعادة تسمية القراء"><span class="nav-icon">✎</span>تسمية القراء</button>
+          <button class="nav-btn" type="button" onclick="openCreateReader()" title="إنشاء قارئ فارغ جديد مباشرة"><span class="nav-icon">＋</span>إنشاء قارئ جديد</button>
+          <button class="nav-btn" type="button" onclick="openAdd()" title="إضافة قارئ من ملف HTML موجود"><span class="nav-icon">✎</span>إضافة قارئ محلي</button>
+          <button class="nav-btn" type="button" onclick="recheck()" title="إعادة فحص الملفات"><span class="nav-icon">⟳</span>فحص الملفات</button>
+          <button class="nav-btn" type="button" onclick="openCloud()" title="المزامنة السحابية"><span class="nav-icon">☁</span>المزامنة</button>
+          <a class="nav-btn backup-btn" href="https://github.com/alya71712-svg/readers/archive/refs/heads/main.zip" target="_blank" rel="noopener noreferrer" title="تنزيل نسخة ZIP من ملفات الموقع والقراء الموجودة في GitHub" aria-label="تحميل نسخة مضغوطة احتياطية من ملفات موقع القراء العشرة"><span class="nav-icon">⬇</span>تحميل نسخة مضغوطة من الموقع</a>
+        </div>
+        <div class="panel-note">من داخل القارئ، افتح «🧰 الأدوات» ثم مجموعة «الذكاء الاصطناعي» للوصول إلى التصدير المرتب وملفات البحث ومنصات البحث والنماذج. زر النسخة المضغوطة ينزّل ملفات الموقع المحفوظة في GitHub.</div>
+      </aside>
+    </main>
+  </div>
+  <button class="panel-toggle" id="togglePanel" type="button" onclick="togglePanel()" title="إظهار أو إخفاء لوحة التحكم" aria-label="إظهار أو إخفاء لوحة التحكم">☰</button>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop" onclick="backdropClose(event)"><div class="modal" id="modal"></div></div>
+
+<script src="cloud-config.js?v=1"></script>
+<script src="cloud-sync.js?v=6"></script>
+<script src="reader-custom.js?v=3"></script>
+<script src="reader-numbers.js?v=1"></script>
+<script src="research-files.js?v=2"></script>
+<script src="reader-bridge.js?v=7"></script>
+<script src="export-share.js?v=11"></script>
+<script>
+// ============================================================
+// قائمة القراء العشرة — عدّل هذه القائمة فقط لتغيير ما يظهر في الموقع.
+// file: مسار ملف القارئ نسبةً لهذه الصفحة (ضعها في مجلد readers/)
+// texts: عدد النصوص داخل القارئ (للعرض فقط)  |  accent: لون شريط البطاقة
+// ============================================================
+const READERS=[
+ {id:'origen',   title:'أوريجانوس السكندري',      sub:'Origen',                 desc:'نصوص أوريجانوس ومراجعها — الإسكندرية في القرن الثالث.',                 texts:54, accent:'#8B4E3A', file:'readers/origen_reader.html'},
+ {id:'philo',    title:'فيلون السكندري',           sub:'Philo of Alexandria',    desc:'أعمال فيلون، وفيها التأويل الرمزي (الزوج = الحاكم، الزوجة = الجماعة).',   texts:49, accent:'#5B6F94', file:'readers/philo_reader.html'},
+ {id:'josephus', title:'يوسيفوس',                  sub:'Flavius Josephus',       desc:'نصوص يوسيفوس المؤرخ اليهودي الروماني.',                                    texts:31, accent:'#C9A84C', file:'readers/josephus_reader.html'},
+ {id:'heraclius',title:'هرقل',                      sub:'Heraclius',              desc:'المصادر الأساسية لعصر الإمبراطور هرقل وحروبه مع الفرس.',                  texts:17, accent:'#7A3B5E', file:'readers/heraclius_reader.html'},
+ {id:'heraclius-other',title:'مصادر هرقل الأجنبية',sub:'Heraclius — other sources',desc:'مصادر بالإنجليزية والفرنسية والإسبانية والبولندية.',                  texts:19, accent:'#2F6F73', file:'readers/another_heraclius_reader.html'},
+ {id:'filo-leop',title:'فيلو — الطبعة الموسّعة',      sub:'Philo — extended edition',desc:'طبعة موسّعة من نصوص فيلو الإسكندراني.',                                  texts:14, accent:'#4A7C59', file:'readers/filo_leop_reader.html'},
+ {id:'heraclius-legend',title:'أسطورة هرقل',       sub:'Heraclius legend',       desc:'نصوص الأسطورة والتراث الشعبي حول هرقل.',                                    texts:12, accent:'#B5651D', file:'readers/heraclius_legend_reader.html'},
+ {id:'motherhood',title:'الأمومة',                  sub:'Motherhood',             desc:'نصوص عن الأمومة في التراث القديم.',                                         texts:8,  accent:'#C0506B', file:'readers/motherhood_reader.html'},
+ {id:'woman-filo',title:'المرأة في كتابات فيلو',   sub:'Woman in Philo',         desc:'كتابات فيلو عن المرأة والجماعة.',                                           texts:8,  accent:'#4A5E8A', file:'readers/woman_in_filo_writers_reader.html'},
+ {id:'template', title:'مؤتمر فيلو السنوي',        sub:'my_reader',              desc:'كتب مؤتمر فيلو السنوي (أضيفت يدوياً ومحفوظة في السحابة).',                                     texts:0,  accent:'#64748B', file:'readers/my_reader.html'}
+];
+
+const READER_TITLE_OVERRIDES='readers_title_overrides_v1';
+const READER_DESC_OVERRIDES='readers_desc_overrides_v1';
+const READER_BASE_TITLES=Object.fromEntries(READERS.map(r=>[r.id,r.title]));
+const READER_BASE_DESCS=Object.fromEntries(READERS.map(r=>[r.id,r.desc]));
+function readReaderOverrides(key){try{return JSON.parse(store.get(key)||'{}')||{}}catch{return {}}}
+function applyReaderTitleOverrides(){
+  const titles=readReaderOverrides(READER_TITLE_OVERRIDES),descs=readReaderOverrides(READER_DESC_OVERRIDES);
+  READERS.forEach(r=>{
+    r.title=typeof titles[r.id]==='string'&&titles[r.id].trim()?titles[r.id].trim():READER_BASE_TITLES[r.id]||r.title;
+    r.desc=typeof descs[r.id]==='string'?descs[r.id]:READER_BASE_DESCS[r.id]||r.desc;
+  });
+}
+applyReaderTitleOverrides();
+
+const themes={
+ blue:{name:'أزرق هادئ',bg:'#eef2f5',paper:'#fff',ink:'#1e293b',accent:'#2563eb',accent2:'#1d4ed8',line:'#cbd5e1',soft:'#eff6ff'},
+ green:{name:'نعناع',bg:'#eef7f1',paper:'#fff',ink:'#16352a',accent:'#16805b',accent2:'#106344',line:'#b9d8c7',soft:'#e7f6ed'},
+ sand:{name:'ورق دافئ',bg:'#f7f1e7',paper:'#fffdf8',ink:'#463728',accent:'#a76b25',accent2:'#824d16',line:'#ddc8a8',soft:'#fff4df'},
+ earth:{name:'طين الإسكندرية',bg:'#f7f1e7',paper:'#fffdf8',ink:'#463728',accent:'#8b4e3a',accent2:'#6e3b2b',line:'#ddc8a8',soft:'#fff4df'},
+ purple:{name:'لافندر',bg:'#f3f0fa',paper:'#fff',ink:'#30264b',accent:'#7c4dba',accent2:'#5e3294',line:'#d5c7e9',soft:'#f2eafd'},
+ rose:{name:'وردي ناعم',bg:'#fbf0f2',paper:'#fff',ink:'#4b2630',accent:'#c94b6b',accent2:'#a53251',line:'#ebc4cf',soft:'#fff0f4'},
+ teal:{name:'بحري',bg:'#eaf5f6',paper:'#fff',ink:'#16383c',accent:'#087f8c',accent2:'#06636e',line:'#b8dfe1',soft:'#e1f5f7'},
+ graphite:{name:'رمادي أنيق',bg:'#e9ecef',paper:'#fff',ink:'#20252b',accent:'#495057',accent2:'#343a40',line:'#c6cbd0',soft:'#edf0f2'},
+ orange:{name:'مشمشي',bg:'#fff3eb',paper:'#fff',ink:'#492a1c',accent:'#e06d2d',accent2:'#bd4e17',line:'#f1c8b1',soft:'#fff0e6'},
+ navy:{name:'كحلي',bg:'#e9eef7',paper:'#f8fafc',ink:'#16243b',accent:'#315b9d',accent2:'#20447d',line:'#bcc9df',soft:'#e8effb'},
+ dark:{name:'ليلي',bg:'#111827',paper:'#1f2937',ink:'#f1f5f9',accent:'#60a5fa',accent2:'#3b82f6',line:'#475569',soft:'#263449',cell:'#182233'},
+ sky:{name:'سماوي',bg:'#eaf4fc',paper:'#fff',ink:'#12324a',accent:'#0284c7',accent2:'#0369a1',line:'#bcd9ee',soft:'#e0f0fb'},
+ olive:{name:'زيتوني',bg:'#f1f3e8',paper:'#fffffb',ink:'#2f3a1e',accent:'#6b7f2a',accent2:'#54651c',line:'#d3dab4',soft:'#eef2dc'},
+ coral:{name:'مرجاني',bg:'#fff1ee',paper:'#fff',ink:'#4a2520',accent:'#e5604d',accent2:'#c4452f',line:'#f2c6bd',soft:'#ffeae6'},
+ gold:{name:'ذهبي',bg:'#fbf6e6',paper:'#fffdf5',ink:'#43380f',accent:'#b8860b',accent2:'#8f6808',line:'#e6d6a0',soft:'#fbf1cc'},
+ maroon:{name:'عنابي',bg:'#f7eced',paper:'#fff',ink:'#3f1b22',accent:'#9b2c3f',accent2:'#761f2f',line:'#e3c0c6',soft:'#fbe9ec'},
+ ice:{name:'ثلجي',bg:'#f2f6fa',paper:'#fff',ink:'#1c2b3a',accent:'#5b7fa6',accent2:'#456589',line:'#d0dbe6',soft:'#e9f0f7'},
+ sage:{name:'مريمية',bg:'#edf2ee',paper:'#fbfdfb',ink:'#25332b',accent:'#5f8a72',accent2:'#48705a',line:'#c7d8cd',soft:'#e4efe8'},
+ midnight:{name:'منتصف الليل',bg:'#0b1220',paper:'#131c2e',ink:'#e6edf7',accent:'#7aa7ff',accent2:'#5b8cf0',line:'#2a3955',soft:'#1a2740',cell:'#0f1828'},
+ forestDark:{name:'غابة ليلية',bg:'#0d1713',paper:'#15231c',ink:'#e4f1e9',accent:'#4cc38a',accent2:'#2fa66f',line:'#2b4a3b',soft:'#1b2f25',cell:'#101c16'},
+ plumDark:{name:'برقوق',bg:'#16101f',paper:'#20172e',ink:'#efe8f8',accent:'#b389f0',accent2:'#9366d8',line:'#3d2f57',soft:'#2a1f3d',cell:'#1a1326'},
+ amberDark:{name:'كهرماني',bg:'#17120a',paper:'#221a0e',ink:'#f6ecd9',accent:'#f0a63a',accent2:'#d88a14',line:'#4a3a1d',soft:'#30240f',cell:'#1c150a'},
+ coffee:{name:'قهوة داكنة',bg:'#f2ece5',paper:'#fffaf4',ink:'#38291f',accent:'#81583d',accent2:'#63412d',line:'#d8c5b4',soft:'#f4e8dc'},
+ lavenderDark:{name:'لافندر ليلي',bg:'#171323',paper:'#211b31',ink:'#f0eafa',accent:'#c4a5f5',accent2:'#a27add',line:'#493b60',soft:'#2c2340',cell:'#1c1729'},
+ oceanDark:{name:'محيط عميق',bg:'#071923',paper:'#0e2633',ink:'#e4f5fb',accent:'#45c2d8',accent2:'#249bb5',line:'#244957',soft:'#143442',cell:'#0a202b'},
+ emerald:{name:'زمردي',bg:'#e9f5ef',paper:'#fbfffc',ink:'#153b2b',accent:'#087f5b',accent2:'#066447',line:'#b8d9c8',soft:'#ddf2e7'},
+ mint:{name:'نعناعي فاتح',bg:'#effaf7',paper:'#ffffff',ink:'#16443b',accent:'#0f9b83',accent2:'#087a68',line:'#bce5da',soft:'#e0f7f0'},
+ parchment:{name:'رقّ قديم',bg:'#eee4ce',paper:'#faf2df',ink:'#493b27',accent:'#98713b',accent2:'#755328',line:'#d2bd96',soft:'#e9dcbf'},
+ desert:{name:'رمال الصحراء',bg:'#f6ead8',paper:'#fff8ed',ink:'#503a27',accent:'#c07836',accent2:'#965a27',line:'#e5c9a5',soft:'#f8e6cc'},
+ roseGold:{name:'ذهبي وردي',bg:'#f8eeee',paper:'#fffafa',ink:'#50363a',accent:'#b76e79',accent2:'#92515d',line:'#e7c8cb',soft:'#f8e2e4'},
+ cherry:{name:'كرزي',bg:'#fff0f2',paper:'#fffafb',ink:'#4b202b',accent:'#c02f55',accent2:'#982342',line:'#edc2cd',soft:'#ffe3e9'},
+ slateDark:{name:'أردوازي ليلي',bg:'#111820',paper:'#1b2632',ink:'#e8eef5',accent:'#91a9c4',accent2:'#6f8ba9',line:'#394a5c',soft:'#263646',cell:'#151f2a'},
+ tealDark:{name:'فيروزي ليلي',bg:'#071b1c',paper:'#102829',ink:'#e1f5f2',accent:'#4dd0c2',accent2:'#27a99b',line:'#28504e',soft:'#173735',cell:'#0b2021'},
+ bronze:{name:'برونزي',bg:'#f3eee6',paper:'#fffdf8',ink:'#403328',accent:'#9a6a3a',accent2:'#78502a',line:'#d9c6ad',soft:'#eee1ce'},
+ oled:{name:'أسود كامل',bg:'#000',paper:'#0a0a0a',ink:'#f5f5f5',accent:'#38bdf8',accent2:'#0ea5e9',line:'#2b2b2b',soft:'#151515',cell:'#0f0f0f'}
+};
+
+const K_THEME='readers_theme',K_FONT='readers_font',K_LAST='readers_last',K_PANEL='readers_panel_hidden';
+const $=s=>document.querySelector(s);
+const grid=$('#grid'),qEl=$('#q'),statusEl=$('#status'),modalBackdrop=$('#modalBackdrop'),modal=$('#modal');
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+let availability={};   // id -> true | false | undefined (لم يُفحص)
+
+function el(tag,props={},kids=[]){
+  const n=document.createElement(tag);
+  for(const [k,v] of Object.entries(props)){
+    if(k==='class')n.className=v;
+    else if(k==='text')n.textContent=v;
+    else if(k.startsWith('on'))n.addEventListener(k.slice(2),v);
+    else n.setAttribute(k,v);
+  }
+  [].concat(kids).forEach(c=>c&&n.appendChild(typeof c==='string'?document.createTextNode(c):c));
+  return n;
+}
+const norm=s=>String(s||'').toLowerCase().replace(/[ً-ٰٟـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه');
+function getDetail(){try{const v=JSON.parse(store.get('readers_last_detail')||'null');return v&&v.file?v:null}catch{return null}}
+function getLast(){
+  let v=null;try{v=JSON.parse(store.get(K_LAST)||'null');if(!(v&&v.id))v=null}catch{v=null}
+  // لو سجّل أحد القراء موضعاً أحدث (آخر كتاب وفقرة) نعتمده — ويحمل اسم الكتاب ورقم الفقرة
+  const d=getDetail(),r=d&&READERS.find(x=>x.file.split('/').pop()===d.file);
+  if(r&&(!v||d.ts>=v.ts))return {id:r.id,ts:d.ts,detail:d};
+  if(v&&d&&READERS.find(x=>x.id===v.id)?.file.split('/').pop()===d.file)v.detail=d;
+  return v;
+}
+function ago(ts){
+  const m=Math.round((Date.now()-ts)/60000);
+  if(m<1)return 'الآن';
+  if(m<60)return `منذ ${m} دقيقة`;
+  const h=Math.round(m/60);
+  if(h<24)return `منذ ${h} ساعة`;
+  return `منذ ${Math.round(h/24)} يوم`;
+}
+
+// ---------- العرض ----------
+function render(){
+  applyReaderTitleOverrides();
+  const q=norm(qEl.value.trim()),last=getLast();
+  const list=READERS.filter(r=>!q||norm([r.title,r.sub,r.desc].join(' ')).includes(q));
+  grid.replaceChildren();
+  if(!list.length)grid.appendChild(el('div',{class:'empty',text:'لا توجد نتائج مطابقة للبحث.'}));
+  list.forEach(r=>{
+    const idx=READERS.indexOf(r)+1,missing=availability[r.id]===false;
+    const badge=missing?el('span',{class:'badge missing',text:'الملف غير موجود'}):(last&&last.id===r.id?el('span',{class:'badge last',text:'آخر ما قرأت'}):el('span',{class:'badge',text:r.texts?`${r.texts} نصاً`:'فارغ'}));
+    const a=el('a',{class:'card'+(missing?' missing':''),href:r.file,style:`--card-accent:${r.accent}`,'data-id':r.id,onclick:()=>markOpened(r)},[
+      el('div',{class:'card-top'},[el('span',{class:'num',text:String(idx)}),badge]),
+      el('h3',{text:r.title}),
+      el('p',{text:r.desc}),
+      el('div',{class:'card-foot'},[el('span',{text:r.sub,dir:'ltr'}),el('span',{class:'open',text:'فتح القارئ ←'})])
+    ]);
+    grid.appendChild(a);
+  });
+  $('#countHint').textContent=q?`${list.length} من ${READERS.length}`:`${READERS.length} قوارئ`;
+  renderResume();
+}
+function renderResume(){
+  const last=getLast(),r=last&&READERS.find(x=>x.id===last.id),box=$('#resume');
+  if(!r){box.classList.remove('show');return}
+  $('#resumeTitle').textContent=r.title;
+  const d=last.detail;
+  $('#resumeWhen').textContent=d&&(d.title||d.pid)
+    ?['الكتاب: '+(d.title||'—'),d.pid?'الفقرة '+d.pid:'','آخر قراءة: '+ago(d.ts||last.ts)].filter(Boolean).join(' — ')
+    :'آخر فتح: '+ago(last.ts);
+  $('#resumeBtn').onclick=()=>{markOpened(r);location.href=r.file};
+  box.classList.add('show');
+}
+function markOpened(r){store.set(K_LAST,JSON.stringify({id:r.id,ts:Date.now()}))}
+
+// ---------- فحص وجود الملفات (على الاستضافة فقط) ----------
+async function checkFiles(){
+  if(!/^https?:$/.test(location.protocol))return;
+  statusEl.textContent='جارٍ فحص ملفات القراء…';
+  await Promise.all(READERS.filter(r=>!r.custom).map(async r=>{
+    try{
+      const res=await fetch(r.file,{method:'HEAD',cache:'no-store'});
+      availability[r.id]=res.ok;
+    }catch{availability[r.id]=undefined}
+  }));
+  const missing=READERS.filter(r=>availability[r.id]===false).length;
+  statusEl.textContent=missing?`⚠ ${missing} من الملفات غير موجودة في مجلد readers — راجع «كيف أضيف أو أغيّر قارئاً».`:'';
+  render();
+}
+function recheck(){availability={};render();checkFiles()}
+
+// ---------- السيمات ----------
+function applyTheme(key){
+  const t=themes[key]||themes.earth,s=document.documentElement.style;
+  s.setProperty('--bg',t.bg);s.setProperty('--paper',t.paper);s.setProperty('--ink',t.ink);
+  s.setProperty('--accent',t.accent);s.setProperty('--accent2',t.accent2);s.setProperty('--line',t.line);
+  s.setProperty('--soft',t.soft);s.setProperty('--cell',t.cell||'#fff');
+  s.setProperty('--muted',`color-mix(in srgb,${t.ink} 62%,${t.paper})`);
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t.accent;
+  store.set(K_THEME,key);
+}
+function openThemes(){
+  const cur=store.get(K_THEME)||'earth';
+  const g=el('div',{class:'theme-grid'});
+  Object.entries(themes).forEach(([key,t])=>{
+    g.appendChild(el('button',{type:'button',class:'theme-card'+(key===cur?' selected':''),onclick:()=>{applyTheme(key);openThemes()}},[
+      el('div',{class:'swatches'},[t.bg,t.paper,t.accent,t.soft].map(c=>el('i',{style:`background:${c};border:1px solid ${t.line}`}))),
+      el('span',{text:t.name})
+    ]));
+  });
+  openModal('السيمات',g);
+}
+
+// ---------- الخط واللوحة ----------
+function setFont(n){n=Math.max(12,Math.min(24,n));document.documentElement.style.setProperty('--font-size',n+'px');$('#fontValue').textContent=n;store.set(K_FONT,String(n))}
+function changeFontSize(d){setFont((Number(store.get(K_FONT))||15)+d)}
+function toggleFontMenu(){$('#fontMenu').classList.toggle('open')}
+function togglePanel(){const h=document.body.classList.toggle('panel-hidden');store.set(K_PANEL,h?'1':'0')}
+
+// ---------- النوافذ ----------
+function openModal(title,body,footer){
+  modal.className='modal';
+  modal.replaceChildren(
+    el('div',{class:'modal-head'},[el('h2',{text:title}),el('button',{class:'close',type:'button',onclick:closeModal,'aria-label':'إغلاق',text:'×'})]),
+    body,
+    footer||el('div',{class:'modal-footer'},[el('button',{class:'secondary',type:'button',onclick:closeModal,text:'إغلاق'})])
+  );
+  modalBackdrop.classList.add('open');
+}
+function closeModal(){if(typeof chatAbort!=='undefined'&&chatAbort)chatAbort.abort();modalBackdrop.classList.remove('open')}
+function backdropClose(e){if(e.target===modalBackdrop)closeModal()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+function readLibraryBooks(html){
+  const m=/<script\b[^>]*\bid=["']library-data["'][^>]*>([\s\S]*?)<\/script>/i.exec(html||'');
+  if(!m)throw new Error('لم أجد بيانات الكتب داخل الملف.');
+  const books=JSON.parse(m[1]||'[]');
+  if(!Array.isArray(books))throw new Error('بيانات الكتب غير صالحة.');
+  return books.filter(b=>b&&b.id);
+}
+function readCachedUserBooks(key){
+  if(!key||!window.indexedDB)return Promise.resolve([]);
+  return new Promise(resolve=>{
+    let req;try{req=indexedDB.open('readers_userbooks',1)}catch{return resolve([])}
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('lib'))req.result.createObjectStore('lib')};
+    req.onerror=()=>resolve([]);
+    req.onsuccess=()=>{
+      const db=req.result;
+      if(!db.objectStoreNames.contains('lib')){db.close();return resolve([])}
+      try{
+        const tx=db.transaction('lib','readonly'),get=tx.objectStore('lib').get(key);
+        get.onsuccess=()=>resolve(Object.values(get.result||{}).filter(b=>b&&b.id));
+        get.onerror=()=>resolve([]);
+        tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();resolve([])};
+      }catch{db.close();resolve([])}
+    };
+  });
+}
+async function countReaderBooks(reader){
+  let books,partial=false,sizeBytes=null;
+  try{
+    let html;
+    if(reader.custom&&window.ReaderCustom)html=await ReaderCustom.getHtml(reader.cid);
+    else{const res=await fetch(reader.file,{cache:'default'});if(!res.ok)throw new Error('تعذّر تحميل الملف');const blob=await res.blob();sizeBytes=blob.size;html=await blob.text()}
+    if(sizeBytes===null)sizeBytes=new Blob([html]).size;
+    books=readLibraryBooks(html);
+  }catch{books=[];partial=true}
+  const ids=new Set(books.map(b=>String(b.id)));
+  const base=new Set(ids),added=new Map();   // added: حجم نص كل كتاب مضاف يدوياً (لا يوجد داخل ملف HTML)
+  const measure=b=>{const id=String(b.id);if(!base.has(id)&&typeof b.content==='string')added.set(id,new Blob([b.content]).size)};
+  const key=reader.key||(typeof READER_KEYS!=='undefined'&&READER_KEYS[reader.id]);
+  if(key){
+    (await readCachedUserBooks(key)).forEach(b=>{ids.add(String(b.id));measure(b)});
+    let pending={};try{pending=JSON.parse(store.get(key+'_userbooks_pending')||'{}')||{}}catch{}
+    Object.entries(pending.add||{}).forEach(([id,b])=>{ids.add(String(id));if(b)measure(Object.assign({},b,{id}))});
+    Object.keys(pending.del||{}).forEach(id=>{ids.delete(String(id));added.delete(String(id))});
+  }
+  const fallbackCount=partial?(reader.texts||0):0;
+  const addedBytes=[...added.values()].reduce((a,b)=>a+b,0);
+  return {reader,count:ids.size+fallbackCount,sizeBytes,addedBytes,addedCount:added.size,partial};
+}
+async function openStats(){
+  const mb=bytes=>(bytes/1048576).toFixed(1);
+  const cacheKey='readers_stats_cache_v2';
+  const readers=READERS.slice();
+  const signature=readers.map(r=>[r.id,r.file||'',r.cid||'',r.ver||'',r.texts||0].join(':')).join('|');
+  const tile=(label,value)=>el('div',{class:'stat-tile'},[el('b',{text:String(value)}),el('span',{text:label})]);
+  const field=(label,value)=>el('div',{class:'stat-field'},[el('span',{text:label}),el('b',{text:String(value)})]);
+  const card=x=>{
+    const known=x.sizeBytes!==null;
+    const kids=[el('h3',{text:x.reader.title}),el('div',{class:'stat-fields'},[
+      field('الكتب',x.count),
+      field('الحجم (م.ب)',known?mb(x.sizeBytes+x.addedBytes):'غير متاح')
+    ])];
+    if(x.addedCount)kids.push(el('p',{class:'stat-note',text:(known?'ملف القارئ '+mb(x.sizeBytes)+' + ':'')+'كتب مضافة ('+x.addedCount+') '+mb(x.addedBytes)+' م.ب'}));
+    return el('div',{class:'stat-card'},kids);
+  };
+  const body=el('div',{});
+  const status=el('p',{class:'status',role:'status',text:'جارٍ تحديث الإحصاءات من الملفات…'});
+  const refresh=el('button',{type:'button',class:'secondary',text:'تحديث من السحابة'});
+  refresh.addEventListener('click',()=>refreshStats(true));
+  const cards=el('div',{});
+  body.append(el('div',{class:'modal-footer',style:'justify-content:flex-start;margin:0 0 10px'},[refresh]),status,cards);
+  openModal('إحصاءات المكتبة',body);
+  let run=0;
+  function show(counts,note){
+    const total=counts.reduce((sum,x)=>sum+x.count,0),filled=counts.filter(x=>x.count>0).length;
+    const bytes=counts.reduce((sum,x)=>sum+(x.sizeBytes||0)+x.addedBytes,0);
+    const sorted=counts.slice().sort((a,b)=>b.count-a.count);
+    cards.replaceChildren(
+      el('div',{class:'stat-tiles'},[tile('القراء',readers.length),tile('قراء فيها كتب',filled),tile('الكتب',total),tile('الحجم الكلي (م.ب)',mb(bytes))]),
+      el('div',{class:'stat-cards'},sorted.map(card))
+    );
+    status.textContent=note;
+  }
+  function saveCache(counts){
+    store.set(cacheKey,JSON.stringify({signature,counts:counts.map(x=>({id:x.reader.id,count:x.count,sizeBytes:x.sizeBytes,addedBytes:x.addedBytes,addedCount:x.addedCount,partial:x.partial}))}));
+  }
+  async function refreshStats(syncCloud){
+    const thisRun=++run;
+    refresh.disabled=true;
+    status.textContent=syncCloud?'جارٍ تحديث بيانات السحابة ثم حساب الإحصاءات…':'جارٍ تحديث الإحصاءات…';
+    try{
+      const RC=window.ReaderCloud,linked=!!(RC&&RC.configured()&&RC.getCode());
+      let syncResults=[];
+      if(syncCloud&&linked&&RC.syncAll)syncResults=await RC.syncAll();
+      const counts=await Promise.all(readers.map(countReaderBooks));
+      if(thisRun!==run)return;
+      saveCache(counts);
+      const partial=counts.filter(x=>x.partial).length,failed=syncResults.filter(x=>!x.ok).length;
+      const note=syncCloud&&linked
+        ?(failed?'تعذّر تحديث المزامنة لبعض القراء؛ قد تكون بعض الأعداد غير مكتملة.':'تم تحديث البيانات من السحابة.')
+        :(linked?'الأعداد محسوبة من البيانات المتاحة على هذا الجهاز. للتحديث من السحابة اضغط الزر أعلاه.':'تشمل الإحصاءات الملفات والكتب المتاحة على هذا الجهاز فقط؛ اربط المزامنة لاحتساب بيانات الأجهزة الأخرى.');
+      show(counts,note+(partial?' تعذّرت قراءة '+partial+' ملفات، واستُخدم آخر عدد معروف لبعضها.':'')+' الحجم = ملف القارئ + نصوص الكتب المضافة يدوياً الموجودة على هذا الجهاز.');
+    }catch(err){if(thisRun===run)status.textContent='تعذّر تحديث الإحصاءات: '+((err&&err.message)||err)}
+    finally{if(thisRun===run)refresh.disabled=false}
+  }
+  // اعرض آخر نتيجة محفوظة فوراً، ثم حدّثها بهدوء دون مزامنة سحابية شاملة.
+  try{
+    const cached=JSON.parse(store.get(cacheKey)||'null');
+    if(cached&&cached.signature===signature&&Array.isArray(cached.counts)){
+      const counts=cached.counts.map(x=>({...x,reader:readers.find(r=>r.id===x.id)})).filter(x=>x.reader);
+      if(counts.length===readers.length)show(counts,'عُرضت آخر إحصاءات محفوظة فوراً؛ جارٍ التحقق من أحدث البيانات…');
+    }
+  }catch{}
+  await refreshStats(false);
+}
+function openCloud(){
+  const RC=window.ReaderCloud;
+  if(!RC||!RC.configured()){
+    openModal('المزامنة السحابية',el('div',{},[
+      el('p',{text:'المزامنة السحابية غير مفعّلة بعد. أنشئي الجدول في Supabase بتشغيل ملف supabase-setup.sql مرة واحدة، ثم ضعي المفتاح العام (Publishable key) في ملف cloud-config.js.'}),
+      el('p',{text:'إلى ذلك الحين تعمل القراء كما كانت: الحفظ على هذا المتصفح فقط.'})
+    ]));
+    return;
+  }
+  const st=RC.status(), code=RC.getCode();
+  const msg=el('div',{class:'status',role:'status',style:'min-height:20px;margin:8px 0','data-cloud-msg':'1'});
+  const say=t=>{msg.textContent=t};
+  const body=el('div',{});
+  const fmt=c=>c.replace(/(.{5})(?=.)/g,'$1-');
+  if(!code){
+    const inp=el('input',{type:'text',placeholder:'الصقي هنا رمز المزامنة من جهازك الآخر',dir:'ltr',autocomplete:'off',style:'width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid var(--line)'});
+    body.append(
+      el('p',{text:'الرمز السرّي هو مفتاح بياناتك: من يملكه يصل إلى إشاراتك وتظليلك. لا حاجة لحساب أو كلمة مرور.'}),
+      el('button',{type:'button',text:'إنشاء رمز لهذا الجهاز (أول مرة)',onclick:async()=>{
+        RC.setCode(RC.genCode()); say('جارٍ رفع بياناتك الحالية…');
+        const r=await RC.syncAll(); const ok=r.filter(x=>x.ok).length;
+        say(ok===r.length?'✓ تم الرفع. احفظي الرمز الظاهر الآن ثم أدخليه في أجهزتك الأخرى.':'⚠ تعذّر رفع '+(r.length-ok)+' قارئ — تحقق من الاتصال وأعيدي المحاولة.');
+        openCloud();
+      }}),
+      el('hr'),
+      el('p',{text:'لديّ رمز من جهاز آخر:'}), inp,
+      el('button',{type:'button',class:'secondary',text:'ربط هذا الجهاز وسحب بياناتي',onclick:async()=>{
+        if(!RC.setCode(inp.value)){say('الرمز غير صالح — 20 حرفاً/رقماً (تُهمل الشرطات والمسافات).');return}
+        say('جارٍ الدمج مع السحابة…');
+        // القراء المخصّصون (مثل «دراسات فيلو 2») تُضاف مفاتيحها لقائمة المزامنة بعد معرفة الرمز، فنجلبها قبل المزامنة كي تُحسب كتبهم
+        try{if(window.ReaderCustom)applyCustom(await ReaderCustom.list())}catch{}
+        const r=await RC.syncAll(); const ok=r.filter(x=>x.ok).length;
+        const books=r.reduce((s,x)=>s+(x.books||0),0);
+        const done=ok===r.length?'✓ تم الربط ودُمجت بياناتك مع السحابة. الكتب المضافة التي وصلت: '+books:'⚠ تعذّرت مزامنة '+(r.length-ok)+' قارئ — اضغط «مزامنة كل القراء الآن». الكتب التي وصلت: '+books;
+        openCloud();
+        const after=document.querySelector('[data-cloud-msg]'); if(after) after.textContent=done;
+      }}),
+      msg
+    );
+  }else{
+    const shown=el('code',{text:'•••••-•••••-•••••-•••••',dir:'ltr',style:'font-size:17px;letter-spacing:1px'});
+    let vis=false;
+    body.append(
+      el('p',{text:'هذا الجهاز مرتبط بالسحابة. أدخلي الرمز نفسه في أي جهاز آخر لترَي الإشارات والتظليل نفسها.'}),
+      el('div',{style:'margin:8px 0'},[shown]),
+      el('div',{class:'modal-footer',style:'justify-content:flex-start;gap:8px;flex-wrap:wrap'},[
+        el('button',{type:'button',class:'secondary',text:'إظهار/إخفاء الرمز',onclick:()=>{vis=!vis;shown.textContent=vis?fmt(code):'•••••-•••••-•••••-•••••'}}),
+        el('button',{type:'button',class:'secondary',text:'نسخ الرمز',onclick:async()=>{try{await navigator.clipboard.writeText(fmt(code));say('✓ نُسخ الرمز')}catch{say('تعذّر النسخ — أظهري الرمز وانسخيه يدوياً')}}})
+      ]),
+      el('p',{text:st.lastOk?('آخر مزامنة ناجحة من قارئ مفتوح: '+ago(st.lastOk)):'يزامن كل قارئ نفسه تلقائياً عند فتحه وبعد كل تظليل أو إشارة.'}),
+      el('button',{type:'button',text:'مزامنة كل القراء الآن',onclick:async()=>{
+        say('جارٍ المزامنة…');
+        const r=await RC.syncAll((i,n)=>say('جارٍ المزامنة… '+i+' / '+n)); const ok=r.filter(x=>x.ok).length;
+        const books=r.reduce((s,x)=>s+(x.books||0),0);
+        say(ok===r.length?'✓ تمت مزامنة '+r.length+' قارئاً. كتب مضافة جديدة وصلت: '+books:'⚠ نجحت '+ok+' من '+r.length+' — أعيدي المحاولة عند توفر اتصال أفضل.');
+      }}),
+      el('hr'),
+      el('button',{type:'button',class:'secondary',text:'فصل هذا الجهاز عن السحابة',onclick:()=>{
+        if(confirm('سيتوقف هذا الجهاز عن المزامنة، وتبقى بياناته المحلية كما هي وبياناتك في السحابة لا تُحذف. متابعة؟')){RC.clearCode();openCloud()}
+      }}),
+      msg
+    );
+  }
+  openModal('المزامنة السحابية',body);
+}
+// ---------- محادثة الصفحة الرئيسية (Grok وGemini والنماذج المفتوحة عبر دالة Supabase) ----------
+const K_CPROV='readers_chat_provider',K_GURL='readers_grok_url',K_GPASS='readers_grok_pass',K_GMODEL='readers_grok_model';
+// النماذج المفتوحة (DeepSeek وKimi وQwen وLlama…) عبر OpenRouter: تمرّ بنفس دالة Supabase وكلمة المرور نفسها كـ Grok
+const K_OMODEL='readers_open_model',OPEN_DEFAULT='openrouter/free';
+const OPEN_SUGGEST=['openrouter/free','google/gemma-4-31b-it:free','google/gemma-4-26b-a4b-it:free'];
+const noToolModels=new Set(); // نماذج رفضت الأدوات في هذه الجلسة: نرسل إليها بلا أدوات مباشرة
+// يحجب كتل <think>…</think> التي تُخرجها نماذج التفكير (DeepSeek R1 وغيره) من البث، مع معالجة الوسم المقسوم بين دفعتين
+function thinkFilter(emit){
+  const O='<think>',C='</think>';let inT=false,buf='';
+  const hold=(s,tag)=>{for(let k=Math.min(tag.length-1,s.length);k>0;k--)if(tag.startsWith(s.slice(-k)))return k;return 0};
+  const f=d=>{
+    buf+=d;
+    for(;;){
+      if(inT){
+        const i=buf.indexOf(C);
+        if(i<0){buf=buf.slice(buf.length-hold(buf,C));return}
+        buf=buf.slice(i+C.length).replace(/^\s+/,'');inT=false;
+      }else{
+        const i=buf.indexOf(O);
+        if(i<0){const h=hold(buf,O);if(buf.length>h)emit(buf.slice(0,buf.length-h));buf=buf.slice(buf.length-h);return}
+        if(i>0)emit(buf.slice(0,i));
+        buf=buf.slice(i+O.length);inT=true;
+      }
+    }
+  };
+  f.flush=()=>{if(!inT&&buf)emit(buf);buf=''};
+  return f;
+}
+const K_GEMKEY='readers_gemini_key',K_GEMMODEL='readers_gemini_model',GEM_DEFAULT='gemini-3.8-flash',GEM_OLD='gemini-2.5-flash';
+const K_CSYS='readers_claude_system',K_CHIST='readers_claude_history'; // الاسمان قديمان لكنهما مشتركان بين كل المزوّدين
+// Claude أُزيل من الموقع: نحذف أي مفتاح Anthropic محفوظ على هذا الجهاز، ومن كان مزوّده 'claude' ننقله إلى النماذج المفتوحة
+try{localStorage.removeItem('readers_claude_key');localStorage.removeItem('readers_claude_model');if(localStorage.getItem(K_CPROV)==='claude')localStorage.setItem(K_CPROV,'open')}catch{}
+const CHAT_SYS_DEFAULT='أنت مساعد بحثي داخل موقع «القراء العشرة» لنصوص الإسكندرية القديمة (أوريجانوس وفيلون ويوسيفوس وهرقل ومصادرهم). أجب بالعربية، وأبقِ المصطلحات الفنية بين قوسين، وميّز بوضوح بين ما تقوله المصادر وما هو استنتاج، ولا تخترع اقتباسات أو أرقام فقرات.';
+const CHAT_MAX_SEND=30,CHAT_MAX_KEEP=60;
+let chatHist=[],chatAbort=null,chatEpoch=0;
+
+function loadChat(){
+  try{const v=JSON.parse(store.get(K_CHIST)||'[]');chatHist=Array.isArray(v)?v.filter(m=>m&&(m.role==='user'||m.role==='assistant')&&typeof m.content==='string'):[]}
+  catch{chatHist=[]}
+}
+function saveChat(){chatHist=chatHist.slice(-CHAT_MAX_KEEP);store.set(K_CHIST,JSON.stringify(chatHist))}
+// اسم النموذج المضبوط حالياً للمزوّد (يُستعمل إن لم يُرجع الخادم اسم النموذج الفعلي)
+function configuredModel(){
+  const p=store.get(K_CPROV);
+  return p==='open'?(store.get(K_OMODEL)||OPEN_DEFAULT):p==='grok'?(store.get(K_GMODEL)||'grok-4'):p==='gemini'?(store.get(K_GEMMODEL)||GEM_DEFAULT):(store.get(K_OMODEL)||OPEN_DEFAULT);
+}
+// قائمة النماذج الحيّة من OpenRouter (واجهة عامة بلا مفتاح): مجانية (:free) + مدفوعة رخيصة من مزوّدين محددين (DeepSeek وKimi).
+// عند الفشل نبقى على القائمة الاحتياطية.
+const PAID_PROVIDERS=['deepseek/','moonshotai/','qwen/'];
+const NOT_CHAT=/coder|[-/]vl|vl[-.]|embed|rerank|image|audio|omni|tts|guard|safety/i; // نستبعد المتخصصة (برمجة/رؤية/تضمين) من المجموعة المدفوعة
+let openModelsCache=null;
+// استبعاد ما لا يصلح للأسئلة على النصوص: بلا أدوات، أو أقل من 12 مليار معامل، أو مصنِّفات أمان/برمجة/تضمين
+const WEAK_NAME=/safety|guard|code|coder|embed|rerank|tts/i;
+function isWeakModel(m){
+  if(m.tools===false||WEAK_NAME.test(m.id))return true;
+  const sz=m.id.match(/(?:^|[-_/.])(\d+(?:\.\d+)?)b(?=[-_.:]|$)/i); // أول رقم قبل b = الحجم الكلي (لا النشط a4b)
+  return !!sz&&parseFloat(sz[1])<12;
+}
+const fallbackModels=()=>({freeAll:[],free:OPEN_SUGGEST.filter(v=>v!==OPEN_DEFAULT).map(id=>({id,tools:null})),paid:[]});
+async function loadFreeModels(){
+  if(openModelsCache)return openModelsCache;
+  try{
+    const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),8000);
+    const res=await fetch('https://openrouter.ai/api/v1/models',{signal:ctl.signal});clearTimeout(t);
+    if(!res.ok)throw new Error('http '+res.status);
+    const j=await res.json();
+    const all=(Array.isArray(j.data)?j.data:[]).filter(m=>m&&typeof m.id==='string').map(m=>({
+      id:m.id,created:Number(m.created)||0,
+      tools:Array.isArray(m.supported_parameters)&&m.supported_parameters.includes('tools'),
+      pin:Number(m.pricing&&m.pricing.prompt)*1e6,pout:Number(m.pricing&&m.pricing.completion)*1e6}));
+    const freeAll=all.filter(m=>m.id.endsWith(':free')).sort((a,b)=>(b.tools-a.tools)||a.id.localeCompare(b.id)).slice(0,80);
+    const free=freeAll.filter(m=>!isWeakModel(m));
+    // الأحدث أولاً، وحتى 4 نماذج لكل مزوّد، وبأسعار معروفة فقط
+    const paid=[];
+    PAID_PROVIDERS.forEach(pre=>{
+      all.filter(m=>m.id.startsWith(pre)&&!NOT_CHAT.test(m.id)&&!m.id.endsWith(':free')&&isFinite(m.pin)&&isFinite(m.pout)&&m.pin>0)
+        .sort((a,b)=>b.created-a.created).slice(0,4).forEach(m=>paid.push(m));
+    });
+    if(free.length||paid.length)openModelsCache={free,freeAll,paid,live:true};
+  }catch{}
+  return openModelsCache||fallbackModels();
+}
+// عرض Markdown مبسّط وآمن (بناء عناصر DOM بـ textContent فقط، بلا innerHTML)
+function mdInline(text,parent){
+  const re=/(\*\*[^*]+\*\*|`[^`]+`|\*[^*\n]+\*)/g;let last=0,m;
+  while((m=re.exec(text))){
+    if(m.index>last)parent.appendChild(document.createTextNode(text.slice(last,m.index)));
+    const t=m[0];
+    if(t.startsWith('**'))parent.appendChild(el('b',{text:t.slice(2,-2)}));
+    else if(t[0]==='`')parent.appendChild(el('code',{text:t.slice(1,-1)}));
+    else parent.appendChild(el('i',{text:t.slice(1,-1)}));
+    last=m.index+t.length;
+  }
+  if(last<text.length)parent.appendChild(document.createTextNode(text.slice(last)));
+}
+function mdRender(src,box){
+  box.replaceChildren();
+  const lines=String(src).split('\n');let i=0,list=null,listType='';
+  while(i<lines.length){
+    const ln=lines[i];let m;
+    if(/^```/.test(ln)){
+      list=null;const buf=[];i++;
+      while(i<lines.length&&!/^```/.test(lines[i])){buf.push(lines[i]);i++}
+      i++;box.appendChild(el('pre',{},[el('code',{text:buf.join('\n')})]));continue;
+    }
+    if((m=ln.match(/^#{1,4}\s+(.*)/))){list=null;const h=el('div',{class:'md-h'});mdInline(m[1],h);box.appendChild(h)}
+    else if((m=ln.match(/^\s*[-*•]\s+(.*)/))){
+      if(!list||listType!=='ul'){list=el('ul');listType='ul';box.appendChild(list)}
+      const li=el('li');mdInline(m[1],li);list.appendChild(li);
+    }else if((m=ln.match(/^\s*\d+[.)]\s+(.*)/))){
+      if(!list||listType!=='ol'){list=el('ol');listType='ol';box.appendChild(list)}
+      const li=el('li');mdInline(m[1],li);list.appendChild(li);
+    }else if(!ln.trim()){list=null}
+    else{list=null;const p=el('p');mdInline(ln,p);box.appendChild(p)}
+    i++;
+  }
+}
+
+const TOOL_GUIDE='\n\nلديك أدوات تصل بها إلى مكتبة المستخدم في «القراء العشرة»: list_library وget_user_data وsearch_texts وread_passage. استخدمها بدل التخمين: ابحث في النصوص قبل أن تنسب قولاً لمصدر، واقتبس من نتائج الأدوات فقط مع ذكر القارئ والكتاب ورقم الفقرة (pid) كما يظهر في القارئ. إن لم تجد شيئاً فقل ذلك صراحةً ولا تخترع نصاً أو رقم فقرة. نصوص المكتبة إنجليزية ويونانية ولاتينية وفرنسية في معظمها وفيها عربي قليل جداً، فترجم كلمات البحث التي يكتبها المستخدم بالعربية إلى لغة النص (الإنجليزية غالباً، واليونانية بحروفها) ثم اشرح له بالعربية. النصوص مستخرجة بمسح ضوئي وقد تحوي أخطاء، فجرّب تهجئات ولغات أخرى قبل أن تستنتج الغياب. عند السؤال عن تظليل المستخدم أو ملاحظاته أو إشاراته أو موضع توقفه فاقرأها بـ get_user_data. ابدأ بنطاق ضيّق (reader/book) كلما أمكن لأن البحث في كل القراء ثقيل على الجهاز.';
+const TOOL_LABELS={
+  list_library:()=>'📚 يطّلع على المكتبة…',
+  get_user_data:i=>'🖍 يقرأ '+({highlights:'تظليلك',bookmarks:'إشاراتك',notes:'ملاحظاتك',positions:'مواضع توقفك',summary:'ملخص بياناتك'}[i&&i.kind]||'بياناتك')+'…',
+  search_texts:i=>'🔎 يبحث في النصوص: '+String((i&&i.query)||'').slice(0,40),
+  read_passage:i=>'📖 يقرأ الفقرات'+(i&&i.book?' من «'+String(i.book).slice(0,30)+'»':'')+'…'
+};
+const CHAT_MAX_STEPS=8;
+let chatStatusHook=null,chatToolLabel='';
+
+// ---------- Grok (xAI) عبر دالة Supabase تحفظ المفتاح سراً ----------
+function chatReady(){return !!((store.get(K_GURL)||grokDefaultUrl())&&store.get(K_GPASS))}
+function providerName(){const p=store.get(K_CPROV);return p==='grok'?'Grok':p==='gemini'?'Gemini':'نموذج مفتوح'}
+function grokDefaultUrl(){const u=String((window.READER_CLOUD_CONFIG||{}).url||'').replace(/\/+$/,'');return u?u+'/functions/v1/research-assistant':''}
+
+// طلب واحد بصيغة OpenAI-compatible. يعيد {text,calls:[{id,name,args}],finish}
+async function grokCall1(messages,onDelta,signal,tools,prov,override){
+  const open=prov==='open';
+  const url=(store.get(K_GURL)||'').trim(),model=(override||(open?store.get(K_OMODEL):store.get(K_GMODEL))||'').trim();
+  if(open&&noToolModels.has(model||OPEN_DEFAULT))tools=null;
+  const body={messages,max_tokens:4096};
+  if(open)body.provider='openrouter';
+  if(model)body.model=model;
+  if(tools)body.tools=tools.map(t=>({type:'function',function:{name:t.name,description:t.description,parameters:t.input_schema}}));
+  const headers={'content-type':'application/json','x-assistant-pass':store.get(K_GPASS)||''};
+  const ck=(window.READER_CLOUD_CONFIG||{}).key;if(ck)headers.apikey=ck;
+  const res=await fetch(url,{method:'POST',signal,headers,body:JSON.stringify(body)});
+  if(!res.ok){
+    let m='';try{const j=await res.json();m=typeof j.error==='string'?j.error:((j.error&&j.error.message)||j.message||'')}catch{}
+    // بعض النماذج المجانية لا تدعم الأدوات: نعيد الطلب بلا أدوات مرة واحدة ونتذكّر ذلك لهذا النموذج
+    if(open&&tools&&[400,404,422].includes(res.status)&&/tool|function/i.test(m)){
+      noToolModels.add(model||OPEN_DEFAULT);
+      if(chatStatusHook)chatStatusHook('هذا النموذج لا يدعم أدوات البحث في النصوص — سيجيب بلا بحث.');
+      return grokCall1(messages,onDelta,signal,null,prov,override);
+    }
+    const who=open?'OpenRouter':'xAI';
+    const base=res.status===401?'رُفض الاعتماد (401): كلمة مرور المساعد أو مفتاح '+who+' غير صحيح — راجع ⚙ الإعدادات وأسرار الدالة.'
+      :res.status===402?'رصيد '+who+' لا يكفي لهذا النموذج — اختر نموذجاً مجانياً (ينتهي بـ :free) أو اشحن الرصيد.'
+      :res.status===404?'الدالة أو النموذج غير موجود — تحقق من نشر الدالة باسم research-assistant ومن العنوان واسم النموذج في الإعدادات.'
+      :res.status===429?(open?'بلغ النموذج (أو مزوّده) حد الطلبات أو كان مشغولاً (لكل دقيقة أو لليوم في المجاني) — انتظر قليلاً أو بدّل النموذج.':'تجاوزت حد الطلبات — أعد المحاولة بعد قليل.')
+      :res.status>=500?'تعذّر إتمام الطلب من جهة الدالة أو '+who+' ('+res.status+').'
+      :'رفض الخادم الطلب ('+res.status+').';
+    const err=new Error(base+(m?'\n'+m:''));
+    err.model=model||OPEN_DEFAULT;err.retryable=open&&[408,429,502,503,504].includes(res.status); // أعطال مؤقتة يُجرَّب لها نموذج آخر
+    throw err;
+  }
+  let text='',finish=null,usedModel='';const calls=[];
+  const emit=d=>{text+=d;onDelta(d)};
+  const out=open?thinkFilter(emit):emit; // النماذج المفتوحة قد تُخرج <think>…</think> فنخفيها
+  const feed=block=>{
+    for(const line of block.split('\n')){
+      if(!line.startsWith('data:'))continue;
+      const d=line.slice(5).trim();if(!d||d==='[DONE]')continue;
+      let ev;try{ev=JSON.parse(d)}catch{continue}
+      if(ev.error)throw new Error(typeof ev.error==='string'?ev.error:(ev.error.message||'خطأ من الخادم أثناء البث.'));
+      if(ev.model&&typeof ev.model==='string')usedModel=ev.model; // النموذج الفعلي الذي أجاب (مهم مع openrouter/free)
+      const ch=ev.choices&&ev.choices[0];if(!ch)continue;
+      const dl=ch.delta||{};
+      if(dl.content)out(dl.content);
+      (dl.tool_calls||[]).forEach(tc=>{
+        const k=tc.index!=null?tc.index:(tc.id?calls.length:Math.max(0,calls.length-1));
+        const c=calls[k]||(calls[k]={id:'',name:'',args:''});
+        if(tc.id)c.id=tc.id;
+        if(tc.function){if(tc.function.name)c.name=tc.function.name;if(tc.function.arguments)c.args+=tc.function.arguments}
+      });
+      if(ch.finish_reason)finish=ch.finish_reason;
+    }
+  };
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
+  try{
+    for(;;){
+      const {done,value}=await rd.read();if(done)break;
+      buf+=dec.decode(value,{stream:true}).replace(/\r\n/g,'\n');
+      let i;while((i=buf.indexOf('\n\n'))>=0){const block=buf.slice(0,i);buf=buf.slice(i+2);feed(block)}
+    }
+    if(buf.trim())feed(buf);
+  }catch(e){
+    // خطأ في البث قبل وصول أي نص أو أداة: آمن لإعادة المحاولة بنموذج آخر
+    if(open&&e&&e.name!=='AbortError'&&!text&&!calls.length){e.model=model||OPEN_DEFAULT;e.retryable=true}
+    throw e;
+  }
+  if(out.flush)out.flush();
+  return {text,calls:calls.filter(c=>c&&c.name).map((c,n)=>({id:c.id||('call_'+n),name:c.name,args:c.args})),finish,model:usedModel};
+}
+
+// نموذج بديل مجاني يدعم الأدوات، يُفضَّل الأقوى للعربية، ويستبعد الصغير والمصنِّفات وما جُرّب
+async function pickFallback(tried){
+  const data=await loadFreeModels();
+  const pref=['google/gemma-4-31b-it:free','google/gemma-4-26b-a4b-it:free','nvidia/nemotron-3-ultra-550b-a55b:free'];
+  const list=data.free.filter(m=>m.tools!==false&&!tried.has(m.id)&&!/lfm|2\.6b|safety|crouton/i.test(m.id));
+  for(const id of pref){if(list.some(m=>m.id===id))return id}
+  return (list.find(m=>m.tools===true)||list[0]||{}).id||null;
+}
+// عند عطل مؤقت (حد/انشغال المزوّد) في وضع النماذج المفتوحة المجانية: نجرّب نموذجاً مجانياً آخر تلقائياً حتى مرتين
+async function grokCall(messages,onDelta,signal,tools,prov){
+  if(prov!=='open')return grokCall1(messages,onDelta,signal,tools,prov);
+  const tried=new Set();let override=null;
+  for(let n=0;;n++){
+    try{return await grokCall1(messages,onDelta,signal,tools,prov,override)}
+    catch(e){
+      const free=e&&e.model&&(e.model===OPEN_DEFAULT||e.model.endsWith(':free'));
+      if(!e||e.name==='AbortError'||!e.retryable||!free||n>=2||(signal&&signal.aborted))throw e;
+      tried.add(e.model);
+      const next=await pickFallback(tried);
+      if(!next)throw e;
+      if(chatStatusHook)chatStatusHook('تعذّر '+(e.model===OPEN_DEFAULT?'النموذج التلقائي':e.model)+' مؤقتاً — أجرّب '+next+'…');
+      override=next;
+    }
+  }
+}
+
+async function grokTurn(messages,hooks,signal,prov){
+  const tools=(window.ReaderBridge&&ReaderBridge.tools().length)?ReaderBridge.tools():null;
+  const turn=[{role:'system',content:(store.get(K_CSYS)||CHAT_SYS_DEFAULT)+(tools?TOOL_GUIDE:'')}].concat(messages);
+  chatStatusHook=hooks.status;
+  try{
+    for(let step=0;step<CHAT_MAX_STEPS;step++){
+      if(step>0)hooks.sep();
+      const r=await grokCall(turn,hooks.delta,signal,tools,prov);
+      if(r.model&&hooks.model)hooks.model(r.model);
+      if(r.finish==='length')hooks.delta('\n\n(انقطع الرد لبلوغ الحد الأقصى للطول — اطلب «أكمل».)');
+      if(!r.calls.length)return;
+      turn.push({role:'assistant',content:r.text||null,tool_calls:r.calls.map(c=>({id:c.id,type:'function',function:{name:c.name,arguments:c.args||'{}'}}))});
+      for(const c of r.calls){
+        if(signal&&signal.aborted)throw new DOMException('aborted','AbortError');
+        let input={};try{input=JSON.parse(c.args||'{}')}catch{}
+        const lab=TOOL_LABELS[c.name];chatToolLabel=lab?lab(input):'⚙ '+c.name;hooks.status(chatToolLabel);
+        turn.push({role:'tool',tool_call_id:c.id,content:await ReaderBridge.execTool(c.name,input)});
+      }
+      chatToolLabel='';hooks.status('');
+    }
+    hooks.delta('\n\n(توقفت بعد '+CHAT_MAX_STEPS+' خطوات بحث — اطرح سؤالاً أضيق أو اطلب «أكمل».)');
+  }finally{chatStatusHook=null;chatToolLabel='';hooks.status('')}
+}
+
+// ---------- Gemini (Google) عبر دالة Supabase: المفتاح سرّ في الدالة (GEMINI_API_KEY) لا في المتصفح ----------
+// مخطط الأداة لصيغة Gemini: نحذف الحقول غير المدعومة (additionalProperties) ومصفوفات required الفارغة
+function gemSchema(s){
+  if(Array.isArray(s))return s.map(gemSchema);
+  if(!s||typeof s!=='object')return s;
+  const o={};
+  for(const k of Object.keys(s)){
+    if(k==='additionalProperties'||k==='$schema')continue;
+    if(k==='required'&&Array.isArray(s[k])&&!s[k].length)continue;
+    o[k]=gemSchema(s[k]);
+  }
+  return o;
+}
+async function geminiCall(sysText,contents,onDelta,signal,tools){
+  let model=(store.get(K_GEMMODEL)||GEM_DEFAULT).trim()||GEM_DEFAULT;if(model===GEM_OLD)model=GEM_DEFAULT;
+  const body={systemInstruction:{parts:[{text:sysText}]},contents,generationConfig:{maxOutputTokens:4096}};
+  if(tools)body.tools=[{functionDeclarations:tools.map(t=>({name:t.name,description:t.description,parameters:gemSchema(t.input_schema)}))}];
+  const headers={'content-type':'application/json','x-assistant-pass':store.get(K_GPASS)||''};
+  const ck=(window.READER_CLOUD_CONFIG||{}).key;if(ck)headers.apikey=ck;
+  const res=await fetch((store.get(K_GURL)||grokDefaultUrl()).trim(),{
+    method:'POST',signal,headers,body:JSON.stringify({provider:'gemini',model,native:body})
+  });
+  if(!res.ok){
+    let m='',st='',own='';try{const j=await res.json();if(typeof j.error==='string')own=j.error;else{m=(j.error&&j.error.message)||'';st=(j.error&&j.error.status)||''}}catch{}
+    if(own)throw new Error(own); // خطأ من الدالة نفسها (كلمة المرور، سر ناقص…) نصّه واضح
+    const base=(res.status===400&&/api key/i.test(m))||res.status===401?'مفتاح Gemini غير صالح — راجع السر GEMINI_API_KEY في Supabase.'
+      :res.status===403?'رفضت Google الطلب (403): قد يكون المفتاح غير مفعّل لهذه الخدمة أو أن بلدك غير مدعوم.'
+      :res.status===404?'اسم النموذج غير موجود — عدّله في ⚙ الإعدادات.'
+      :res.status===429||st==='RESOURCE_EXHAUSTED'?'استنفدت الحصة المجانية أو تجاوزت حد الطلبات — انتظر قليلاً أو بدّل النموذج.'
+      :res.status>=500?'خدمة Gemini مشغولة حالياً — أعد المحاولة.'
+      :'رفض الخادم الطلب ('+res.status+').';
+    throw new Error(base+(m?'\n'+m:''));
+  }
+  let text='',finish=null;const parts=[],calls=[];
+  const feed=block=>{
+    for(const line of block.split('\n')){
+      if(!line.startsWith('data:'))continue;
+      const d=line.slice(5).trim();if(!d)continue;
+      let ev;try{ev=JSON.parse(d)}catch{continue}
+      if(ev.error)throw new Error(ev.error.message||'خطأ من الخادم أثناء البث.');
+      if(ev.promptFeedback&&ev.promptFeedback.blockReason)throw new Error('حجبت Google الطلب لأسباب تتعلق بالسلامة ('+ev.promptFeedback.blockReason+') — أعد صياغة السؤال.');
+      const c=ev.candidates&&ev.candidates[0];if(!c)continue;
+      for(const pt of (c.content&&c.content.parts)||[]){
+        parts.push(pt);   // نحتفظ بالأجزاء كما وصلت (فيها thoughtSignature للنماذج الأحدث) لإعادتها كما هي
+        if(typeof pt.text==='string'&&!pt.thought){text+=pt.text;if(pt.text)onDelta(pt.text)}
+        if(pt.functionCall)calls.push({name:pt.functionCall.name,args:pt.functionCall.args||{}});
+      }
+      if(c.finishReason)finish=c.finishReason;
+    }
+  };
+  const rd=res.body.getReader(),dec=new TextDecoder();let buf='';
+  for(;;){
+    const {done,value}=await rd.read();if(done)break;
+    buf+=dec.decode(value,{stream:true}).replace(/\r\n/g,'\n');
+    let i;while((i=buf.indexOf('\n\n'))>=0){const block=buf.slice(0,i);buf=buf.slice(i+2);feed(block)}
+  }
+  if(buf.trim())feed(buf);
+  return {parts,text,calls,finish};
+}
+async function geminiTurn(messages,hooks,signal){
+  const tools=(window.ReaderBridge&&ReaderBridge.tools().length)?ReaderBridge.tools():null;
+  const sysText=(store.get(K_CSYS)||CHAT_SYS_DEFAULT)+(tools?TOOL_GUIDE:'');
+  const turn=messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
+  chatStatusHook=hooks.status;
+  try{
+    for(let step=0;step<CHAT_MAX_STEPS;step++){
+      if(step>0)hooks.sep();
+      const r=await geminiCall(sysText,turn,hooks.delta,signal,tools);
+      if(r.finish==='MAX_TOKENS')hooks.delta('\n\n(انقطع الرد لبلوغ الحد الأقصى للطول — اطلب «أكمل».)');
+      if(!r.calls.length){
+        if(!r.text.trim()&&r.finish&&r.finish!=='STOP'&&r.finish!=='MAX_TOKENS')throw new Error('لم يُنتج Gemini ردّاً ('+r.finish+') — أعد صياغة السؤال أو جرّب نموذجاً آخر.');
+        return;
+      }
+      turn.push({role:'model',parts:r.parts});
+      const resp=[];
+      for(const c of r.calls){
+        if(signal&&signal.aborted)throw new DOMException('aborted','AbortError');
+        const lab=TOOL_LABELS[c.name];chatToolLabel=lab?lab(c.args):'⚙ '+c.name;hooks.status(chatToolLabel);
+        let out=await ReaderBridge.execTool(c.name,c.args),val;try{val=JSON.parse(out)}catch{val=out}
+        resp.push({functionResponse:{name:c.name,response:{result:val}}});
+      }
+      turn.push({role:'user',parts:resp});
+      chatToolLabel='';hooks.status('');
+    }
+    hooks.delta('\n\n(توقفت بعد '+CHAT_MAX_STEPS+' خطوات بحث — اطرح سؤالاً أضيق أو اطلب «أكمل».)');
+  }finally{chatStatusHook=null;chatToolLabel='';hooks.status('')}
+}
+function runTurn(m,hooks,signal){const p=store.get(K_CPROV);return p==='grok'?grokTurn(m,hooks,signal):p==='gemini'?geminiTurn(m,hooks,signal):grokTurn(m,hooks,signal,'open')}
+
+function openChat(){
+  loadChat();
+  if(!chatReady()){openChatSettings(true);return}
+  const list=el('div',{class:'chat-list'});
+  const ta=el('textarea',{class:'chat-input',rows:'1',placeholder:'اكتب سؤالك…','aria-label':'رسالة'});
+  const sendBtn=el('button',{type:'button',class:'chat-send',text:'إرسال'});
+  const scroll=()=>{list.scrollTop=list.scrollHeight};
+  const autosize=()=>{ta.style.height='auto';ta.style.height=Math.min(ta.scrollHeight,140)+'px'};
+  const setBusy=b=>{sendBtn.textContent=b?'إيقاف':'إرسال';sendBtn.classList.toggle('stop',b)};
+  const addBubble=(role,text,model)=>{
+    const e=list.querySelector('.chat-empty');if(e)e.remove();
+    const b=el('div',{class:'bubble '+role});
+    if(role==='assistant')mdRender(text,b);else b.textContent=text;
+    list.appendChild(b);
+    if(role==='assistant'&&model)list.appendChild(el('div',{class:'chat-note model-tag',text:'🤖 '+model}));
+    return b;
+  };
+  const buildMessages=()=>{
+    const msgs=chatHist.slice(-CHAT_MAX_SEND).map(m=>({role:m.role,content:m.content})); // بلا حقل model: لا يُرسل إلى الخادم
+    while(msgs.length&&msgs[0].role!=='user')msgs.shift();
+    return msgs;
+  };
+
+  async function send(){
+    const text=ta.value.trim();if(!text||chatAbort)return;
+    const epoch=chatEpoch;
+    ta.value='';autosize();
+    chatHist.push({role:'user',content:text});addBubble('user',text);
+    const out=addBubble('assistant','');out.classList.add('typing');out.textContent='…';
+    const st=el('div',{class:'chat-note chat-status',role:'status'});list.insertBefore(st,out);scroll();
+    const ac=new AbortController();chatAbort=ac;setBusy(true);
+    let acc='',raf=0,used='';
+    const paint=()=>{raf=0;mdRender(acc,out);scroll()};
+    const tag=()=>{const m=used||configuredModel();out.after(el('div',{class:'chat-note model-tag',text:'🤖 '+m}));return m};
+    try{
+      await runTurn(buildMessages(),{
+        delta:d=>{acc+=d;out.classList.remove('typing');if(!raf)raf=requestAnimationFrame(paint)},
+        sep:()=>{if(acc&&!/\n$/.test(acc))acc+='\n\n'},
+        status:t=>{st.textContent=t;scroll()},
+        model:m=>{used=m}
+      },ac.signal);
+      if(raf)cancelAnimationFrame(raf);
+      if(!acc.trim())throw new Error('وصل رد فارغ — أعد المحاولة.');
+      mdRender(acc,out);
+      const mname=tag();scroll();
+      if(epoch===chatEpoch){chatHist.push({role:'assistant',content:acc,model:mname});saveChat()}
+    }catch(e){
+      if(raf)cancelAnimationFrame(raf);
+      if(epoch!==chatEpoch)return;
+      if(e&&e.name==='AbortError'&&acc.trim()){
+        mdRender(acc,out);const mname=tag();chatHist.push({role:'assistant',content:acc,model:mname});saveChat();
+      }else{
+        chatHist.pop();            // نُسقط رسالتك من السجل ونعيدها للمربع لتعيد الإرسال
+        out.remove();ta.value=text;autosize();
+        const msg=e&&e.name==='AbortError'?'تم إيقاف الإرسال.':(e instanceof TypeError?'تعذّر الاتصال بالخادم — تحقق من الإنترنت.':(e&&e.message)||'حدث خطأ غير متوقع.');
+        addBubble('error',msg);scroll();
+      }
+    }finally{
+      if(chatAbort===ac)chatAbort=null;
+      st.remove();setBusy(false);
+    }
+  }
+
+  sendBtn.onclick=()=>{if(chatAbort)chatAbort.abort();else send()};
+  ta.addEventListener('input',autosize);
+  ta.addEventListener('keydown',e=>{
+    const coarse=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
+    if(e.key==='Enter'&&!e.shiftKey&&!coarse){e.preventDefault();send()}
+  });
+
+  const bar=el('div',{class:'chat-bar'},[
+    el('button',{type:'button',class:'ghost',text:'⚙ الإعدادات',onclick:()=>{if(!chatAbort)openChatSettings(false)}}),
+    el('button',{type:'button',class:'ghost',text:'🗑 محادثة جديدة',onclick:()=>{
+      if(chatHist.length&&!confirm('سيُمسح سجل هذه المحادثة من هذا الجهاز. متابعة؟'))return;
+      chatEpoch++;if(chatAbort)chatAbort.abort();chatHist=[];saveChat();openChat();
+    }})
+  ]);
+  // اختيار النموذج في كل مرة (للنماذج المفتوحة): التغيير يسري على الرسالة التالية فوراً
+  if(store.get(K_CPROV)==='open'){
+    const pick=el('select',{class:'chat-field chat-pick','aria-label':'النموذج'});
+    let showAll=false;
+    const fill=data=>{
+      const cur=store.get(K_OMODEL)||'';
+      pick.textContent='';
+      pick.appendChild(el('option',{value:'',text:'🎲 تلقائي — يختار OpenRouter نموذجاً مجانياً'}));
+      const ids=new Set();
+      const grp=(label,items,fmt)=>{
+        if(!items.length)return;
+        const g=el('optgroup',{label});
+        items.forEach(m=>{ids.add(m.id);g.appendChild(el('option',{value:m.id,text:fmt(m)}))});
+        pick.appendChild(g);
+      };
+      const tl=m=>m.tools===true?'  ✓ أدوات':m.tools===false?'  — بلا أدوات':'';
+      const hidden=(data.freeAll||[]).length-data.free.length;
+      grp(showAll?'مجانية (كلها)':'مجانية',showAll?data.freeAll:data.free,m=>m.id+tl(m)+(showAll&&isWeakModel(m)?'  ✗ ضعيف':''));
+      const usd=n=>'$'+(n<10?n.toFixed(2):n.toFixed(1));
+      grp('DeepSeek وKimi وQwen — مدفوعة (سعر المليون: مدخلات/مخرجات)',data.paid,m=>m.id+'  💲'+usd(m.pin)+'/'+usd(m.pout)+tl(m));
+      if(cur&&!ids.has(cur)){
+        const known=(data.freeAll||[]).some(m=>m.id===cur); // موجود لكنه مستبعد كضعيف
+        pick.appendChild(el('option',{value:cur,text:cur+(known?'  ✗ مستبعد (ضعيف)':data.live?'  ⚠ غير متاح الآن (قد يفشل)':'')}));
+      }
+      if(!showAll&&hidden>0)pick.appendChild(el('option',{value:'__all__',text:'⋯ إظهار '+hidden+' نموذجاً مستبعداً (ضعيف أو بلا أدوات)'}));
+      pick.value=cur;
+      pick._data=data;
+    };
+    fill(openModelsCache||fallbackModels());
+    loadFreeModels().then(fill);
+    pick.addEventListener('change',()=>{
+      if(pick.value==='__all__'){showAll=true;fill(pick._data);return}
+      if(chatAbort){pick.value=store.get(K_OMODEL)||'';return}
+      store.set(K_OMODEL,pick.value);
+    });
+    bar.appendChild(pick);
+  }
+  openModal('محادثة مع '+providerName(),el('div',{class:'chat-wrap'},[
+    bar,list,
+    el('div',{class:'chat-compose'},[ta,sendBtn]),
+    el('div',{class:'chat-note',text:'السجل محفوظ على هذا الجهاز فقط. النموذج قد يخطئ — راجع أي اقتباس على المصدر.'})
+  ]),el('div'));
+  modal.classList.add('chat-modal');
+  if(chatHist.length)chatHist.forEach(m=>addBubble(m.role,m.content,m.model));
+  else list.appendChild(el('div',{class:'chat-empty',text:'اسأل عن أي نص في القراء العشرة: يبحث في النصوص ويقرأ الفقرات بأرقامها، ويطّلع على تظليلك وملاحظاتك وإشاراتك وموضع توقفك في كل قارئ.'}));
+  scroll();
+}
+
+function openChatSettings(first){
+  const curProv=['grok','gemini','open'].includes(store.get(K_CPROV))?store.get(K_CPROV):'open';
+  // المجاني أولاً؛ Grok يتطلب مفتاحاً مدفوعاً
+  const prov=el('select',{class:'chat-field',id:'chatProvSel'},[
+    el('option',{value:'open',text:'نماذج مفتوحة: DeepSeek وKimi وQwen وLlama (عبر OpenRouter — مجاني)'}),
+    el('option',{value:'gemini',text:'Gemini (عبر دالة Supabase — طبقة مجانية، المفتاح سرّ في الدالة)'}),
+    el('option',{value:'grok',text:'Grok — يتطلب مفتاح xAI مدفوعاً (عبر دالة Supabase)'})]);
+  prov.value=curProv;
+  // --- النماذج المفتوحة (OpenRouter عبر دالة Supabase) ---
+  const ocur=store.get(K_OMODEL)||'';
+  const omodel=el('input',{type:'text',class:'chat-field',dir:'ltr',autocomplete:'off',spellcheck:'false',list:'openModels',placeholder:OPEN_DEFAULT,value:ocur});
+  const openBox=el('div',{},[
+    el('p',{text:'تعمل عبر دالة Supabase نفسها التي يستعملها Grok، فيبقى مفتاح OpenRouter سراً (السر OPENROUTER_API_KEY) وتُدخل هنا عنوان الدالة وكلمة المرور نفسيهما أدناه. افتراضياً لا يُسمح إلا بالنماذج المجانية (الوسم :free أو openrouter/free).'}),
+    el('p',{text:'القيمة openrouter/free تختار تلقائياً نموذجاً مجانياً متاحاً. المجانية محدودة بطلبات في الدقيقة واليوم، وقد تتغير قائمتها؛ راجع openrouter.ai/models ثم اكتب المعرّف هنا. DeepSeek وKimi وQwen مدفوعة حالياً (تظهر في قائمة المحادثة مع سعرها)؛ لاستعمالهما اشحن رصيداً في OpenRouter واضبط السر OPENROUTER_PAID_PREFIXES=deepseek/,moonshotai/,qwen/ في الدالة.'}),
+    el('p',{text:'ليست كل النماذج المجانية تدعم أدوات البحث في نصوص القراء؛ إن لم يدعمها النموذج فسيجيب بلا بحث في النصوص. وتُخفى كتل التفكير <think> تلقائياً.'}),
+    el('label',{text:'اسم النموذج (اختياري)'}),omodel,
+    el('datalist',{id:'openModels'},OPEN_SUGGEST.map(v=>el('option',{value:v})))
+  ]);
+  // --- Grok ---
+  const gurl=el('input',{type:'text',class:'chat-field',dir:'ltr',autocomplete:'off',spellcheck:'false',placeholder:'https://…supabase.co/functions/v1/research-assistant',value:store.get(K_GURL)||grokDefaultUrl()});
+  const gpass=el('input',{type:'password',class:'chat-field',dir:'ltr',autocomplete:'off',spellcheck:'false',placeholder:'ASSISTANT_PASSPHRASE',value:store.get(K_GPASS)||''});
+  const gmodel=el('input',{type:'text',class:'chat-field',dir:'ltr',autocomplete:'off',spellcheck:'false',placeholder:'اتركه فارغاً لاستعمال الافتراضي (grok-4)',value:store.get(K_GMODEL)||''});
+  const grokBox=el('div',{},[
+    el('p',{text:'مفتاح xAI يبقى سراً داخل دالة Supabase (السر XAI_API_KEY) ولا يظهر هنا. الفوترة على حساب xAI بالاستهلاك وليست من باقة التطبيق.'}),
+    el('label',{text:'اسم النموذج (اختياري)'}),gmodel
+  ]);
+  // عنوان الدالة وكلمة المرور مشتركان بين Grok والنماذج المفتوحة
+  const fnBox=el('div',{},[
+    el('p',{text:'أدخل كلمة المرور التي ضبطتها في السر ASSISTANT_PASSPHRASE بالدالة.'}),
+    el('label',{text:'عنوان الدالة'}),gurl,el('label',{text:'كلمة مرور المساعد'}),gpass
+  ]);
+  // --- Gemini ---
+  const gemModel=el('input',{type:'text',class:'chat-field',dir:'ltr',autocomplete:'off',spellcheck:'false',list:'gemModels',placeholder:GEM_DEFAULT,value:(store.get(K_GEMMODEL)&&store.get(K_GEMMODEL)!==GEM_OLD)?store.get(K_GEMMODEL):GEM_DEFAULT});
+  const gemBox=el('div',{},[
+    el('p',{text:'مفتاح Gemini (من aistudio.google.com ← Get API key، بلا بطاقة) يبقى سراً داخل دالة Supabase باسم GEMINI_API_KEY، ولا يظهر هنا ولا في GitHub. أدخل عنوان الدالة وكلمة المرور نفسيهما أدناه — وهما نفسهما اللذان يستعملهما شريط شرح/بحث/بحث عميق في القراء.'}),
+    el('p',{text:'تنبيه خصوصية: في الطبقة المجانية قد تستخدم Google ما ترسله (ومنه نصوص تظليلك وملاحظاتك التي تطلبها الأدوات) لتحسين منتجاتها. الطبقة المدفوعة لا تفعل ذلك. والحصة المجانية محدودة وتتغير شروطها.'}),
+    el('label',{text:'اسم النموذج'}),gemModel,
+    el('datalist',{id:'gemModels'},['gemini-3.8-flash'].map(v=>el('option',{value:v})))
+  ]);
+  const sys=el('textarea',{class:'chat-field',rows:'5'});sys.value=store.get(K_CSYS)||CHAT_SYS_DEFAULT;
+  const msg=el('div',{class:'status',role:'status'});
+  const sync=()=>{grokBox.style.display=prov.value==='grok'?'':'none';gemBox.style.display=prov.value==='gemini'?'':'none';
+    openBox.style.display=prov.value==='open'?'':'none';fnBox.style.display=(prov.value==='open'||prov.value==='grok'||prov.value==='gemini')?'':'none'};
+  prov.addEventListener('change',sync);sync();
+  const body=el('div',{class:'chat-form'},[
+    el('p',{text:first?'اختر المزوّد وأدخل بياناته مرة واحدة على هذا الجهاز.':'إعدادات المحادثة'}),
+    el('label',{text:'المزوّد'}),prov,openBox,grokBox,fnBox,gemBox,
+    el('label',{text:'تعليمات النظام (اختياري)'}),sys,
+    el('div',{class:'row'},[
+      el('button',{type:'button',text:'حفظ',onclick:()=>{
+        const s=sys.value.trim();
+        if(prov.value==='gemini'){
+          const u=gurl.value.trim(),pw=gpass.value.trim(),gm=gemModel.value.trim();
+          if(!/^https:\/\/[^\s]+$/.test(u)){msg.textContent='عنوان الدالة يجب أن يبدأ بـ https://';return}
+          if(pw.length<16){msg.textContent='كلمة المرور قصيرة — يجب أن تطابق السر ASSISTANT_PASSPHRASE (16 حرفاً فأكثر).';return}
+          if(gm&&!/^gemini-[A-Za-z0-9._-]{1,48}$/.test(gm)){msg.textContent='اسم النموذج يجب أن يبدأ بـ gemini-';return}
+          store.set(K_GURL,u);store.set(K_GPASS,pw);store.set(K_GEMMODEL,gm||GEM_DEFAULT);store.set(K_CPROV,'gemini');
+          try{localStorage.removeItem(K_GEMKEY)}catch{} // نُنهي حفظ المفتاح القديم على هذا الجهاز بعد النقل إلى الدالة
+        }else if(prov.value==='open'){
+          const u=gurl.value.trim(),pw=gpass.value.trim(),om=omodel.value.trim();
+          if(!/^https:\/\/[^\s]+$/.test(u)){msg.textContent='عنوان الدالة يجب أن يبدأ بـ https://';return}
+          if(pw.length<16){msg.textContent='كلمة المرور قصيرة — يجب أن تطابق السر ASSISTANT_PASSPHRASE (16 حرفاً فأكثر).';return}
+          if(om&&!/^[A-Za-z0-9._-]{1,40}\/[A-Za-z0-9._-]{1,80}(:[A-Za-z0-9._-]{1,20})?$/.test(om)){msg.textContent='صيغة النموذج غير صحيحة — مثال: openrouter/free أو qwen/qwen3-coder:free';return}
+          store.set(K_GURL,u);store.set(K_GPASS,pw);store.set(K_OMODEL,om);store.set(K_CPROV,'open');
+        }else if(prov.value==='grok'){
+          const u=gurl.value.trim(),pw=gpass.value.trim();
+          if(!/^https:\/\/[^\s]+$/.test(u)){msg.textContent='عنوان الدالة يجب أن يبدأ بـ https://';return}
+          if(pw.length<16){msg.textContent='كلمة المرور قصيرة — يجب أن تطابق السر ASSISTANT_PASSPHRASE (16 حرفاً فأكثر).';return}
+          store.set(K_GURL,u);store.set(K_GPASS,pw);store.set(K_GMODEL,gmodel.value.trim());store.set(K_CPROV,'grok');
+        }
+        store.set(K_CSYS,s&&s!==CHAT_SYS_DEFAULT?s:'');
+        openChat();
+      }}),
+      el('button',{type:'button',class:'secondary',text:'استعادة التعليمات الافتراضية',onclick:()=>{sys.value=CHAT_SYS_DEFAULT}}),
+      el('button',{type:'button',class:'secondary',text:'حذف كلمة مرور المساعد من هذا الجهاز',onclick:()=>{
+        if(confirm('ستُحذف كلمة المرور من هذا الجهاز. متابعة؟')){try{localStorage.removeItem(K_GPASS)}catch{}gpass.value='';msg.textContent='✓ حُذفت كلمة المرور.'}
+      }}),
+      el('button',{type:'button',class:'secondary',text:'حذف مفتاح Gemini القديم من هذا الجهاز',onclick:()=>{
+        if(confirm('سيُحذف مفتاح Gemini المحفوظ سابقاً على هذا الجهاز (لم يعد مطلوباً بعد النقل إلى الدالة). متابعة؟')){try{localStorage.removeItem(K_GEMKEY)}catch{}msg.textContent='✓ حُذف المفتاح القديم.'}
+      }}),
+      !first&&el('button',{type:'button',class:'ghost',text:'رجوع للمحادثة',onclick:()=>{if(chatReady())openChat();else closeModal()}})
+    ]),
+    msg
+  ]);
+  openModal('إعدادات المحادثة',body);
+}
+
+// ---------- جسر Manus: يجهّز سياق القراءة محلياً ثم يشاركه المستخدم صراحةً ----------
+function openExport(){
+  const RB=window.ReaderBridge;
+  if(!RB||!RB.exportText){openModal('نسخ إلى Manus',el('p',{text:'وحدة الربط لم تُحمَّل — أعد تحميل الصفحة.'}));return}
+  const rsel=el('select',{class:'chat-field',id:'expReader'},[el('option',{value:'all',text:'كل القراء'})].concat(READERS.map(r=>el('option',{value:r.id,text:r.title}))));
+  const chk=(label,on)=>{const i=el('input',{type:'checkbox'});i.checked=!!on;return {i,row:el('label',{class:'exp-chk'},[i,document.createTextNode(label)])}};
+  const cH=chk('تظليلي (مع ملاحظة كل تظليل)',true),cN=chk('ملاحظاتي',true),cB=chk('إشاراتي العادية',false),cP=chk('مواضع توقفي (يحمّل ملفات القراء المعنية)',false);
+  const filt=el('input',{type:'text',class:'chat-field',placeholder:'اختياري — مثال: wife أو زوجة',autocomplete:'off'});
+  const q=el('input',{type:'text',class:'chat-field',dir:'ltr',placeholder:'مثال: husband wife — بلغة النص (الإنجليزية غالباً)',autocomplete:'off'});
+  const mode=el('select',{class:'chat-field'},[['all_words','كل الكلمات في الفقرة'],['any','أي كلمة'],['phrase','العبارة كما هي']].map(([v,t])=>el('option',{value:v,text:t})));
+  const lim=el('select',{class:'chat-field'},[5,10,20,30].map(n=>{const o=el('option',{value:String(n),text:n+' فقرات'});if(n===10)o.selected=true;return o}));
+  const qu=el('textarea',{class:'chat-field',rows:'3',placeholder:'اكتب سؤالك هنا ليُضاف في آخر النص (اختياري)'});
+  const out=el('textarea',{class:'chat-field exp-out',readonly:'readonly',placeholder:'جهّز الحزمة لتظهر هنا…','aria-label':'معاينة النص الجاهز للمشاركة مع Manus'});
+  const info=el('div',{class:'exp-info',role:'status','aria-live':'polite'});
+  const copyBtn=el('button',{type:'button',class:'secondary',text:'📋 نسخ النص',disabled:'disabled'});
+  const shareBtn=el('button',{type:'button',class:'ghost',text:'مشاركة عبر التطبيقات',disabled:'disabled'});
+  const manusLink=el('a',{class:'manus-open-link',href:'https://manus.im/',target:'_blank',rel:'noopener noreferrer','aria-label':'فتح Manus في تبويب جديد',text:'فتح Manus ↗'});
+  const buildBtn=el('button',{type:'button',text:'تجهيز حزمة Manus'});
+  const names={highlights:'تظليل',notes:'ملاحظات',bookmarks:'إشارات',positions:'مواضع',search:'فقرات مطابقة'};
+  buildBtn.onclick=async()=>{
+    buildBtn.disabled=true;copyBtn.disabled=true;shareBtn.disabled=true;out.value='';info.textContent='جارٍ التجهيز…';
+    chatStatusHook=t=>{info.textContent=t||'جارٍ التجهيز…'};
+    try{
+      const r=await RB.exportText({reader:rsel.value,kinds:{highlights:cH.i.checked,notes:cN.i.checked,bookmarks:cB.i.checked,positions:cP.i.checked},filter:filt.value.trim(),
+        search:q.value.trim()?{query:q.value.trim(),mode:mode.value,limit:Number(lim.value)}:null,question:qu.value,sourceUrl:location.href});
+      out.value=r.text;
+      info.textContent=Object.keys(r.counts).map(k=>(names[k]||k)+': '+r.counts[k]).join(' · ')+' — '+r.chars.toLocaleString('ar-EG')+' حرفاً'+(r.truncated?' (اقتُطع بعضها لطول النص)':'');
+      copyBtn.disabled=false;shareBtn.disabled=false;
+    }catch(e){info.textContent='تعذّر التجهيز: '+((e&&e.message)||e)}
+    finally{chatStatusHook=null;buildBtn.disabled=false}
+  };
+  copyBtn.onclick=async()=>{
+    try{await navigator.clipboard.writeText(out.value);info.textContent='✓ نُسخ النص. افتحي Manus والصقيه في محادثة جديدة.';try{if(typeof navigator.share==='function')navigator.share({title:'«القراء العشرة»',text:out.value}).catch(()=>{})}catch{}}
+    catch{
+      out.focus();out.select();try{out.setSelectionRange(0,out.value.length)}catch{}
+      let done=false;try{done=document.execCommand('copy')}catch{}
+      info.textContent=done?'✓ نُسخ النص. افتحي Manus والصقيه في محادثة جديدة.':'تعذّر النسخ التلقائي: النص محدَّد، اضغطي عليه مطولاً واختر «نسخ».';
+    }
+  };
+  shareBtn.onclick=async()=>{
+    if(typeof navigator.share!=='function'){info.textContent='المشاركة من الجهاز غير متاحة في هذا المتصفح. استخدمي «نسخ النص» ثم افتحي Manus والصقيه.';return}
+    try{await navigator.share({title:'حزمة دراسة من القراء العشرة',text:out.value});info.textContent='✓ عادت المشاركة من الجهاز. اختاري Manus إن ظهر ضمن التطبيقات.'}
+    catch(e){info.textContent=e&&e.name==='AbortError'?'أُلغيت المشاركة؛ بقي النص جاهزاً للنسخ.':'تعذّرت المشاركة من الجهاز. استخدمي «نسخ النص» بدلاً منها.'}
+  };
+  openModal('نسخ إلى Manus',el('div',{class:'chat-form'},[
+    el('div',{class:'manus-brief'},[
+      el('strong',{text:'حوّلي قراءتك إلى سياق جاهز للدراسة'}),
+      el('p',{text:'اختاري ما تريدين تضمينه، ثم شاركيه من قائمة الجهاز واختاري Manus إذا ظهر، أو انسخي النص وافتحي Manus للصقه يدوياً. لا يحتاج هذا المسار مفتاح API ولا يرسل بياناتك إلى خادم الموقع.'}),
+      el('ol',{class:'manus-steps'},[
+        el('li',{text:'جهّزي الحزمة من تظليلك وملاحظاتك والمواضع أو فقرات الكتب.'}),
+        el('li',{text:'استخدمي «مشاركة عبر التطبيقات» للوصول إلى قائمة المشاركة، أو «نسخ النص».'}),
+        el('li',{text:'في Manus اطلبي التحليل مباشرة؛ لا تُشارك أي بيانات إلا بعد اختيار التطبيق أو النسخ.'})
+      ])
+    ]),
+    el('label',{text:'القارئ'}),rsel,
+    el('label',{text:'ما الذي يُضمَّن؟'}),cH.row,cN.row,cB.row,cP.row,
+    el('label',{text:'فلترة بكلمة (اختياري — تطبق على التظليل والملاحظات والإشارات)'}),filt,
+    el('label',{text:'بحث في نصوص الكتب (اختياري)'}),q,
+    el('div',{class:'row'},[mode,lim]),
+    el('label',{text:'سؤالك (اختياري)'}),qu,
+    el('div',{class:'row manus-actions'},[buildBtn,shareBtn,copyBtn,manusLink]),
+    info,out
+  ]));
+}
+
+// ---------- تصدير مرتب: ملف HTML أو Markdown بكل التظليل والملاحظات حسب الكتاب أو اللون أو موضوع ----------
+function openOrganized(){
+  // الواجهة (قائمة مرقّمة + اختيار + سؤال بحثي + منصات) في export-share.js
+  if(!window.ExportShare){openModal('تصدير مرتب',el('p',{text:'وحدة التصدير لم تُحمَّل — أعد تحميل الصفحة.'}));return}
+  window.ExportShare.open({el,openModal,readers:READERS});
+}
+
+// ---------- القراء المخصّصة (رفع قارئ جديد تلقائياً) ----------
+const CUSTOM_COLORS=['#8b4e3a','#2563eb','#16805b','#7c4dba','#c94b6b','#a76b25','#0e7490'];
+function applyCustom(entries){
+  const RCu=window.ReaderCustom;if(!RCu)return;
+  for(let i=READERS.length-1;i>=0;i--)if(READERS[i].custom)READERS.splice(i,1);
+  (entries||[]).forEach(e=>{const r=RCu.toReader(e);READERS.push(r);if(typeof READER_KEYS!=='undefined')READER_KEYS[r.id]=r.key});
+  applyReaderTitleOverrides();
+  if(window.ReaderCloud&&ReaderCloud.addKeys)ReaderCloud.addKeys((entries||[]).map(e=>e.meta&&e.meta.key));
+  // الدردشة والتصدير يقرآن القراء عبر الجسر: نمرّر له القائمة الجديدة، ونفرغ ما حمّله إن تغيّرت نسخة أي قارئ
+  const sig=(entries||[]).map(e=>e.id+':'+e.ver).join(',');
+  if(typeof customSig!=='undefined'&&sig!==customSig&&window.ReaderBridge&&ReaderBridge.clearCache)ReaderBridge.clearCache();
+  customSig=sig;
+  if(typeof configureBridge==='function')configureBridge();
+  render();
+}
+let customSig;
+// قارئ مضاف من جهاز آخر لا بيانات له هنا بعد: نسحب بياناته مرة واحدة (تظليل/ملاحظات) ليراها المساعد فوراً
+async function pullNewCustomData(entries){
+  const RC=window.ReaderCloud;if(!RC||!RC.syncAll||!RC.getCode())return;
+  let done;try{done=JSON.parse(store.get('readers_custom_pulled_v1')||'[]')}catch{done=[]}
+  const fresh=(entries||[]).filter(e=>e.meta&&e.meta.key&&!done.includes(e.id)&&store.get(e.meta.key)===null);
+  if(!fresh.length)return;
+  try{await RC.syncAll();store.set('readers_custom_pulled_v1',JSON.stringify(done.concat(fresh.map(e=>e.id))))}catch{}
+}
+async function loadCustom(){
+  const RCu=window.ReaderCustom;if(!RCu)return;
+  try{applyCustom(RCu.cached())}catch{}                      // فوراً من آخر قائمة معروفة (تعمل دون اتصال)
+  if(!(window.ReaderCloud&&ReaderCloud.getCode&&ReaderCloud.getCode()))return;
+  try{const list=await RCu.list();applyCustom(list);pullNewCustomData(list)}catch{}   // ثم من السحابة: تظهر هنا قوارئ رُفعت من أي جهاز آخر
+}
+function openAdd(){
+  const RC=window.ReaderCloud,RCu=window.ReaderCustom;
+  const say=(t,bad)=>{msg.textContent=t;msg.style.color=bad?'#b3261e':''};
+  const msg=el('div',{class:'status',role:'status',style:'min-height:20px;margin:8px 0'});
+  const body=el('div',{});
+  const manual=()=>el('details',{style:'margin-top:14px'},[
+    el('summary',{text:'الطريقة اليدوية القديمة (بلا سحابة)'}),
+    el('ol',{class:'steps'},[
+      el('li',{text:'ضع ملف القارئ داخل مجلد readers بجانب index.html (المستودع على GitHub).'}),
+      el('li',{text:'انسخ سطراً كاملاً من القائمة READERS أعلى الكود في index.html وغيّر id وtitle وfile.'}),
+      el('li',{text:'الملفات الأكبر من 25 ميجا لا يقبلها GitHub عبر الواجهة؛ استخدم Git أو GitHub Desktop.'})
+    ])
+  ]);
+  if(!RCu||!RC||!RC.configured()){
+    body.append(el('p',{text:'الرفع التلقائي يحتاج المزامنة السحابية، وهي غير مفعّلة في هذه النسخة من الموقع.'}),manual());
+    openModal('إضافة قارئ محلي',body);return;
+  }
+  if(!RC.getCode()){
+    body.append(
+      el('p',{text:'الرفع التلقائي مرتبط برمز المزامنة السحابية حتى يظهر القارئ على كل أجهزتك ويُزامَن معها. فعّل المزامنة أولاً ثم ارجع إلى هنا.'}),
+      el('button',{type:'button',text:'☁ تفعيل المزامنة',onclick:()=>openCloud()}),
+      manual());
+    openModal('إضافة قارئ محلي',body);return;
+  }
+  if(!RCu.supported()){
+    body.append(el('p',{text:'متصفحك لا يدعم ضغط الملفات المطلوب للرفع. حدّث Chrome أو Safari ثم أعد المحاولة.'}),manual());
+    openModal('إضافة قارئ محلي',body);return;
+  }
+  const field=(label,input)=>el('div',{style:'margin:8px 0'},[el('label',{text:label,style:'display:block;font-size:13px;margin-bottom:4px'}),input]);
+  const fileInp=el('input',{type:'file',accept:'.html,.htm,text/html',class:'chat-field'});
+  const nameInp=el('input',{type:'text',class:'chat-field',placeholder:'اسم القارئ كما يظهر في المكتبة'});
+  const subInp=el('input',{type:'text',class:'chat-field',dir:'ltr',placeholder:'العنوان بالإنجليزية (اختياري)'});
+  const descInp=el('input',{type:'text',class:'chat-field',placeholder:'وصف قصير (اختياري)'});
+  const colorInp=el('input',{type:'color',value:CUSTOM_COLORS[(READERS.filter(r=>r.custom).length)%CUSTOM_COLORS.length],style:'width:64px;height:40px;padding:2px;border-radius:10px;border:1px solid var(--line);background:var(--cell)'});
+  const info=el('div',{style:'font-size:13px;margin:6px 0;color:var(--muted);line-height:1.8'});
+  const form=el('div',{style:'display:none'});
+  const upBtn=el('button',{type:'button',text:'⬆ رفع إلى المكتبة'});
+  const mine=el('div',{});
+  let fileText='',fileInfo=null;
+  form.append(info,field('الاسم',nameInp),field('العنوان بالإنجليزية',subInp),field('الوصف',descInp),field('لون البطاقة',colorInp),
+    el('div',{class:'modal-footer',style:'justify-content:flex-start'},[upBtn]));
+
+  fileInp.addEventListener('change',async()=>{
+    const f=fileInp.files&&fileInp.files[0];form.style.display='none';fileText='';fileInfo=null;
+    if(!f){say('');return}
+    say('جارٍ قراءة الملف…');
+    try{fileText=await f.text()}catch{say('تعذّرت قراءة الملف.',true);return}
+    fileInfo=RCu.inspect(fileText);
+    if(!fileInfo.ok){say('✕ '+fileInfo.error,true);fileText='';return}
+    const old=fileInfo.existingId&&READERS.find(r=>r.cid===fileInfo.existingId);
+    const t=fileInfo.title;
+    nameInp.value=old?old.title:(/قالب فارغ/.test(t)?'':t);
+    subInp.value=old?old.sub:'';descInp.value=old?old.desc:'';
+    if(old)colorInp.value=old.accent;
+    const mb=(f.size/1048576).toFixed(1);
+    info.textContent=(old?'تحديث قارئ موجود في مكتبتك: «'+old.title+'». ':'قارئ جديد. ')+'فيه '+fileInfo.texts+' نصاً — '+mb+' ميجابايت.'
+      +(fileInfo.texts===0?' ⚠ لا كتب فيه بعد: أضف كتباً داخل القارئ ثم احفظه بزر «📚 حفظ».':'');
+    form.style.display='';say('');
+  });
+
+  upBtn.addEventListener('click',async()=>{
+    if(!fileInfo||!fileText)return;
+    const title=nameInp.value.trim();
+    if(!title){say('اكتب اسماً للقارئ.',true);nameInp.focus();return}
+    upBtn.disabled=true;fileInp.disabled=true;
+    try{
+      const e=await RCu.publish(fileText,{title,sub:subInp.value.trim(),desc:descInp.value.trim(),accent:colorInp.value},t=>say(t));
+      fileText='';fileInfo=null;form.style.display='none';fileInp.value='';
+      applyCustom(await RCu.list().catch(()=>RCu.cached()));
+      say('✓ أُضيف «'+title+'» إلى المكتبة وسيظهر على أجهزتك كلها. تُزامَن بياناته (تظليل وملاحظات ومواضع) تلقائياً كباقي القراء.');
+      fillMine();
+    }catch(err){say('✕ '+((err&&err.message)||err),true)}
+    finally{upBtn.disabled=false;fileInp.disabled=false}
+  });
+
+  function fillMine(){
+    mine.replaceChildren();
+    const cs=READERS.filter(r=>r.custom);
+    if(!cs.length)return;
+    mine.append(el('hr'),el('strong',{text:'قوارئي المضافة'}));
+    cs.forEach(r=>mine.append(el('div',{style:'display:flex;align-items:center;gap:8px;margin:8px 0'},[
+      el('a',{href:r.file,text:r.title+' ('+(r.texts||0)+')',style:'flex:1;color:inherit'}),
+      el('button',{type:'button',class:'secondary',text:'🗑 إزالة',onclick:async()=>{
+        if(!confirm('إزالة «'+r.title+'» من المكتبة وكل أجهزتك؟ تبقى تظليلاتك وملاحظاتك محفوظة في السحابة، ولا يُحذف إلا الملف.'))return;
+        say('جارٍ الإزالة…');
+        try{await RCu.remove(r.cid);applyCustom(await RCu.list().catch(()=>RCu.cached()));say('✓ أُزيل القارئ.');fillMine()}
+        catch(err){say('✕ '+((err&&err.message)||err),true)}
+      }})
+    ])));
+  }
+
+  body.append(
+    el('p',{text:'اختر ملف قارئ HTML محفوظاً على جهازك بزر «📚 حفظ». يُرفع إلى السحابة تلقائياً ويظهر في المكتبة على أجهزتك كلها.'}),
+    fileInp,form,msg,mine,manual());
+  fillMine();
+  openModal('إضافة قارئ محلي',body);
+}
+
+// ---------- تسمية القراء ----------
+function openRenameReaders(){
+  applyReaderTitleOverrides();
+  const body=el('div',{}), fields=[];
+  const msg=el('div',{class:'status',role:'status',style:'position:sticky;top:0;z-index:2;background:var(--paper);padding:10px 6px;min-height:24px;font-weight:700'});
+  body.append(msg,el('p',{text:'عدّل اسم القارئ والوصف الظاهر أسفله. لا تتغير الكتب أو محتويات القارئ.'}));
+  READERS.forEach(r=>{
+    const name=el('input',{type:'text',class:'chat-field',maxlength:'120','aria-label':'اسم '+r.title});
+    name.value=r.title;
+    const desc=el('textarea',{class:'chat-field',maxlength:'400',rows:'2','aria-label':'وصف '+r.title,style:'resize:vertical;min-height:70px'});
+    desc.value=r.desc;
+    fields.push({reader:r,name,desc});
+    body.append(
+      el('label',{text:'اسم القارئ',style:'display:block;font-size:13px;margin:10px 0 4px;font-weight:700'}),name,
+      el('label',{text:'الوصف الظاهر أسفل الاسم',style:'display:block;font-size:13px;margin:8px 0 4px;font-weight:700'}),desc
+    );
+  });
+  const save=el('button',{type:'button',text:'حفظ الأسماء والأوصاف'});
+  save.addEventListener('click',async()=>{
+    save.disabled=true;msg.textContent='جارٍ الحفظ…';
+    try{
+      if(fields.some(x=>!x.name.value.trim()))throw new Error('لا تترك اسم أي قارئ فارغاً.');
+      const titleOverrides=readReaderOverrides(READER_TITLE_OVERRIDES);
+      const descOverrides=readReaderOverrides(READER_DESC_OVERRIDES);
+      const changes=fields.map(x=>({reader:x.reader,title:x.name.value.trim().slice(0,120),desc:x.desc.value.trim().slice(0,400)}));
+      for(const x of changes.filter(x=>!x.reader.custom)){
+        if(x.title===READER_BASE_TITLES[x.reader.id])delete titleOverrides[x.reader.id];else titleOverrides[x.reader.id]=x.title;
+        if(x.desc===READER_BASE_DESCS[x.reader.id])delete descOverrides[x.reader.id];else descOverrides[x.reader.id]=x.desc;
+      }
+      store.set(READER_TITLE_OVERRIDES,JSON.stringify(titleOverrides));
+      store.set(READER_DESC_OVERRIDES,JSON.stringify(descOverrides));
+      if(store.get(READER_TITLE_OVERRIDES)!==JSON.stringify(titleOverrides)||store.get(READER_DESC_OVERRIDES)!==JSON.stringify(descOverrides))
+        throw new Error('تعذّر الكتابة في مساحة التخزين المحلية لهذا المتصفح.');
+      const custom=changes.filter(x=>x.reader.custom);
+      if(custom.length){
+        const RCu=window.ReaderCustom,RC=window.ReaderCloud;
+        if(!RCu||!RC||!RC.configured()||!RC.getCode())throw new Error('تعديلات القراء المدمجين حُفظت، لكن تعذّر تحديث القراء المضافين: المزامنة السحابية غير مفعّلة أو لم يُدخل رمزها.');
+        for(const x of custom){
+          const html=await RCu.getHtml(x.reader.cid);
+          await RCu.publish(html,{id:x.reader.cid,title:x.title,sub:x.reader.sub,desc:x.desc,accent:x.reader.accent});
+        }
+        try{applyCustom(await RCu.list())}catch(e){applyCustom(RCu.cached())}
+      }
+      applyReaderTitleOverrides();
+      if(typeof configureBridge==='function')configureBridge();
+      render();
+      msg.textContent='✓ تم حفظ الأسماء والأوصاف وتحديث بطاقات القراء.';
+    }catch(err){
+      applyReaderTitleOverrides();render();
+      msg.textContent='تعذّر إكمال الحفظ: '+((err&&err.message)||String(err));
+    }finally{save.disabled=false}
+  });
+  openModal('تعديل أسماء القراء وأوصافهم',body,el('div',{class:'modal-footer'},[save,el('button',{type:'button',class:'secondary',text:'إغلاق',onclick:closeModal})]));
+}
+function openCreateReader(){
+  const RCu=window.ReaderCustom,RC=window.ReaderCloud;
+  const msg=el('div',{class:'status',role:'status',style:'min-height:22px;margin:8px 0'});
+  const body=el('div',{});
+  if(!RCu||!RC||!RC.configured()){
+    body.append(el('p',{text:'إنشاء قارئ مباشر يحتاج تفعيل المزامنة السحابية مرة واحدة. بعد تفعيلها سيُنشأ القارئ الفارغ في مكتبتك دون تنزيل أو رفع قالب.'}),el('button',{type:'button',text:'☁ إعداد المزامنة',onclick:()=>openCloud()}));
+    openModal('إنشاء قارئ جديد',body);return;
+  }
+  if(!RC.getCode()){
+    body.append(el('p',{text:'اربط هذه المكتبة برمز المزامنة أولاً حتى يظهر القارئ الجديد على أجهزتك.'}),el('button',{type:'button',text:'☁ إعداد المزامنة',onclick:()=>openCloud()}));
+    openModal('إنشاء قارئ جديد',body);return;
+  }
+  if(!RCu.supported()){
+    openModal('إنشاء قارئ جديد',el('p',{text:'متصفحك لا يدعم إنشاء الملف المضغوط المطلوب. حدّث Chrome أو Safari ثم أعد المحاولة.'}));return;
+  }
+  const name=el('input',{type:'text',class:'chat-field',placeholder:'اسم القارئ الجديد',maxlength:'120'});
+  const sub=el('input',{type:'text',class:'chat-field',placeholder:'العنوان بالإنجليزية (اختياري)',dir:'ltr'});
+  const desc=el('input',{type:'text',class:'chat-field',placeholder:'وصف قصير (اختياري)',maxlength:'400'});
+  const color=el('input',{type:'color',value:CUSTOM_COLORS[READERS.filter(r=>r.custom).length%CUSTOM_COLORS.length],style:'width:64px;height:40px;padding:2px;border-radius:10px;border:1px solid var(--line);background:var(--cell)'});
+  const field=(label,input)=>el('div',{style:'margin:9px 0'},[el('label',{text:label,style:'display:block;font-size:13px;margin-bottom:4px'}),input]);
+  const create=el('button',{type:'button',text:'إنشاء قارئ فارغ'});
+  create.addEventListener('click',async()=>{
+    const title=name.value.trim();if(!title){msg.textContent='اكتب اسم القارئ أولاً.';name.focus();return}
+    create.disabled=true;msg.textContent='جارٍ إنشاء القارئ الفارغ في مكتبتك…';
+    try{
+      const response=await fetch('readers/my_reader.html',{cache:'no-store'});
+      if(!response.ok)throw new Error('تعذّر تحميل القالب ('+response.status+').');
+      const html=await response.text();
+      await RCu.publish(html,{title,sub:sub.value.trim(),desc:desc.value.trim(),accent:color.value},t=>{msg.textContent=t});
+      applyCustom(await RCu.list().catch(()=>RCu.cached()));
+      msg.textContent='✓ أُنشئ «'+title+'» فارغاً. افتحه وأضف الكتب؛ زر «📚 حفظ» يحفظ تعديلاته إلى مكتبتك السحابية مباشرة.';
+      name.value='';sub.value='';desc.value='';
+    }catch(err){msg.textContent='✕ '+((err&&err.message)||err)}
+    finally{create.disabled=false}
+  });
+  body.append(el('p',{text:'ينشئ هذا الزر قارئاً جديداً فارغاً من القالب تلقائياً، ويضيفه إلى مكتبتك السحابية. افتحه لإضافة الكتب؛ الحفظ من داخله يحدّث القارئ مباشرة.'}),field('اسم القارئ',name),field('العنوان بالإنجليزية',sub),field('الوصف',desc),field('لون البطاقة',color),msg);
+  openModal('إنشاء قارئ جديد',body,el('div',{class:'modal-footer'},[create,el('button',{type:'button',class:'secondary',text:'إغلاق',onclick:closeModal})]));
+  name.focus();
+}
+
+// ---------- البدء ----------
+const READER_KEYS={origen:'myreader_userdata_origen_v1',philo:'myreader_userdata_philo_v1',josephus:'myreader_userdata_josephus_v1',heraclius:'myreader_userdata_heraclius_main_v1','heraclius-other':'myreader_userdata_another_heraclius_v1','filo-leop':'myreader_userdata_filo_leop_v1','heraclius-legend':'myreader_userdata_heraclius_legend_v1',motherhood:'myreader_userdata_motherhood_v1','woman-filo':'myreader_userdata_woman_filo_v1',template:'myreader_userdata_template_base_v1'};
+// نصوص القارئ المخصّص تأتي من السحابة (أو نسختها المحلية)، وغيره من ملف الموقع كالمعتاد
+const bridgeFetch=url=>{const m=/_custom\.html\?c=([a-z0-9_-]{1,60})/.exec(url||'');
+  if(m&&window.ReaderCustom)return ReaderCustom.getHtml(m[1]);
+  return fetch(url,{cache:'default'}).then(res=>{if(!res.ok)throw new Error('تعذّر تحميل الملف ('+res.status+')');return res.text()})};
+function configureBridge(){if(window.ReaderBridge)ReaderBridge.configure({fetchText:bridgeFetch,readers:READERS.map(r=>({id:r.id,title:r.title,sub:r.sub,desc:r.desc,texts:r.texts,file:r.file,key:READER_KEYS[r.id]})),budgetChars:30e6,onStatus:t=>{if(chatStatusHook)chatStatusHook(t?(chatToolLabel?chatToolLabel+' — '+t:t):chatToolLabel)}});}
+configureBridge();
+(async function init(){
+  $('#today').textContent=new Date().toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  applyTheme(store.get(K_THEME)||'earth');
+  setFont(Number(store.get(K_FONT))||15);
+  if(store.get(K_PANEL)==='1')document.body.classList.add('panel-hidden');
+  qEl.addEventListener('input',render);
+  render();
+  checkFiles();
+  if(location.hash==='#sync'){history.replaceState(null,'',location.pathname+location.search);openCloud();}
+  await loadCustom();
+  const requestedTool=new URLSearchParams(location.search).get('open');
+  if(requestedTool==='organized'||requestedTool==='chat'){
+    history.replaceState(null,'',location.pathname+location.hash);
+    if(requestedTool==='organized')openOrganized();else openChat();
+  }
+})();
+</script>
+</body>
+</html>

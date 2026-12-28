@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<script src="../site-gate.js?v=2"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>فيلو الإسكندراني — مكتبة النصوص الكاملة</title>
+<link rel="stylesheet" href="../reader-core.css">
+<script src="../cloud-config.js?v=1"></script>
+<script src="../cloud-sync.js?v=5"></script>
+<script src="../reader-ai.js?v=21"></script>
+<script src="../research-files.js?v=2"></script>
+<script src="../reader-academic.js?v=25"></script>
+<script src="../reader-numbers.js?v=1"></script>
+<script src="../reader-menu.js?v=15"></script>
+<script src="../reader-fixes.js?v=5"></script>
+<script src="../reader-fab.js?v=1"></script>
+<script src="../reader-fontsize.js?v=1"></script>
+<script src="../reader-pick.js?v=6"></script>
+</head>
+<body>
+
+<div id="sb" class="hide" translate="no" style="">
+  <div id="sb-head">
+    <h1>📜 فيلو الإسكندراني</h1>
+    <p id="sb-stat">49 مصدر</p>
+    <div id="sb-status"><span class="dot"></span> محتوى مدمج دائم — يفتح على أي جهاز</div>
+    <div id="proj-progress">
+      <div id="proj-progress-label">تقدّم القراءة: <span id="proj-progress-text">3 / 49</span></div>
+      <div id="proj-progress-bar"><div id="proj-progress-fill" style="width: 6%;"></div></div>
+    </div>
+  </div>
+  <div id="sb-filter"><input id="fi" placeholder="ابحث في العناوين…" oninput="filterBooks(this.value)"></div>
+  <div id="bl"><div class="glabel">تمهيد <span class="gcount">(1)</span></div><div class="bi read" id="bi0"><span class="read-dot"></span><span class="bi-title">PREFACE TO THE ORIGINAL EDITION</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="glabel">شرح الشريعة <span class="gcount">(11)</span></div><div class="bi read" id="bi1"><span class="read-dot"></span><span class="bi-title">ON THE CREATION</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi23"><span class="read-dot"></span><span class="bi-title">ON ABRAHAM</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi24"><span class="read-dot"></span><span class="bi-title">ON JOSEPH</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi25"><span class="read-dot"></span><span class="bi-title">ON THE LIFE OF MOSES, I</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi26"><span class="read-dot"></span><span class="bi-title">ON THE LIFE OF MOSES, II</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi27"><span class="read-dot"></span><span class="bi-title">THE DECALOGUE</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi28"><span class="read-dot"></span><span class="bi-title">THE SPECIAL LAWS, I</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi29"><span class="read-dot"></span><span class="bi-title">THE SPECIAL LAWS, II</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi30"><span class="read-dot"></span><span class="bi-title">THE SPECIAL LAWS, III</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi31"><span class="read-dot"></span><span class="bi-title">THE SPECIAL LAWS, IV</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi32"><span class="read-dot"></span><span class="bi-title">ON THE VIRTUES</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="glabel">التفسير الرمزي <span class="gcount">(21)</span></div><div class="bi" id="bi2"><span class="read-dot"></span><span class="bi-title">ALLEGORICAL INTERPRETATION, I</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi3"><span class="read-dot"></span><span class="bi-title">ALLGORICAL INTERPRETATION, II</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi4"><span class="read-dot"></span><span class="bi-title">ALLEGORICAL INTERPRETATION, III</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi5"><span class="read-dot"></span><span class="bi-title">THE CHERUBIM</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi6"><span class="read-dot"></span><span class="bi-title">OF CAIN AND HIS BIRTH</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi7"><span class="read-dot"></span><span class="bi-title">ON THE BIRTH OF ABEL AND THE SACRIFICES OFFERED BY HIM AND BY HIS BROTHER CAIN</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi8"><span class="read-dot"></span><span class="bi-title">THAT THE WORSE IS WONT TO ATTACK THE BETTER</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi9"><span class="read-dot"></span><span class="bi-title">ON THE POSTERITY OF CAIN AND HIS EXILE</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi10"><span class="read-dot"></span><span class="bi-title">ON THE GIANTS</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi11"><span class="read-dot"></span><span class="bi-title">ON THE UNCHANGABLENESS OF GOD</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi12"><span class="read-dot"></span><span class="bi-title">ON HUSBANDRY</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi13"><span class="read-dot"></span><span class="bi-title">CONCERNING NOAH'S WORK AS A PLANTER</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi14"><span class="read-dot"></span><span class="bi-title">ON DRUNKENNESS</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi15"><span class="read-dot"></span><span class="bi-title">ON THE PRAYERS AND CURSES UTTERED BY NOAH WHEN HE BECAME SOBER</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi16"><span class="read-dot"></span><span class="bi-title">ON THE CONFUSION OF TONGUES</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi17"><span class="read-dot"></span><span class="bi-title">ON THE MIGRATION OF ABRAHAM</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi18"><span class="read-dot"></span><span class="bi-title">WHO IS THE HEIR OF DIVINE THINGS</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi19"><span class="read-dot"></span><span class="bi-title">ON MATING WITH THE PRELIMINARY STUDIES</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi20"><span class="read-dot"></span><span class="bi-title">ON FLIGHT AND FINDING</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi21"><span class="read-dot"></span><span class="bi-title">ON THE CHANGE OF NAMES</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi22"><span class="read-dot"></span><span class="bi-title">ON DREAMS, THAT THEY ARE GOD-SENT</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="glabel">فلسفي <span class="gcount">(5)</span></div><div class="bi" id="bi33"><span class="read-dot"></span><span class="bi-title">EVERY GOOD MAN IS FREE</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi35"><span class="read-dot"></span><span class="bi-title">ON THE ETERNITY OF THE WORLD</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi38"><span class="read-dot"></span><span class="bi-title">ON PROVIDENCE (Fragment I)</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi39"><span class="read-dot"></span><span class="bi-title">ON PROVIDENCE (Fragment II)</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi44"><span class="read-dot"></span><span class="bi-title">A TREATISE CONCERNING THE WORLD—</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="glabel">تاريخي وأبولوجي <span class="gcount">(4)</span></div><div class="bi" id="bi34"><span class="read-dot"></span><span class="bi-title">ON THE CONTEMPLATIVE LIFE OR SUPPLIANTS</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi36"><span class="read-dot"></span><span class="bi-title">FLACCUS</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi37"><span class="read-dot"></span><span class="bi-title">HYPOTHETICA</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi40"><span class="read-dot"></span><span class="bi-title">ON THE EMBASSY TO GAIUS</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="glabel">أسئلة وأجوبة <span class="gcount">(3)</span></div><div class="bi" id="bi41"><span class="read-dot"></span><span class="bi-title">QUESTIONS AND ANSWERS ON GENESIS, I</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi42"><span class="read-dot"></span><span class="bi-title">QUESTIONS AND ANSWERS ON GENESIS, II</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi43"><span class="read-dot"></span><span class="bi-title">QUESTIONS AND ANSWERS ON GENESIS, III</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="glabel">شذرات <span class="gcount">(3)</span></div><div class="bi" id="bi45"><span class="read-dot"></span><span class="bi-title">FRAGMENTS</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi46"><span class="read-dot"></span><span class="bi-title">FRAGMENTS FROM A MONKISH MANUSCRIPT</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="bi" id="bi47"><span class="read-dot"></span><span class="bi-title">FRAGMENTS PRESERVED BY ANTONIUS</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div><div class="glabel">غير مصنّف <span class="gcount">(1)</span></div><div class="bi on read" id="bi48"><span class="read-dot"></span><span class="bi-title">Philo of Alexandria_ On the Creation of the Cosmos According -- Philo of Alexandria; introduction, translation and -- Philo of Alexandria Commentary -- isbn13 9781589831605 -- 33c851ef89dd61481939989dea213cb6 -- Anna’s Archive</span><span class="pd-mark" title="نص كامل مضمّن">PD</span><span class="bi-actions"><button class="bi-btn del" title="حذف من المكتبة">🗑</button></span></div></div>
+</div>
+
+<button id="tb-fab" type="button" onclick="toggleToolbars()" translate="no" aria-label="إخفاء لوحة التحكم" title="إخفاء لوحة التحكم"><span class="fab-ic">▲</span><span class="fab-tx">إخفاء</span></button>
+
+<div id="main">
+  <div id="sticky-tb-wrap" translate="no">
+  <div id="tb-hider" onclick="toggleToolbars()" title="إظهار/إخفاء شريط الأدوات" translate="no">
+    <div class="hider-pill"></div>
+    <span class="hider-label" id="hider-label">▼ إخفاء الأدوات</span>
+  </div>
+  <div class="tb" id="tb1" translate="no">
+    <button class="tbtn" onclick="toggleSB()">☰</button>
+    <span id="tb-title">مكتبة فيلو الإسكندراني</span>
+    <button class="tbtn add-btn" onclick="openAddBook()">➕ إضافة كتاب</button>
+    <button class="tbtn" onclick="openSP()">🔍 بحث عالمي</button>
+    <button class="tbtn" onclick="toggleFind()">ابحث هنا</button>
+    <button class="tbtn" onclick="openBookToc()">📑 فهرس الكتاب</button>
+    <button class="tbtn" onclick="toggleBM()">🔖 مرجعياتي</button>
+    <button class="tbtn" onclick="addBM()">+ إشارة</button>
+    <button class="tbtn" onclick="chFS(-1)">A−</button>
+    <button class="tbtn" onclick="chFS(1)">A+</button>
+    <button class="tbtn" id="theme-btn" onclick="toggleTheme()">☀ نهار</button>
+    <button class="tbtn" id="contrast-btn" onclick="openContrast()" title="تحكم دقيق في درجة لون الخلفية والنص">🎚️ التباين</button>
+    <button class="tbtn" onclick="fixTranslateDir()" title="عادةً يتصحّح الاتجاه تلقائياً بمجرد ترجمة كروم. لو ظلّ معكوساً، اضغطي هنا لفرضه يدوياً — واضغطي مرة ثانية لإلغاء الفرض">↔ تصحيح الاتجاه</button>
+    <button class="tbtn" onclick="nav(-1)">◀</button>
+    <button class="tbtn" onclick="nav(1)">▶</button>
+  </div>
+  <div class="tb" id="tb2" translate="no">
+    <button class="tbtn ai-btn" onclick="openAI()">🧠 تحليل AI</button>
+    <button class="tbtn" onclick="openSearch2()">📚 بحث موضوعي</button>
+    <button class="tbtn" id="split-btn" onclick="toggleBookComparePanel()">⚡ مقارنة</button>
+     <button class="tbtn" id="close-compare-btn" onclick="closeBookCompare()" title="إغلاق لوحة المقارنة وإنهاء العرض المتجاور" aria-label="إغلاق المقارنة">✕ إغلاق</button>
+    <button class="tbtn" onclick="openNotes()">📝 ملاحظاتي</button>
+    <button class="tbtn" onclick="openStats()">📊 إحصاء</button>
+    <button class="tbtn" onclick="openEntities()">👤 فهرس الأعلام</button>
+    <button class="tbtn" onclick="openTimeline()">🕐 الخط الزمني</button>
+    <button class="tbtn" id="chunk-size-btn" onclick="cycleChunkSize()" title="عرض الكتب الطويلة على أجزاء قصيرة كي لا تتراجع ترجمة كروم — اضغطي لتغيير حجم الجزء (10 آلاف / 20 ألف / 40 ألف / كامل)">📖 أجزاء: 40 ألف</button>
+    <span class="tb-pair"><button class="tbtn" onclick="exportCurrentBook()">📤 تصدير النص</button>
+    <button class="tbtn" id="save-reader-btn" style="border-color:var(--gold);color:var(--gold)" onclick="saveReaderCopy()" title="يحفظ نسخة كاملة من ملف القارئ بكل الكتب المضافة، لتحلّ محل الملف القديم">
+      📚 حفظ<span id="lib-save-indicator" style="display: inline-flex;">●</span>
+    </button></span>
+  </div>
+  <div id="find-bar" translate="no">
+    <input id="find-inp" type="search" enterkeyhint="search" placeholder="ابحث في هذا النص…" onkeydown="if(event.key==='Enter')findNext(1)">
+    <button class="tbtn" onclick="findNext(1)" title="بحث">🔍</button>
+     <button class="tbtn" onclick="openAdvancedSearch('current')">بحث متقدم</button>
+    <label class="fuzzy-toggle" title="يسمح باختلافات هجائية بسيطة في الكلمات الإنجليزية والعربية"><input id="find-fuzzy" type="checkbox"> بحث ضبابي</label>
+    <button class="tbtn" onclick="findNext(-1)" title="السابق">▲</button>
+    <button class="tbtn" onclick="findNext(1)" title="التالي">▼</button>
+    <button class="tbtn" onclick="renderFindHereAIBox()" title="جهّزي سؤالاً للذكاء الاصطناعي عن كل مواضع هذه الكلمة في الكتاب">🧠</button>
+    <span id="find-stat"></span>
+    <button class="tbtn" onclick="closeFind()">✕</button>
+  </div>
+  <div id="read-progress"><div id="read-progress-fill" style="width: 0%;"></div></div>
+  </div>
+  <div id="content-area" style="display: flex; flex-direction: column; height: 0px; min-height: 0px;">
+    <div class="pane" id="pane1" style="display: flex; flex: 1 1 100%; height: 100%; min-height: 0px;">
+      <div class="cw" id="cw1"><div id="empty-state"><div class="es-icon">📜</div><h2>المكتبة قيد البناء</h2><p>هذا هيكل القارئ جاهز بكل ميزاته — بانتظار أول دفعة مصادر.<br>ارفعي الملفات لي في المحادثة وسأدمجها هنا مباشرة داخل الكود،<br>بحيث يفتح القارئ بكل محتواه على أي جهاز أو متصفح.</p></div></div>
+    </div>
+    <div class="pane" id="pane2" style="display: none; flex: 0 0 0%; height: 0px;">
+      <div class="pane-nav">
+        <select class="pane-sel" id="p2sel" onchange="showBook2(this.value)"><option value="0">PREFACE TO THE ORIGINAL EDITION</option><option value="1">ON THE CREATION</option><option value="2">ALLEGORICAL INTERPRETATION, I</option><option value="3">ALLGORICAL INTERPRETATION, II</option><option value="4">ALLEGORICAL INTERPRETATION, III</option><option value="5">THE CHERUBIM</option><option value="6">OF CAIN AND HIS BIRTH</option><option value="7">ON THE BIRTH OF ABEL AND THE SACRIFICES OFFERED BY HIM AND BY HIS BROTHER CAIN</option><option value="8">THAT THE WORSE IS WONT TO ATTACK THE BETTER</option><option value="9">ON THE POSTERITY OF CAIN AND HIS EXILE</option><option value="10">ON THE GIANTS</option><option value="11">ON THE UNCHANGABLENESS OF GOD</option><option value="12">ON HUSBANDRY</option><option value="13">CONCERNING NOAH'S WORK AS A PLANTER</option><option value="14">ON DRUNKENNESS</option><option value="15">ON THE PRAYERS AND CURSES UTTERED BY NOAH WHEN HE BECAME SOBER</option><option value="16">ON THE CONFUSION OF TONGUES</option><option value="17">ON THE MIGRATION OF ABRAHAM</option><option value="18">WHO IS THE HEIR OF DIVINE THINGS</option><option value="19">ON MATING WITH THE PRELIMINARY STUDIES</option><option value="20">ON FLIGHT AND FINDING</option><option value="21">ON THE CHANGE OF NAMES</option><option value="22">ON DREAMS, THAT THEY ARE GOD-SENT</option><option value="23">ON ABRAHAM</option><option value="24">ON JOSEPH</option><option value="25">ON THE LIFE OF MOSES, I</option><option value="26">ON THE LIFE OF MOSES, II</option><option value="27">THE DECALOGUE</option><option value="28">THE SPECIAL LAWS, I</option><option value="29">THE SPECIAL LAWS, II</option><option value="30">THE SPECIAL LAWS, III</option><option value="31">THE SPECIAL LAWS, IV</option><option value="32">ON THE VIRTUES</option><option value="33">EVERY GOOD MAN IS FREE</option><option value="34">ON THE CONTEMPLATIVE LIFE OR SUPPLIANTS</option><option value="35">ON THE ETERNITY OF THE WORLD</option><option value="36">FLACCUS</option><option value="37">HYPOTHETICA</option><option value="38">ON PROVIDENCE (Fragment I)</option><option value="39">ON PROVIDENCE (Fragment II)</option><option value="40">ON THE EMBASSY TO GAIUS</option><option value="41">QUESTIONS AND ANSWERS ON GENESIS, I</option><option value="42">QUESTIONS AND ANSWERS ON GENESIS, II</option><option value="43">QUESTIONS AND ANSWERS ON GENESIS, III</option><option value="44">A TREATISE CONCERNING THE WORLD—</option><option value="45">FRAGMENTS</option><option value="46">FRAGMENTS FROM A MONKISH MANUSCRIPT</option><option value="47">FRAGMENTS PRESERVED BY ANTONIUS</option><option value="48">Philo of Alexandria_ On the Creation of the Cosmos According -- Philo of Alexandria; introduction, translation and -- Philo of Alexandria Commentary -- isbn13 9781589831605 -- 33c851ef89dd61481939989dea213cb6 -- Anna’s Archive</option></select>
+        <button class="tbtn" onclick="closeComparisonMode()">✕ إغلاق المقارنة</button>
+      </div>
+      <div id="read-progress2"><div id="read-progress-fill2"></div></div>
+      <div class="cw" id="cw2"></div>
+    </div>
+</div>
+
+<div class="rpanel" id="sp" translate="no">
+  <div class="rp-head"><h2>🔍 البحث العالمي</h2><button class="tbtn" onclick="closePanel('sp')">✕</button></div>
+  <div id="sp-row"><input id="sp-inp" placeholder="ابحث في كل المكتبة…" onkeydown="if(event.key==='Enter')doSP()"><button id="sp-go" onclick="doSP()">بحث</button><button class="tbtn" onclick="openAdvancedSearch('global')">بحث متقدم</button><label class="fuzzy-toggle" title="العثور على الكلمات القريبة هجائياً"><input id="sp-fuzzy" type="checkbox"> بحث ضبابي</label></div>
+  <input id="sp-inp2" class="two-word-inp" placeholder="و[اختياري] كلمة ثانية — تظهر الصفحة إن وردت الكلمتان معاً فيها" onkeydown="if(event.key==='Enter')doSP()">
+  <div id="sp-stat"><span id="sp-stat-t">—</span><button class="snav" onclick="spNav(-1)">▲</button><button class="snav" onclick="spNav(1)">▼</button></div>
+    <div id="sp-tabs"><div class="stab on" id="tab0" onclick="switchTab(0)">النتائج</div><div class="stab" id="tab1" onclick="switchTab(1)">حسب الكتاب</div></div>
+  <div class="rp-body" id="sp-res"></div>
+</div>
+
+<div class="rpanel" id="bmp" translate="no">
+  <div class="rp-head"><h2>🔖 الإشارات المرجعية</h2><button class="tbtn" onclick="closePanel('bmp')">✕</button></div>
+  <div class="rp-body" id="bm-list"><div class="empty-panel">لا إشارات بعد</div></div>
+</div>
+
+<div class="rpanel" id="cmp-panel" translate="no">
+  <div class="rp-head"><h2>⚡ مقارنة كتابين</h2><button class="tbtn" onclick="closePanel('cmp-panel')">✕</button></div>
+  <div id="cmp-selects">
+    <div><label for="cmp-book1">الكتاب الأول</label><select id="cmp-book1"><option value="0">PREFACE TO THE ORIGINAL EDITION</option><option value="1">ON THE CREATION</option><option value="2">ALLEGORICAL INTERPRETATION, I</option><option value="3">ALLGORICAL INTERPRETATION, II</option><option value="4">ALLEGORICAL INTERPRETATION, III</option><option value="5">THE CHERUBIM</option><option value="6">OF CAIN AND HIS BIRTH</option><option value="7">ON THE BIRTH OF ABEL AND THE SACRIFICES OFFERED BY HIM AND BY HIS BROTHER CAIN</option><option value="8">THAT THE WORSE IS WONT TO ATTACK THE BETTER</option><option value="9">ON THE POSTERITY OF CAIN AND HIS EXILE</option><option value="10">ON THE GIANTS</option><option value="11">ON THE UNCHANGABLENESS OF GOD</option><option value="12">ON HUSBANDRY</option><option value="13">CONCERNING NOAH'S WORK AS A PLANTER</option><option value="14">ON DRUNKENNESS</option><option value="15">ON THE PRAYERS AND CURSES UTTERED BY NOAH WHEN HE BECAME SOBER</option><option value="16">ON THE CONFUSION OF TONGUES</option><option value="17">ON THE MIGRATION OF ABRAHAM</option><option value="18">WHO IS THE HEIR OF DIVINE THINGS</option><option value="19">ON MATING WITH THE PRELIMINARY STUDIES</option><option value="20">ON FLIGHT AND FINDING</option><option value="21">ON THE CHANGE OF NAMES</option><option value="22">ON DREAMS, THAT THEY ARE GOD-SENT</option><option value="23">ON ABRAHAM</option><option value="24">ON JOSEPH</option><option value="25">ON THE LIFE OF MOSES, I</option><option value="26">ON THE LIFE OF MOSES, II</option><option value="27">THE DECALOGUE</option><option value="28">THE SPECIAL LAWS, I</option><option value="29">THE SPECIAL LAWS, II</option><option value="30">THE SPECIAL LAWS, III</option><option value="31">THE SPECIAL LAWS, IV</option><option value="32">ON THE VIRTUES</option><option value="33">EVERY GOOD MAN IS FREE</option><option value="34">ON THE CONTEMPLATIVE LIFE OR SUPPLIANTS</option><option value="35">ON THE ETERNITY OF THE WORLD</option><option value="36">FLACCUS</option><option value="37">HYPOTHETICA</option><option value="38">ON PROVIDENCE (Fragment I)</option><option value="39">ON PROVIDENCE (Fragment II)</option><option value="40">ON THE EMBASSY TO GAIUS</option><option value="41">QUESTIONS AND ANSWERS ON GENESIS, I</option><option value="42">QUESTIONS AND ANSWERS ON GENESIS, II</option><option value="43">QUESTIONS AND ANSWERS ON GENESIS, III</option><option value="44">A TREATISE CONCERNING THE WORLD—</option><option value="45">FRAGMENTS</option><option value="46">FRAGMENTS FROM A MONKISH MANUSCRIPT</option><option value="47">FRAGMENTS PRESERVED BY ANTONIUS</option></select></div>
+    <div><label for="cmp-book2">الكتاب الثاني</label><select id="cmp-book2"><option value="0">PREFACE TO THE ORIGINAL EDITION</option><option value="1">ON THE CREATION</option><option value="2">ALLEGORICAL INTERPRETATION, I</option><option value="3">ALLGORICAL INTERPRETATION, II</option><option value="4">ALLEGORICAL INTERPRETATION, III</option><option value="5">THE CHERUBIM</option><option value="6">OF CAIN AND HIS BIRTH</option><option value="7">ON THE BIRTH OF ABEL AND THE SACRIFICES OFFERED BY HIM AND BY HIS BROTHER CAIN</option><option value="8">THAT THE WORSE IS WONT TO ATTACK THE BETTER</option><option value="9">ON THE POSTERITY OF CAIN AND HIS EXILE</option><option value="10">ON THE GIANTS</option><option value="11">ON THE UNCHANGABLENESS OF GOD</option><option value="12">ON HUSBANDRY</option><option value="13">CONCERNING NOAH'S WORK AS A PLANTER</option><option value="14">ON DRUNKENNESS</option><option value="15">ON THE PRAYERS AND CURSES UTTERED BY NOAH WHEN HE BECAME SOBER</option><option value="16">ON THE CONFUSION OF TONGUES</option><option value="17">ON THE MIGRATION OF ABRAHAM</option><option value="18">WHO IS THE HEIR OF DIVINE THINGS</option><option value="19">ON MATING WITH THE PRELIMINARY STUDIES</option><option value="20">ON FLIGHT AND FINDING</option><option value="21">ON THE CHANGE OF NAMES</option><option value="22">ON DREAMS, THAT THEY ARE GOD-SENT</option><option value="23">ON ABRAHAM</option><option value="24">ON JOSEPH</option><option value="25">ON THE LIFE OF MOSES, I</option><option value="26">ON THE LIFE OF MOSES, II</option><option value="27">THE DECALOGUE</option><option value="28">THE SPECIAL LAWS, I</option><option value="29">THE SPECIAL LAWS, II</option><option value="30">THE SPECIAL LAWS, III</option><option value="31">THE SPECIAL LAWS, IV</option><option value="32">ON THE VIRTUES</option><option value="33">EVERY GOOD MAN IS FREE</option><option value="34">ON THE CONTEMPLATIVE LIFE OR SUPPLIANTS</option><option value="35">ON THE ETERNITY OF THE WORLD</option><option value="36">FLACCUS</option><option value="37">HYPOTHETICA</option><option value="38">ON PROVIDENCE (Fragment I)</option><option value="39">ON PROVIDENCE (Fragment II)</option><option value="40">ON THE EMBASSY TO GAIUS</option><option value="41">QUESTIONS AND ANSWERS ON GENESIS, I</option><option value="42">QUESTIONS AND ANSWERS ON GENESIS, II</option><option value="43">QUESTIONS AND ANSWERS ON GENESIS, III</option><option value="44">A TREATISE CONCERNING THE WORLD—</option><option value="45">FRAGMENTS</option><option value="46">FRAGMENTS FROM A MONKISH MANUSCRIPT</option><option value="47">FRAGMENTS PRESERVED BY ANTONIUS</option></select></div>
+  </div>
+  <div id="cmp-actions"><button class="tbtn" onclick="runBookCompare()">🔎 ابدأ المقارنة</button><span id="cmp-word-threshold"><label for="cmp-min-words">التطابق اللفظي:</label><select id="cmp-min-words" title="اختر الحد الأدنى للكلمات المتتالية في المقارنة"><option value="3">3 كلمات</option><option value="4" selected="">4 كلمات</option></select></span><button class="tbtn" onclick="openCompareSemantic()">🧠 بحث دلالي</button><button class="tbtn" onclick="openAdvancedSearch('compare')">بحث متقدم</button><button class="tbtn" onclick="toggleSplitFromCompare()">↔ عرض متجاور</button></div>
+  <div id="cmp-semantic" style="display:none;margin:8px 0;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--panel2,#1118)">
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <input id="cmp-sem-inp" type="search" placeholder="أدخل موضوعاً أو مفهوماً…" onkeydown="if(event.key==='Enter')runCompareSemantic()" style="flex:1;min-width:180px;padding:9px;border-radius:8px;border:1px solid var(--border);background:var(--input,#0003);color:var(--text)">
+      <button class="tbtn" onclick="runCompareSemantic()">بحث</button><label class="fuzzy-toggle" title="يسمح باختلافات هجائية بسيطة في المصطلحات"><input id="cmp-sem-fuzzy" type="checkbox"> بحث ضبابي</label><button class="tbtn" id="close-semantic-btn" onclick="closeCompareSemantic()" title="إغلاق نتائج البحث الدلالي" aria-label="إغلاق البحث الدلالي">✕ إغلاق البحث</button>
+    </div>
+    <div style="font-size:11px;color:var(--text2);margin-top:6px">يبحث في الكتابين المحددين بالمفهوم وصيغ الكلمة ومشتقاتها، ويعرض أقرب السياقات في كل كتاب.</div>
+    <div id="cmp-sem-stat" style="font-size:11px;color:var(--text2);margin-top:6px"></div>
+    <div id="cmp-sem-results" style="margin-top:8px"></div>
+  </div>
+  <div id="cmp-stat">اختر كتابين ثم اضغط «ابدأ المقارنة».</div>
+  <div id="cmp-results" class="rp-body"><div class="cmp-empty">ستظهر هنا المواضع المتطابقة نصيًا.</div></div>
+</div>
+
+<div class="rpanel" id="adv-search-panel" translate="no">
+  <div class="rp-head"><h2>🔎 بحث متقدم</h2><button class="tbtn" onclick="closePanel('adv-search-panel')">✕</button></div>
+  <div class="rp-body">
+    <div class="adv-field"><label for="adv-inp">الكلمة أو العبارة</label><input id="adv-inp" class="adv-input" type="search" placeholder="اكتب كلمة أو عبارة…" onkeydown="if(event.key==='Enter')runAdvancedSearch()"></div>
+    <div class="adv-field"><label for="adv-scope">نطاق البحث</label><select id="adv-scope" class="adv-select"><option value="current">الكتاب الحالي</option><option value="all">كل المكتبة</option><option value="compare">كتابا المقارنة</option></select></div>
+    <div class="adv-field"><label for="adv-mode">طريقة المطابقة</label><select id="adv-mode" class="adv-select"><option value="phrase">العبارة كاملة</option><option value="all">كل الكلمات</option><option value="any">أي كلمة</option></select></div>
+    <div class="adv-options">
+      <label class="adv-check"><input id="adv-ignore-case" type="checkbox" checked=""> تجاهل حالة الأحرف</label>
+      <label class="adv-check"><input id="adv-normalize" type="checkbox" checked=""> تطبيع الأحرف العربية</label>
+      <label class="adv-check"><input id="adv-fuzzy" type="checkbox"> البحث الضبابي</label>
+    </div>
+    <div class="adv-field"><label for="fuzzy-level">حدّ التشابه في البحث الضبابي (يُطبَّق على كل أنواعه)</label><select id="fuzzy-level" class="adv-select" onchange="setFuzzyLevel(this.value)"><option value="wide">واسع — 44% لكل الكلمات</option><option value="0.44" selected="">تلقائي (الافتراضي)</option><option value="0.55">متوسط — 55%</option><option value="0.65">دقيق — 65%</option><option value="0.75">صارم — 75%</option><option value="0.85">شبه حرفي — 85%</option></select></div>
+    <button class="tbtn on adv-run" onclick="runAdvancedSearch()">🔎 بحث متقدم</button>
+    <div class="adv-fuzzy-note">البحث الضبابي يقبل أخطاء هجائية، مثل <b>Heraclius</b> و<b>Herikalio</b> (تشابههما 44%). في الوضع التلقائي يبقى الحدّ 44% للكلمات من 9 أحرف (بحد أقصى 5 تعديلات مهما طالت الكلمة)، ويرتفع للأقصر لتجنّب مطابقات خاطئة مثل «emperor» و«empire»: 8 أحرف 52%، 7 أحرف 60%، 6 أحرف 68%، 5 أحرف 76%، وما دونها تطابق تام. اختر «واسع» لتطبيق 44% على كل الكلمات، أو ارفع الحدّ لنتائج أدق. يسري اختيارك على كل أنواع البحث الضبابي: العام والموضوعي و«ابحث هنا» والمقارنة.</div><div id="adv-stat">اكتب كلمة أو عبارة ثم اختر «بحث متقدم».</div>
+    <div id="adv-results"></div>
+  </div>
+</div>
+
+<div class="rpanel" id="s2p" translate="no">
+  <div class="rp-head"><h2>📚 البحث الموضوعي</h2><button class="tbtn" onclick="closePanel('s2p')">✕</button></div>
+  <div class="rp-body">
+    <div style="font-size:11px;color:var(--green);font-family:sans-serif;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">مواضيع مقترحة</div>
+    <div id="theme-presets" class="saved-themes" style="margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)"></div>
+    <div class="theme-custom">
+      <input id="theme-inp" placeholder="أدخل موضوعاً أو مصطلحاً…" onkeydown="if(event.key==='Enter')doThemeSearch()">
+      <button class="tbtn" onclick="doThemeSearch()">بحث</button>
+       <button class="tbtn" onclick="openAdvancedSearch('theme')">بحث متقدم</button><label class="fuzzy-toggle" title="العثور على الكلمات القريبة هجائياً"><input id="theme-fuzzy" type="checkbox"> بحث ضبابي</label>
+      <button class="tbtn" onclick="saveTheme()" title="حفظ كموضوع مفضل">★</button>
+    </div>
+    <input id="theme-inp2" class="two-word-inp" placeholder="و[اختياري] كلمة ثانية — تظهر الصفحة إن وردت الكلمتان معاً فيها" onkeydown="if(event.key==='Enter')doThemeSearch()">
+    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11px;color:var(--text2);font-family:sans-serif;margin:2px 0 8px" title="يطابق أيضاً حالات التعريف والجمع والضمائر المتصلة لنفس الكلمة، مثل: زوجة/الزوجة/الزوجات/زوجته. لا يشمل الجموع المكسّرة غير المنتظمة (أزواج)، ولا يعمل مع عبارات من أكثر من كلمة.">
+      <input type="checkbox" id="theme-root-toggle" checked="" style="width:auto">
+      بحث بمشتقات الكلمة (تعريف/جمع/ضمائر متصلة) — تجريبي
+    </label>
+    <div id="saved-themes" class="saved-themes"></div>
+    <div id="theme-res"></div>
+  </div>
+</div>
+
+<div class="rpanel" id="ntp" translate="no">
+  <div class="rp-head"><h2>📝 ملاحظاتي</h2><button class="tbtn" onclick="closePanel('ntp')">✕</button></div>
+  <div class="rp-body">
+    <div class="note-form" id="note-form" style="display:none">
+      <div style="font-size:11px;color:var(--green);font-family:sans-serif;margin-bottom:6px" id="note-ctx"></div>
+      <textarea id="note-inp" placeholder="أدخل ملاحظتك…"></textarea>
+      <div class="note-form-btns">
+        <button class="tbtn" onclick="cancelNote()">إلغاء</button>
+        <button class="tbtn on" onclick="saveNote()">حفظ</button>
+      </div>
+    </div>
+    <div id="notes-list"><div class="empty-panel">لا ملاحظات بعد — حددي نصاً واضغطي 📝</div></div>
+  </div>
+</div>
+
+<div class="rpanel" id="stp" translate="no">
+  <div class="rp-head"><h2>📊 إحصاءات النص</h2><button class="tbtn" onclick="closePanel('stp')">✕</button></div>
+  <div class="rp-body" id="st-body"></div>
+</div>
+
+<div class="rpanel" id="aip" translate="no">
+  <div class="rp-head"><h2>🧠 التحليل العميق</h2><button class="tbtn" onclick="closePanel('aip')">✕</button></div>
+  <div class="rp-body" id="ai-body"></div>
+</div>
+
+<div class="rpanel" id="btocp" translate="no">
+  <div class="rp-head"><h2>📑 فهرس الكتاب الحالي</h2><button class="tbtn" onclick="closePanel('btocp')">✕</button></div>
+  <div class="rp-body" id="btoc-body"></div>
+</div>
+
+<div class="rpanel" id="chp" translate="no">
+  <div class="rp-head"><h2>📚 اختيار الجزء</h2><button class="tbtn" onclick="closePanel('chp')">✕</button></div>
+  <div class="rp-body" id="chp-body"></div>
+</div>
+
+<div class="rpanel" id="entp" translate="no">
+  <div class="rp-head"><h2>👤 فهرس الأعلام</h2><button class="tbtn" onclick="closePanel('entp')">✕</button></div>
+  <div class="rp-body">
+    <div style="font-size:11px;color:var(--text2);font-family:sans-serif;margin-bottom:10px">
+      قائمة بأبرز الأسماء المذكورة عبر كل المصادر المدمجة — انقري اسماً لرؤية كل مواضع ذكره دفعة واحدة.
+    </div>
+    <div id="ent-index-list"></div>
+    <div id="ent-index-detail"></div>
+  </div>
+</div>
+
+<div class="rpanel" id="tlp" translate="no">
+  <div class="rp-head"><h2>🕐 الخط الزمني (نحو 20ق.م – 50م)</h2><button class="tbtn" onclick="closePanel('tlp')">✕</button></div>
+  <div class="rp-body" id="tl-body"></div>
+</div>
+
+<div class="rpanel" id="abp" translate="no">
+  <div class="rp-head"><h2>➕ إضافة كتاب جديد</h2><button class="tbtn" onclick="closeAddBook()">✕</button></div>
+  <div class="rp-body">
+    <div class="ab-field">
+      <label>العنوان *</label>
+      <input class="ab-inp" id="ab-title" placeholder="عنوان المصدر">
+    </div>
+    <div class="ab-field">
+      <label>المؤلف</label>
+      <input class="ab-inp" id="ab-author" placeholder="اسم المؤلف">
+    </div>
+    <div class="ab-field">
+      <label>التصنيف</label>
+      <input class="ab-inp" id="ab-category" list="ab-cat-list" placeholder="مثال: يوناني، سرياني، قبطي…">
+      <datalist id="ab-cat-list"><option value="تمهيد"></option><option value="شرح الشريعة"></option><option value="التفسير الرمزي"></option><option value="فلسفي"></option><option value="تاريخي وأبولوجي"></option><option value="أسئلة وأجوبة"></option><option value="شذرات"></option><option value="غير مصنّف"></option></datalist>
+    </div>
+    <div class="ab-field">
+      <label>الفترة الزمنية</label>
+      <input class="ab-inp" id="ab-period" placeholder="مثال: كُتب حوالي 630م">
+    </div>
+    <div class="ab-field">
+      <label>رابط المصدر (اختياري)</label>
+      <input class="ab-inp" id="ab-url" placeholder="https://…">
+    </div>
+    <div class="ab-field">
+      <label class="chk"><input type="checkbox" id="ab-ispd" checked="" style="width:auto"> نص كامل مضمّن (وإلا فسيُعامَل كصفحة مرجعية فقط)</label>
+    </div>
+    <div class="ab-field">
+      <label>النص الكامل *</label>
+      <div class="ab-file-row">
+        <input type="file" id="ab-file-inp" accept=".txt,.md,.html,.htm" onchange="loadBookFile(event)">
+        <span>أو الصقي النص مباشرة أدناه</span>
+      </div>
+      <textarea class="ab-inp" id="ab-content" placeholder="الصقي النص الكامل هنا…"></textarea>
+      <div class="ab-hint">لفصل النص إلى أقسام قابلة للنقر في الفهرس، افصلي بين الأقسام بسطر مثل:<br>====================<br>عنوان القسم<br>====================</div>
+    </div>
+    <div class="ab-status ok" id="ab-status">✓ تم تحميل الملف (1,241,877 حرف)</div>
+    <div style="display:flex;gap:7px">
+      <button class="tbtn" onclick="closeAddBook()" style="flex:1">إلغاء</button>
+      <button class="tbtn on" onclick="submitAddBook()" style="flex:1;border-color:var(--green);color:var(--green)">✓ إضافة إلى المكتبة</button>
+    </div>
+  </div>
+</div>
+
+<!-- ملاحظة على الإشارة المرجعية: تُفتح بالضغط على المربع الصغير بجوار أي تظليل أو من لوحة الإشارات -->
+<div id="bmnote-ov" translate="no">
+  <div id="bmnote-box" role="dialog" aria-modal="true" aria-labelledby="bmnote-ttl">
+    <div id="bmnote-ttl">📝 ملاحظة على الإشارة المرجعية</div>
+    <div id="bmnote-ctx" dir="auto"></div>
+    <textarea id="bmnote-inp" maxlength="5000" placeholder="اكتب ملاحظتك هنا: لماذا ظلّلت هذه الفقرة، وما أهميتها؟"></textarea>
+    <div id="bmnote-btns">
+      <button type="button" class="tbtn on" onclick="saveBmNote()" style="border-color:var(--green);color:var(--green)">💾 حفظ</button>
+      <button type="button" class="tbtn" id="bmnote-del" onclick="deleteBmNote()">🗑 حذف الملاحظة</button>
+      <button type="button" class="tbtn" onclick="closeBmNote()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- SELECTION POPUP -->
+<div id="sel-popup" translate="no">
+  <button class="hl-swatch" style="background:rgba(255,238,0,1)" onclick="highlightSelection('rgba(255,238,0,.65)')" title="تظليل أصفر"></button>
+  <button class="hl-swatch" style="background:rgba(140,255,120,1)" onclick="highlightSelection('rgba(140,255,120,.65)')" title="تظليل أخضر"></button>
+  <button class="hl-swatch" style="background:rgba(77,225,255,1)" onclick="highlightSelection('rgba(77,225,255,.65)')" title="تظليل أزرق"></button>
+  <button class="hl-swatch" style="background:rgba(255,120,120,1)" onclick="highlightSelection('rgba(255,120,120,.65)')" title="تظليل أحمر"></button>
+  <button onclick="analyzeSelection()">🧠 حلّل</button>
+  <button onclick="addNoteFromSel()">📝 ملاحظة</button>
+  <button onclick="copyQuote()">📤 نسخ</button>
+  <button onclick="crossRefSelection()">🔗 كواشف</button>
+  <button onclick="hideSelPopup()">✕</button>
+</div>
+
+<div id="toast" translate="no" class="">✓ أُضيف الكتاب — لا تنسي "📚 حفظ" ليبقى دائماً في الملف</div>
+
+<!-- لوحة تنقل نتائج البحث داخل الصفحة — موضع ثابت (fixed) على الشاشة
+     حتى لا تتأثر أبداً بأي التفاف أو قصّ في شريط الأدوات العلوي،
+     مهما كان عرض الشاشة صغيراً. تظهر تلقائياً بعد أي بحث ناجح. -->
+<div id="find-nav-pill" translate="no">
+  <button class="snav fnv-btn" onclick="findNext(-1)" title="النتيجة السابقة">▲</button>
+  <span id="find-nav-stat">—</span>
+  <button class="snav fnv-btn" onclick="findNext(1)" title="النتيجة التالية">▼</button>
+  <button class="snav fnv-btn" onclick="closeFind()" style="margin-right:4px" title="إغلاق البحث">✕</button>
+</div>
+
+<!-- شارة رقم الصفحة التقريبي — ثابتة أسفل الشاشة أثناء قراءة أي كتاب
+     متعدد الصفحات، النقر عليها يفتح نافذة "موضعك في الكتاب" أدناه. -->
+<div id="page-pill" translate="no" onclick="openPagePos()" class="show"><span id="page-pill-txt">690 / 1</span></div>
+
+<div class="rpanel" id="ctp" translate="no">
+  <div class="rp-head"><h2>🎚️ التباين</h2><button class="tbtn" onclick="closePanel('ctp')">✕</button></div>
+  <div class="rp-body">
+    <div class="ct-preview" id="ct-preview">هذا نص تجريبي لمعاينة التباين بين لون الخلفية ولون النص أثناء التعديل.</div>
+    <div class="ct-row">
+      <label><span>درجة الخلفية (فتح/تعتيم)</span><span id="ct-bg-val">6%</span></label>
+      <input type="range" id="ct-bg-slider" min="2" max="40" value="6" step="1" oninput="ctBgChange(this.value)">
+    </div>
+    <div class="ct-row">
+      <label><span>درجة النص (خفوت/سطوع)</span><span id="ct-text-val">90%</span></label>
+      <input type="range" id="ct-text-slider" min="55" max="98" value="90" step="1" oninput="ctTextChange(this.value)">
+    </div>
+    <div id="ct-ratio-line">نسبة التباين الحالية: <b id="ct-ratio">—</b></div>
+    <button class="tbtn" onclick="ctReset()">↺ استعادة تباين فيلو الافتراضي</button>
+  </div>
+</div>
+
+<div id="pp" translate="no">
+  <h3>📍 موضعك في الكتاب</h3>
+  <div class="pp-hint">هذا ترقيم تقريبي موجود داخل القارئ، وليس رقم الصفحة في النسخة المطبوعة الورقية.</div>
+  <div class="pp-big" id="pp-big">صفحة 1 من 1</div>
+  <button class="tbtn on" id="pp-save-btn" onclick="saveCurrentPageAsPosition()" style="width:100%;margin-bottom:14px">💾 احفظي هذه الصفحة لتعودي إليها تلقائياً</button>
+  <input id="pp-inp" type="number" min="1" inputmode="numeric" placeholder="أو اكتبي رقم صفحة أخرى للذهاب إليها" onkeydown="if(event.key==='Enter')goToPageFromInput()">
+  <div class="pp-btns-row" style="margin-bottom:14px"><button class="tbtn" onclick="goToPageFromInput()">اذهب إلى الصفحة</button></div>
+
+  <div class="pp-hint" style="padding-top:14px;border-top:1px dashed var(--border)">🔖 رقم الفقرة ثابت ولا يتغيّر أبداً — أدقّ من رقم الصفحة أعلاه (وهو تقريبي) للعودة إلى موضعك بالضبط.</div>
+  <div class="pp-big" id="pp-pid-big">الفقرة —</div>
+  <button class="tbtn on" id="pp-pid-save-btn" onclick="saveCurrentParagraphAsPosition()" style="width:100%;margin-bottom:14px">🔖 احفظي هذه الفقرة لتعودي إليها تلقائياً</button>
+  <input id="pp-pid-inp" type="number" min="1" inputmode="numeric" placeholder="أو اكتبي رقم فقرة أخرى للذهاب إليها" onkeydown="if(event.key==='Enter')goToParagraphFromInput()">
+  <div class="pp-btns-row">
+    <button class="tbtn" onclick="goToParagraphFromInput()">اذهب إلى الفقرة</button>
+    <button class="tbtn" onclick="closePanel('pp')">إغلاق</button>
+  </div>
+</div>
+
+<script type="application/json" id="library-data">[]</script>
+
+<script>
+/* إعدادات هذا القارئ وبياناته — الكود نفسه في ../reader-core.js */
+const LOCAL_STORAGE_KEY = 'myreader_userdata_philo_v1';
+const READER = { tbTitle: 'مكتبة فيلو الإسكندراني', fileName: 'philo_reader.html', exportName: 'philo' };
+const KNOWN_PAGE_RANGES = {
+  // معرّف الكتاب → أول/آخر صفحة حقيقية معروفة من الاستشهاد الأكاديمي — فارغ افتراضياً
+  // لهذا القارئ؛ يُملأ لاحقاً فقط للنصوص المؤكَّدة الهوية التي لا تحمل أي علامة صفحات
+  // داخل النص المستخرَج نفسه (راجعي جدول قارئ فيلون كمثال).
+};
+const missingSourcesRegistry = [
+];
+const THEME_PRESETS=[
+  {name:"اللوغوس",icon:"✨",keys:["logos","word","divine word","intermediary","reason","wisdom"]},
+  {name:"الله والتسامي",icon:"☁",keys:["god","divine","transcendent","incomprehensible","unknowable","being","light"]},
+  {name:"القوى الإلهية",icon:"⚡",keys:["powers","divine powers","creative","royal","mercy","sovereignty","angels"]},
+  {name:"التفسير الرمزي",icon:"📖",keys:["allegor","symbol","spiritual","hidden meaning","mystery","type"]},
+  {name:"إبراهيم الخليل",icon:"🌙",keys:["abraham","abram","patriarch","migration","chaldea","haran"]},
+  {name:"موسى النبي",icon:"📜",keys:["moses","lawgiver","prophet","sinai","torah","law"]},
+  {name:"الروح والعقل",icon:"💫",keys:["soul","mind","intellect","reason","nous","pneuma","spirit"]},
+  {name:"الفضيلة والرذيلة",icon:"⚖",keys:["virtue","vice","wisdom","justice","courage","temperance","good"]},
+  {name:"الخلق والكون",icon:"🌌",keys:["creation","cosmos","world","intelligible","sensible","form","matter"]},
+  {name:"الفلسفة اليونانية",icon:"🏛",keys:["plato","stoic","pythagor","greek","philosophy"]},
+  {name:"الإسينيون والتسيرابيوتيون",icon:"🕊",keys:["essene","therapeutae","contemplative","community","prayer"]},
+  {name:"الهجرة والرحيل",icon:"🌍",keys:["migration","journey","exile","sojourn","wandering","alien"]},
+  {name:"الملائكة والوسطاء",icon:"👼",keys:["angel","messenger","intermediary","heavenly","divine being"]},
+  {name:"الحرية والعبودية",icon:"⛓",keys:["freedom","slavery","free","slave","liberty","bondage"]},
+  {name:"مصر والهيلينية",icon:"🏺",keys:["egypt","alexandria","greek","hellenistic","ptolemy"]},
+  {name:"الأعداد والرمزية",icon:"🔢",keys:["number","seven","ten","forty","perfect","symbolism","unit"]},
+  {name:"الصلاة والتأمل",icon:"🙏",keys:["prayer","contemplation","meditation","worship","praise","hymn"]},
+  {name:"آدم والإنسان الأول",icon:"🌿",keys:["adam","man","first man","earthly","heavenly man","image"]},
+  {name:"السبت والأعياد",icon:"📅",keys:["sabbath","feast","festival","holy day","rest","seventh"]},
+  {name:"الصوفية الروحية",icon:"🌟",keys:["vision","ecstasy","mystical","transcend","light","illumin","see god"]},
+  {name:"المرأة والحس واللذة",icon:"♀",keys:["woman","women","eve","female","sense-perception","aisthesis","pleasure","hedone","wife"]},
+];
+const timelineEvents = [
+  {year:-20, label:"ولادة فيلون في الإسكندرية", sub:"في أسرة يهودية ثرية ذات نفوذ"},
+  {year:-10, label:"يبدأ دراسته الفلسفية", sub:"الأفلاطونية والرواقية والفيثاغورية"},
+  {year:10, label:"يكتب أولى تفسيراته للتوراة", sub:"بالمنهج الرمزي الأفلاطوني"},
+  {year:25, label:"يكتب كتاب عن حياة موسى", sub:"De Vita Mosis"},
+  {year:38, label:"اضطهاد فلاككوس لليهود في الإسكندرية", sub:"مجازر وتدمير الحي اليهودي"},
+  {year:39, label:"يقود الوفد اليهودي إلى كاليغولا", sub:"رحلة دبلوماسية إلى روما"},
+  {year:40, label:"يكتب In Flaccum وLegatio ad Gaium", sub:"توثيق الاضطهاد والرحلة"},
+  {year:45, label:"يكتب التفسيرات الكبرى للتوراة", sub:"Allegorical Laws وOn the Special Laws"},
+  {year:50, label:"وفاة فيلون الإسكندري", sub:"بعد حياة حافلة بالتفسير والفلسفة"},
+];
+</script>
+<script src="../reader-core.js"></script>
+
+
+</div><script>
+/* ===== مقارنة الكتابين: حالة البداية الآمنة ===== */
+(function(){
+  function resetSinglePane(){
+    var area=document.getElementById('content-area');
+    var p1=document.getElementById('pane1'), p2=document.getElementById('pane2');
+    if(!area||!p1||!p2) return;
+    area.style.display='flex'; area.style.flexDirection='column'; area.style.height='0'; area.style.minHeight='0';
+    p1.style.display='flex'; p1.style.flex='1 1 100%'; p1.style.height='100%'; p1.style.minHeight='0';
+    p2.style.display='none'; p2.style.flex='0 0 0%'; p2.style.height='0';
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', resetSinglePane);
+  else resetSinglePane();
+})();
+</script>
+<script>window.CLOUD_BOOK_ORDER=["philo01","philo02","philo03","philo04","philo05","philo06","philo07","philo08","philo09","philo10","philo11","philo12","philo13","philo14","philo15","philo16","philo17","philo18","philo19","philo20","philo21","philo22","philo23","philo24","philo25","philo26","philo27","philo28","philo29","philo30","philo31","philo32","philo33","philo34","philo35","philo36","philo37","philo38","philo39","philo40","philo41","philo42","philo43","philo44","philo45","philo46","philo47","philo48","b_mvm1u2ft_xgtsgm"];</script>
+<script src="../reader-userbooks.js?v=8"></script>
+<script src="../reader-book-order.js?v=7"></script>
+<script src="../reader-paraedit.js?v=2"></script>
+</body></html>
