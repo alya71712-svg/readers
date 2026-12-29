@@ -209,8 +209,8 @@ body.panel-hidden .panel-toggle{position:fixed;right:0;top:50%;transform:transla
 <script src="cloud-config.js?v=1"></script>
 <script src="cloud-sync.js?v=7"></script>
 <script src="reader-custom.js?v=3"></script>
-<script src="backup-all.js?v=1"></script>
-<script src="restore-backup.js?v=1"></script>
+<script src="backup-all.js?v=2"></script>
+<script src="restore-backup.js?v=2"></script>
 <script src="hl-guard.js?v=1"></script>
 <script src="reader-numbers.js?v=1"></script>
 <script src="research-files.js?v=2"></script>
@@ -576,7 +576,7 @@ function openCloud(){
   const RC=window.ReaderCloud;
   if(!RC||!RC.configured()){
     openModal('المزامنة السحابية',el('div',{},[
-      el('p',{text:'المزامنة السحابية غير مفعّلة بعد. أنشئي الجدول في Supabase بتشغيل ملف supabase-setup.sql مرة واحدة، ثم ضعي المفتاح العام (Publishable key) في ملف cloud-config.js.'}),
+      el('p',{text:'المزامنة السحابية غير مفعّلة بعد. أنشئ الجدول في Supabase بتشغيل ملف supabase-setup.sql مرة واحدة، ثم ضع المفتاح العام (Publishable key) في ملف cloud-config.js.'}),
       el('p',{text:'إلى ذلك الحين تعمل القراء كما كانت: الحفظ على هذا المتصفح فقط.'})
     ]));
     return;
@@ -587,13 +587,13 @@ function openCloud(){
   const body=el('div',{});
   const fmt=c=>c.replace(/(.{5})(?=.)/g,'$1-');
   if(!code){
-    const inp=el('input',{type:'text',placeholder:'الصقي هنا رمز المزامنة من جهازك الآخر',dir:'ltr',autocomplete:'off',style:'width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid var(--line)'});
+    const inp=el('input',{type:'text',placeholder:'الصق هنا رمز المزامنة من جهازك الآخر',dir:'ltr',autocomplete:'off',style:'width:100%;padding:10px;margin:6px 0;border-radius:10px;border:1px solid var(--line)'});
     body.append(
       el('p',{text:'الرمز السرّي هو مفتاح بياناتك: من يملكه يصل إلى إشاراتك وتظليلك. لا حاجة لحساب أو كلمة مرور.'}),
       el('button',{type:'button',text:'إنشاء رمز لهذا الجهاز (أول مرة)',onclick:async()=>{
         RC.setCode(RC.genCode()); say('جارٍ رفع بياناتك الحالية…');
         const r=await RC.syncAll(); const ok=r.filter(x=>x.ok).length;
-        say(ok===r.length?'✓ تم الرفع. احفظي الرمز الظاهر الآن ثم أدخليه في أجهزتك الأخرى.':'⚠ تعذّر رفع '+(r.length-ok)+' قارئ — تحقق من الاتصال وأعيدي المحاولة.');
+        say(ok===r.length?'✓ تم الرفع. احفظ الرمز الظاهر الآن ثم أدخله في أجهزتك الأخرى.':'⚠ تعذّر رفع '+(r.length-ok)+' قارئ — تحقق من الاتصال وأعد المحاولة.');
         openCloud();
       }}),
       el('hr'),
@@ -615,18 +615,18 @@ function openCloud(){
     const shown=el('code',{text:'•••••-•••••-•••••-•••••',dir:'ltr',style:'font-size:17px;letter-spacing:1px'});
     let vis=false;
     body.append(
-      el('p',{text:'هذا الجهاز مرتبط بالسحابة. أدخلي الرمز نفسه في أي جهاز آخر لترَي الإشارات والتظليل نفسها.'}),
+      el('p',{text:'هذا الجهاز مرتبط بالسحابة. أدخل الرمز نفسه في أي جهاز آخر لترى الإشارات والتظليل نفسها.'}),
       el('div',{style:'margin:8px 0'},[shown]),
       el('div',{class:'modal-footer',style:'justify-content:flex-start;gap:8px;flex-wrap:wrap'},[
         el('button',{type:'button',class:'secondary',text:'إظهار/إخفاء الرمز',onclick:()=>{vis=!vis;shown.textContent=vis?fmt(code):'•••••-•••••-•••••-•••••'}}),
-        el('button',{type:'button',class:'secondary',text:'نسخ الرمز',onclick:async()=>{try{await navigator.clipboard.writeText(fmt(code));say('✓ نُسخ الرمز')}catch{say('تعذّر النسخ — أظهري الرمز وانسخيه يدوياً')}}})
+        el('button',{type:'button',class:'secondary',text:'نسخ الرمز',onclick:async()=>{try{await navigator.clipboard.writeText(fmt(code));say('✓ نُسخ الرمز')}catch{say('تعذّر النسخ — أظهر الرمز وانسخه يدوياً')}}})
       ]),
       el('p',{text:st.lastOk?('آخر مزامنة ناجحة من قارئ مفتوح: '+ago(st.lastOk)):'يزامن كل قارئ نفسه تلقائياً عند فتحه وبعد كل تظليل أو إشارة.'}),
       el('button',{type:'button',text:'مزامنة كل القراء الآن',onclick:async()=>{
         say('جارٍ المزامنة…');
         const r=await RC.syncAll((i,n)=>say('جارٍ المزامنة… '+i+' / '+n)); const ok=r.filter(x=>x.ok).length;
         const books=r.reduce((s,x)=>s+(x.books||0),0);
-        say(ok===r.length?'✓ تمت مزامنة '+r.length+' قارئاً. كتب مضافة جديدة وصلت: '+books:'⚠ نجحت '+ok+' من '+r.length+' — أعيدي المحاولة عند توفر اتصال أفضل.');
+        say(ok===r.length?'✓ تمت مزامنة '+r.length+' قارئاً. كتب مضافة جديدة وصلت: '+books:'⚠ نجحت '+ok+' من '+r.length+' — أعد المحاولة عند توفر اتصال أفضل.');
       }}),
       el('hr'),
       el('button',{type:'button',class:'secondary',text:'فصل هذا الجهاز عن السحابة',onclick:()=>{
@@ -1223,25 +1223,25 @@ function openExport(){
     finally{chatStatusHook=null;buildBtn.disabled=false}
   };
   copyBtn.onclick=async()=>{
-    try{await navigator.clipboard.writeText(out.value);info.textContent='✓ نُسخ النص. افتحي Manus والصقيه في محادثة جديدة.';try{if(typeof navigator.share==='function')navigator.share({title:'«القراء العشرة»',text:out.value}).catch(()=>{})}catch{}}
+    try{await navigator.clipboard.writeText(out.value);info.textContent='✓ نُسخ النص. افتح Manus والصقه في محادثة جديدة.';try{if(typeof navigator.share==='function')navigator.share({title:'«القراء العشرة»',text:out.value}).catch(()=>{})}catch{}}
     catch{
       out.focus();out.select();try{out.setSelectionRange(0,out.value.length)}catch{}
       let done=false;try{done=document.execCommand('copy')}catch{}
-      info.textContent=done?'✓ نُسخ النص. افتحي Manus والصقيه في محادثة جديدة.':'تعذّر النسخ التلقائي: النص محدَّد، اضغطي عليه مطولاً واختر «نسخ».';
+      info.textContent=done?'✓ نُسخ النص. افتح Manus والصقه في محادثة جديدة.':'تعذّر النسخ التلقائي: النص محدَّد، اضغط عليه مطولاً واختر «نسخ».';
     }
   };
   shareBtn.onclick=async()=>{
-    if(typeof navigator.share!=='function'){info.textContent='المشاركة من الجهاز غير متاحة في هذا المتصفح. استخدمي «نسخ النص» ثم افتحي Manus والصقيه.';return}
-    try{await navigator.share({title:'حزمة دراسة من القراء العشرة',text:out.value});info.textContent='✓ عادت المشاركة من الجهاز. اختاري Manus إن ظهر ضمن التطبيقات.'}
-    catch(e){info.textContent=e&&e.name==='AbortError'?'أُلغيت المشاركة؛ بقي النص جاهزاً للنسخ.':'تعذّرت المشاركة من الجهاز. استخدمي «نسخ النص» بدلاً منها.'}
+    if(typeof navigator.share!=='function'){info.textContent='المشاركة من الجهاز غير متاحة في هذا المتصفح. استخدم «نسخ النص» ثم افتح Manus والصقه.';return}
+    try{await navigator.share({title:'حزمة دراسة من القراء العشرة',text:out.value});info.textContent='✓ عادت المشاركة من الجهاز. اختر Manus إن ظهر ضمن التطبيقات.'}
+    catch(e){info.textContent=e&&e.name==='AbortError'?'أُلغيت المشاركة؛ بقي النص جاهزاً للنسخ.':'تعذّرت المشاركة من الجهاز. استخدم «نسخ النص» بدلاً منها.'}
   };
   openModal('نسخ إلى Manus',el('div',{class:'chat-form'},[
     el('div',{class:'manus-brief'},[
       el('strong',{text:'حوّلي قراءتك إلى سياق جاهز للدراسة'}),
-      el('p',{text:'اختاري ما تريدين تضمينه، ثم شاركيه من قائمة الجهاز واختاري Manus إذا ظهر، أو انسخي النص وافتحي Manus للصقه يدوياً. لا يحتاج هذا المسار مفتاح API ولا يرسل بياناتك إلى خادم الموقع.'}),
+      el('p',{text:'اختر ما تريد تضمينه، ثم شاركه من قائمة الجهاز واختر Manus إذا ظهر، أو انسخ النص وافتح Manus للصقه يدوياً. لا يحتاج هذا المسار مفتاح API ولا يرسل بياناتك إلى خادم الموقع.'}),
       el('ol',{class:'manus-steps'},[
         el('li',{text:'جهّزي الحزمة من تظليلك وملاحظاتك والمواضع أو فقرات الكتب.'}),
-        el('li',{text:'استخدمي «مشاركة عبر التطبيقات» للوصول إلى قائمة المشاركة، أو «نسخ النص».'}),
+        el('li',{text:'استخدم «مشاركة عبر التطبيقات» للوصول إلى قائمة المشاركة، أو «نسخ النص».'}),
         el('li',{text:'في Manus اطلبي التحليل مباشرة؛ لا تُشارك أي بيانات إلا بعد اختيار التطبيق أو النسخ.'})
       ])
     ]),

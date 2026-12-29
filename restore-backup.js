@@ -1,9 +1,11 @@
 /* restore-backup.js — استرجاع من ملف النسخة الاحتياطية (ZIP الذي ينتجه backup-all.js).
    مبدأ العمل: يحلّل الملف أولاً ويقارنه بالسحابة دون أي كتابة، ويعرض قائمة، ثم يكتب فقط ما تحدّده أنت:
-   • «ناقص في السحابة» (كتاب محذوف أو صف مفقود): محدَّد مسبقاً.
+   • «ناقص في السحابة» (كتاب أو صف مفقود): محدَّد مسبقاً.
+   • «تظليلات وملاحظات»: تُدمج مع الموجود ولا تستبدله (بمنطق hl-guard.js): غير محدَّد مسبقاً.
+   • «حذفتَها أنت» (كتاب له شاهد حذف، أو قارئ مخصّص غير موجود): غير محدَّد مسبقاً.
    • «يختلف عن السحابة» (يستبدل نسخة السحابة بنسخة الملف): غير محدَّد مسبقاً.
    الكتابة بنفس دالة المزامنة rs_put مع التحقق من آخر تعديل، فلا تُكتب نسخة فوق نسخة أحدث دون علمك.
-   لا يحذف شيئاً من السحابة أبداً. يحتاج backup-all.js قبله. */
+   لا يحذف شيئاً من السحابة أبداً. يحتاج backup-all.js قبله، وhl-guard.js وقت التشغيل. */
 (function(){
 'use strict';
 if(window.FullRestore) return;
@@ -70,13 +72,69 @@ function readerTitle(key){
   }catch(e){}
   return String(key).replace(/^myreader_userdata_/, '').replace(/_v1$/, '');
 }
+var DATA_RE = /^myreader_userdata_[a-z0-9_-]+_v1$/;
+function readerKeyOf(key){ var m = /myreader_userdata_[a-z0-9_-]+?_v1/.exec(key); return m ? m[0] : ''; }
+function rowLabel(key){
+  if(key === 'research_files_v1') return 'ملفات البحث';
+  if(DATA_RE.test(key)) return 'تظليلات وعلامات';
+  if(/_bookprefs$/.test(key)) return 'ترتيب الكتب وأسماؤها';
+  if(/^pe:/.test(key)) return 'تعديلات الفقرات (دمج وتقسيم)';
+  if(/^last:/.test(key)) return 'آخر كتاب مفتوح';
+  if(/^userbooks:/.test(key)) return 'كتب بالصيغة القديمة';
+  return key;
+}
+function arr(x){ return Array.isArray(x) ? x : []; }
+
+/* دمج صف القارئ: يضيف ما ينقص من النسخة إلى الحالي ولا يحذف ولا يستبدل.
+   الإشارة التي لها شاهد حذف تُعاد بوقت (ts) جديد كي لا تُحذف ثانية عند المزامنة. */
+function mergeData(current, backup){
+  var G = window.HLGuard;
+  if(!G) throw new Error('وحدة استرجاع التظليل غير محمّلة. حدّث الصفحة.');
+  var out = Object.assign({ v: 1 }, current);
+  var tomb = (current.tomb && current.tomb.b) || {};
+  var list = arr(current.bookmarks).slice(), dead = [], added = 0;
+  G._candidates(list, arr(backup.bookmarks)).forEach(function(c){
+    added++;
+    if(c.type === 'deleted' && !tomb[c.item.bookId + '|' + c.item.ts]) list.push(c.item);
+    else dead.push(c);
+  });
+  out.bookmarks = dead.length ? G._apply(list, dead) : list;
+  var themes = arr(current.savedThemes).slice();
+  arr(backup.savedThemes).forEach(function(t){ if(themes.indexOf(t) < 0 && !((current.tomb && current.tomb.t) || {})[t]){ themes.push(t); added++; } });
+  out.savedThemes = themes;
+  var notes = arr(current.notes).slice(), ntomb = (current.tomb && current.tomb.n) || {};
+  arr(backup.notes).forEach(function(n){
+    var k = n && (n.bookId + '|' + n.ts);
+    if(n && !ntomb[k] && !notes.some(function(x){ return x.bookId + '|' + x.ts === k; })){ notes.push(n); added++; }
+  });
+  out.notes = notes;
+  out.readStatus = Object.assign({}, current.readStatus);
+  Object.keys(backup.readStatus || {}).forEach(function(id){ if(backup.readStatus[id] && !out.readStatus[id]){ out.readStatus[id] = true; added++; } });
+  out.readingPosition = Object.assign({}, backup.readingPosition, current.readingPosition);
+  return { payload: out, added: added };
+}
+
+function sha256hex(s){
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function(buf){
+    return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ('0' + b.toString(16)).slice(-2); }).join('');
+  });
+}
+/* بصمات نصوص الكتب من السحابة على دفعات. null إن لم تتوفر الدالة. */
+function cloudDigests(hash, keys, say){
+  var out = {}, chunks = [];
+  for(var i = 0; i < keys.length; i += 20) chunks.push(keys.slice(i, i + 20));
+  return eachSeq(chunks, function(c, i){
+    say('مقارنة نصوص الكتب ' + (i + 1) + ' / ' + chunks.length + '…');
+    return retry(function(){ return RC()._rpc('rs_digests', { p_hash: hash, p_keys: c }); }, 3).then(function(r){ Object.assign(out, r || {}); });
+  }).then(function(){ return out; }, function(){ return null; });
+}
 
 /* ---------- التحليل (لا يكتب شيئاً) ---------- */
-function analyze(file, deep, say){
+function analyze(file, say){
   say = say || function(){};
   var R = RC();
   if(!R || !R.configured() || !R.getCode()) return Promise.reject(new Error('اربط هذا الجهاز برمز المزامنة أولاً.'));
-  var z, man, hash, cloudIdx = {}, bakIdx = {}, plan = { items: [], same: 0, deep: !!deep, problems: [] };
+  var z, man, hash, cloudIdx = {}, bakIdx = {}, present = [], plan = { items: [], same: 0, textsChecked: true };
   return file.arrayBuffer().then(function(buf){
     say('جارٍ قراءة الملف…'); z = readZip(buf); return extractJSON(z, 'manifest.json');
   }).then(function(m){
@@ -98,22 +156,38 @@ function analyze(file, deep, say){
       say('مقارنة ' + (i + 1) + ' / ' + rows.length + '…');
       var m = /^ub:([^:]+):(.+)$/.exec(r.key);
       if(m){
-        var K = m[1], id = m[2], ci = cloudIdx[K], inCloud = !!(ci && ci.books && ci.books[id]);
+        var K = m[1], id = m[2], ci = cloudIdx[K];
         var item = { kind: 'book', key: r.key, file: r.file, readerKey: K, bookId: id, label: r.title || id, chars: r.chars || 0, bakUpdated: r.updated_at };
-        if(!inCloud){ item.status = 'new'; plan.items.push(item); return; }
-        if(!deep){ plan.same++; return; }
-        return Promise.all([rsGet(hash, r.key), extractJSON(z, r.file)]).then(function(x){
-          var cb = x[0] && x[0].payload && x[0].payload.book, bb = x[1].payload && x[1].payload.book;
-          if(!cb || typeof cb.content !== 'string'){ item.status = 'new'; plan.items.push(item); return; }
-          if(bb && cb.content === bb.content && cb.title === bb.title){ plan.same++; return; }
-          item.status = 'diff'; item.cloudUpdated = x[0].updated_at; plan.items.push(item);
-        });
+        if(ci && ci.books && ci.books[id]){ present.push(item); return; }
+        item.status = (ci && ci.del && ci.del[id]) ? 'deleted' : 'new'; plan.items.push(item); return;
       }
       return Promise.all([rsGet(hash, r.key), extractJSON(z, r.file)]).then(function(x){
-        var item = { kind: 'row', key: r.key, file: r.file, readerKey: (/^myreader_userdata_[a-z0-9_]+?_v1/.exec(r.key.replace(/^[a-z]+:/, '')) || [''])[0], label: r.key, bakUpdated: r.updated_at };
-        if(!x[0] || x[0].payload == null){ item.status = 'new'; plan.items.push(item); return; }
-        if(JSON.stringify(x[0].payload) === JSON.stringify(x[1].payload)){ plan.same++; return; }
+        var item = { kind: 'row', key: r.key, file: r.file, readerKey: readerKeyOf(r.key), label: rowLabel(r.key), bakUpdated: r.updated_at };
+        var cur = x[0] && x[0].payload, bak = x[1].payload;
+        if(cur == null){ item.status = 'new'; plan.items.push(item); return; }
+        /* موضع القراءة وآخر كتاب يتغيّران دائماً: لا يُعدّان فرقاً */
+        if(/^(last|userbooks):/.test(r.key) || JSON.stringify(cur) === JSON.stringify(bak)){ plan.same++; return; }
+        if(DATA_RE.test(r.key)){
+          var n = mergeData(cur, bak || {}).added;
+          if(!n){ plan.same++; return; }
+          item.status = 'merge'; item.added = n; plan.items.push(item); return;
+        }
         item.status = 'diff'; item.cloudUpdated = x[0].updated_at; plan.items.push(item);
+      });
+    });
+  }).then(function(){
+    if(!present.length) return;
+    return cloudDigests(hash, present.map(function(x){ return x.key; }), say).then(function(dig){
+      if(!dig){ plan.textsChecked = false; plan.same += present.length; return; }
+      return eachSeq(present, function(item){
+        if(!dig[item.key]){ item.status = 'new'; plan.items.push(item); return; }
+        return extractJSON(z, item.file).then(function(d){
+          var b = (d.payload && d.payload.book) || {};
+          return sha256hex((b.content || '') + '\u0001' + (b.title || ''));
+        }).then(function(h){
+          if(h === dig[item.key]){ plan.same++; return; }
+          item.status = 'diff'; plan.items.push(item);
+        });
       });
     });
   }).then(function(){
@@ -121,13 +195,27 @@ function analyze(file, deep, say){
     if(!custom.length) return;
     say('مقارنة القراء المخصّصين…');
     return retry(function(){ return R._rpc('rc_list', { p_hash: hash }); }, 3).then(function(r){
-      var have = {}; ((r && r.readers) || []).forEach(function(e){ have[e.id] = 1; });
+      if(!r || !r.ok) throw new Error('تعذّر جلب قائمة القراء المخصّصين.');
+      var have = {}; (r.readers || []).forEach(function(e){ have[e.id] = 1; });
       custom.forEach(function(c){
         if(have[c.id]) plan.same++;
-        else plan.items.push({ kind: 'custom', key: 'custom:' + c.id, file: c.file, customId: c.id, label: c.title || c.id, status: 'new' });
+        else plan.items.push({ kind: 'custom', key: 'custom:' + c.id, file: c.file, customId: c.id, label: c.title || c.id, status: 'deleted' });
       });
     });
   }).then(function(){ plan._z = z; plan._hash = hash; return plan; });
+}
+
+/* دمج صف القارئ في السحابة، مع إعادة المحاولة عند التعارض */
+function mergeRow(hash, key, backup, tries){
+  tries = tries || 0;
+  return rsGet(hash, key).then(function(cur){
+    var payload = cur && cur.payload ? mergeData(cur.payload, backup || {}).payload : backup;
+    return rsPut(hash, key, payload, cur ? cur.updated_at : null);
+  }).then(function(res){
+    if(res && res.ok) return res;
+    if(res && res.error === 'conflict' && tries < 4) return mergeRow(hash, key, backup, tries + 1);
+    throw new Error((res && res.error) || 'put');
+  });
 }
 
 /* ---------- التنفيذ ---------- */
@@ -166,9 +254,11 @@ function apply(plan, chosen, say){
     say('تنفيذ ' + (i + 1) + ' / ' + chosen.length + ' — ' + it.label);
     var p;
     if(it.kind === 'custom') p = restoreCustom(hash, z, it);
-    else p = extractJSON(z, it.file).then(function(r){ return putRow(hash, it.key, r.payload); }).then(function(){
+    else p = extractJSON(z, it.file).then(function(r){
+      return DATA_RE.test(it.key) ? mergeRow(hash, it.key, r.payload) : putRow(hash, it.key, r.payload);
+    }).then(function(){
       if(it.kind !== 'book') return;
-      if(it.status === 'new'){
+      if(it.status !== 'diff'){
         var b = plan.bakIdx[it.readerKey], rev = Number(b && b.books && b.books[it.bookId]) || 1;
         ch(it.readerKey).add[it.bookId] = rev;
       }else{
@@ -194,7 +284,6 @@ function open(){
   var say = function(t){ msg.textContent = t; };
   var list = el('div', {});
   var fileIn = el('input', { type: 'file', accept: '.zip,application/zip', style: 'display:block;width:100%;margin:8px 0' });
-  var deepCb = el('input', { type: 'checkbox', id: 'fr-deep' });
   var anBtn = el('button', { type: 'button', text: '🔍 تحليل الملف (لا يكتب شيئاً)' });
   var checks = [];
 
@@ -202,7 +291,11 @@ function open(){
     list.replaceChildren(); checks = [];
     var news = plan.items.filter(function(x){ return x.status === 'new'; });
     var diffs = plan.items.filter(function(x){ return x.status === 'diff'; });
-    list.appendChild(el('p', { style: 'font-weight:700', text: 'نتيجة المقارنة: ناقص في السحابة ' + news.length + ' — يختلف ' + diffs.length + ' — مطابق/موجود ' + plan.same + '.' }));
+    var merges = plan.items.filter(function(x){ return x.status === 'merge'; });
+    var dels = plan.items.filter(function(x){ return x.status === 'deleted'; });
+    list.appendChild(el('p', { style: 'font-weight:700', text: 'نتيجة المقارنة: ناقص ' + news.length + ' — تظليلات للدمج ' + merges.length + ' — يختلف ' + diffs.length + ' — حذفتَه ' + dels.length + ' — مطابق ' + plan.same + '.' }));
+    if(plan.man.complete === false) list.appendChild(el('p', { text: '⚠ هذا الملف نسخة ناقصة: بعض البيانات لم تصل إليه وقت أخذه.' }));
+    if(!plan.textsChecked) list.appendChild(el('p', { text: '⚠ تعذّرت مقارنة نصوص الكتب الموجودة، فحُسبت مطابقة دون فحص.' }));
     function section(title, note, arr, checked){
       if(!arr.length) return;
       list.appendChild(el('h3', { text: title }));
@@ -212,6 +305,7 @@ function open(){
         var cb = el('input', { type: 'checkbox' }); cb.checked = checked; checks.push({ cb: cb, it: it });
         var where = it.kind === 'custom' ? 'قارئ مخصّص' : (it.readerKey ? readerTitle(it.readerKey) : '');
         var extra = it.kind === 'book' && it.chars ? ' — ' + Math.round(it.chars / 1000) + ' ألف حرف' : '';
+        if(it.status === 'merge') extra += ' — يضيف ' + it.added + ' عنصراً';
         if(it.status === 'diff' && it.bakUpdated && it.cloudUpdated) extra += ' — نسخة الملف ' + (it.bakUpdated < it.cloudUpdated ? 'أقدم' : 'أحدث') + ' من السحابة';
         var what = it.kind === 'book' ? '📖 ' + it.label : (it.kind === 'custom' ? '🧩 ' + it.label : '🗂 ' + it.label);
         box.appendChild(el('label', { style: 'display:flex;gap:8px;align-items:flex-start;padding:5px 0;line-height:1.4' }, [cb, el('span', { text: what + (where ? '  ·  ' + where : '') + extra })]));
@@ -223,8 +317,10 @@ function open(){
       } });
       list.appendChild(all);
     }
-    section('ناقص في السحابة', 'كتب محذوفة أو صفوف مفقودة. استرجاعها آمن: لا يمس شيئاً موجوداً.', news, true);
-    section('يختلف عن السحابة', 'استرجاع هذه يستبدل نسخة السحابة بنسخة الملف (الكتاب يعود إلى نصه وقت النسخة). بيانات القارئ (التظليل والعلامات) تُدمج الأجهزة نسخها المحلية فوقها عند المزامنة، فقد لا تعود إلى الحالة القديمة بالضبط.', diffs, false);
+    section('ناقص في السحابة', 'كتب أو صفوف مفقودة دون أن تحذفها. استرجاعها لا يمس شيئاً موجوداً.', news, true);
+    section('تظليلات وملاحظات للدمج', 'تُضاف إلى الموجود ولا تستبدله. قد يكون بينها ما حذفتَه عمداً بعد النسخة.', merges, false);
+    section('حذفتَها أنت (أو أُزيلت)', 'لن تعود إلا إذا حدّدتها.', dels, false);
+    section('يختلف عن السحابة', 'استرجاع هذه يستبدل نسخة السحابة بنسخة الملف (الكتاب يعود إلى نصه وقت النسخة).', diffs, false);
     if(!plan.items.length){ list.appendChild(el('p', { text: '✓ لا شيء يحتاج استرجاعاً: السحابة تحوي كل ما في الملف.' })); return; }
     list.appendChild(el('div', { style: 'margin-top:10px' }, [el('button', { type: 'button', text: '♻ استرجع المحدَّد', onclick: go })]));
   }
@@ -247,19 +343,18 @@ function open(){
     var f = fileIn.files && fileIn.files[0];
     if(!f){ say('اختر ملف النسخة الاحتياطية (ZIP) أولاً.'); return; }
     busy = true; anBtn.disabled = true; list.replaceChildren(); plan = null;
-    analyze(f, deepCb.checked, say).then(function(p){ plan = p; say('اكتمل التحليل. لم يُكتب شيء بعد.'); render(); })
+    analyze(f, say).then(function(p){ plan = p; say('اكتمل التحليل. لم يُكتب شيء بعد.'); render(); })
       .catch(function(e){ say('⚠ ' + String(e && e.message || e)); })
       .then(function(){ busy = false; anBtn.disabled = false; });
   });
   var body = el('div', {}, [
     el('p', { text: 'اختر ملف النسخة الاحتياطية (readers-backup-….zip). سيُقارَن بالسحابة أولاً ثم تختار بنفسك ما يُرجَع. لا يُحذف شيء من السحابة أبداً.' }),
     fileIn,
-    el('label', { style: 'display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:14px' }, [deepCb, el('span', { text: 'قارن أيضاً نصوص الكتب الموجودة (يحمّل كل الكتب من السحابة، نحو 55 م.ب؛ مفيد لاكتشاف كتاب تغيّر نصه).' })]),
     anBtn, msg, list
   ]);
   window.openModal('♻ استرجاع من نسخة احتياطية', body);
 }
 
-window.FullRestore = { analyze: analyze, apply: apply, open: open, _readZip: readZip, _extract: extract };
+window.FullRestore = { analyze: analyze, apply: apply, open: open, _readZip: readZip, _extract: extract, _merge: mergeData };
 window.openFullRestore = open;
 })();
