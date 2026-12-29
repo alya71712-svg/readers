@@ -451,3 +451,6 @@ textarea.ab-inp{resize:vertical;min-height:180px;line-height:1.6;font-family:Geo
 
 /* رقم الفقرة بجوار الإشارة في لوحة مرجعياتي */
 .bm-para{display:inline-block;min-width:34px;padding:0 6px;margin-inline-end:6px;border-radius:10px;background:#FF3B30;color:#fff;font:700 12px/1.7 sans-serif;text-align:center;vertical-align:middle;direction:ltr;unicode-bidi:isolate}
+
+/* لوحة التباين تظهر فوق درج «الأدوات» (z-index:710) ولا تختفي تحته */
+#ctp{z-index:715}

@@ -20,7 +20,7 @@
 </head>
 <body>
 
-<div id="sb" class="hide" translate="no">
+<div id="sb" dir="rtl" class="hide" translate="no">
   <div id="sb-head">
     <h1>📜 قارئي</h1>
     <p id="sb-stat">0 مصدر</p>
@@ -100,7 +100,7 @@
   </div>
 </div>
 
-<div class="rpanel" id="sp" translate="no">
+<div class="rpanel" dir="rtl" id="sp" translate="no">
   <div class="rp-head"><h2>🔍 البحث العالمي</h2><button class="tbtn" onclick="closePanel('sp')">✕</button></div>
   <div id="sp-row"><input id="sp-inp" placeholder="ابحث في كل المكتبة…" onkeydown="if(event.key==='Enter')doSP()"><button id="sp-go" onclick="doSP()">بحث</button><button class="tbtn" onclick="openAdvancedSearch('global')">بحث متقدم</button><label class="fuzzy-toggle" title="العثور على الكلمات القريبة هجائياً"><input id="sp-fuzzy" type="checkbox"> بحث ضبابي</label></div>
   <input id="sp-inp2" class="two-word-inp" placeholder="و[اختياري] كلمة ثانية — تظهر الصفحة إن وردت الكلمتان معاً فيها" onkeydown="if(event.key==='Enter')doSP()">
@@ -109,12 +109,12 @@
   <div class="rp-body" id="sp-res"></div>
 </div>
 
-<div class="rpanel" id="bmp" translate="no">
+<div class="rpanel" dir="rtl" id="bmp" translate="no">
   <div class="rp-head"><h2>🔖 الإشارات المرجعية</h2><button class="tbtn" onclick="closePanel('bmp')">✕</button></div>
   <div class="rp-body" id="bm-list"><div class="empty-panel">لا إشارات بعد</div></div>
 </div>
 
-<div class="rpanel" id="cmp-panel" translate="no">
+<div class="rpanel" dir="rtl" id="cmp-panel" translate="no">
   <div class="rp-head"><h2>⚡ مقارنة كتابين</h2><button class="tbtn" onclick="closePanel('cmp-panel')">✕</button></div>
   <div id="cmp-selects">
     <div><label for="cmp-book1">الكتاب الأول</label><select id="cmp-book1"></select></div>
@@ -134,7 +134,7 @@
   <div id="cmp-results" class="rp-body"><div class="cmp-empty">ستظهر هنا المواضع المتطابقة نصيًا.</div></div>
 </div>
 
-<div class="rpanel" id="adv-search-panel" translate="no">
+<div class="rpanel" dir="rtl" id="adv-search-panel" translate="no">
   <div class="rp-head"><h2>🔎 بحث متقدم</h2><button class="tbtn" onclick="closePanel('adv-search-panel')">✕</button></div>
   <div class="rp-body">
     <div class="adv-field"><label for="adv-inp">الكلمة أو العبارة</label><input id="adv-inp" class="adv-input" type="search" placeholder="اكتب كلمة أو عبارة…" onkeydown="if(event.key==='Enter')runAdvancedSearch()"></div>
@@ -152,7 +152,7 @@
   </div>
 </div>
 
-<div class="rpanel" id="s2p" translate="no">
+<div class="rpanel" dir="rtl" id="s2p" translate="no">
   <div class="rp-head"><h2>📚 البحث الموضوعي</h2><button class="tbtn" onclick="closePanel('s2p')">✕</button></div>
   <div class="rp-body">
     <div class="theme-custom">
@@ -171,27 +171,27 @@
   </div>
 </div>
 
-<div class="rpanel" id="stp" translate="no">
+<div class="rpanel" dir="rtl" id="stp" translate="no">
   <div class="rp-head"><h2>📊 إحصاءات النص</h2><button class="tbtn" onclick="closePanel('stp')">✕</button></div>
   <div class="rp-body" id="st-body"></div>
 </div>
 
-<div class="rpanel" id="aip" translate="no">
+<div class="rpanel" dir="rtl" id="aip" translate="no">
   <div class="rp-head"><h2>🧠 التحليل العميق</h2><button class="tbtn" onclick="closePanel('aip')">✕</button></div>
   <div class="rp-body" id="ai-body"></div>
 </div>
 
-<div class="rpanel" id="btocp" translate="no">
+<div class="rpanel" dir="rtl" id="btocp" translate="no">
   <div class="rp-head"><h2>📑 فهرس الكتاب الحالي</h2><button class="tbtn" onclick="closePanel('btocp')">✕</button></div>
   <div class="rp-body" id="btoc-body"></div>
 </div>
 
-<div class="rpanel" id="chp">
+<div class="rpanel" dir="rtl" id="chp">
   <div class="rp-head"><h2>📚 اختيار الجزء</h2><button class="tbtn" onclick="closePanel('chp')">✕</button></div>
   <div class="rp-body" id="chp-body"></div>
 </div>
 
-<div class="rpanel" id="entp" translate="no">
+<div class="rpanel" dir="rtl" id="entp" translate="no">
   <div class="rp-head"><h2>👤 فهرس الأعلام</h2><button class="tbtn" onclick="closePanel('entp')">✕</button></div>
   <div class="rp-body">
     <div style="font-size:11px;color:var(--text2);font-family:sans-serif;margin-bottom:10px">
@@ -202,7 +202,7 @@
   </div>
 </div>
 
-<div class="rpanel" id="abp" translate="no">
+<div class="rpanel" dir="rtl" id="abp" translate="no">
   <div class="rp-head"><h2>➕ إضافة كتاب جديد</h2><button class="tbtn" onclick="closeAddBook()">✕</button></div>
   <div class="rp-body">
     <div class="ab-field">
@@ -288,7 +288,7 @@
      متعدد الصفحات، النقر عليها يفتح نافذة "موضعك في الكتاب" أدناه. -->
 <div id="page-pill" translate="no" onclick="openPagePos()" class="show"><span id="page-pill-txt">46 / 36</span></div>
 
-<div class="rpanel" id="ctp" translate="no">
+<div class="rpanel" dir="rtl" id="ctp" translate="no">
   <div class="rp-head"><h2>🎚️ التباين</h2><button class="tbtn" onclick="closePanel('ctp')">✕</button></div>
   <div class="rp-body">
     <div class="ct-preview" id="ct-preview">هذا نص تجريبي لمعاينة التباين بين لون الخلفية ولون النص أثناء التعديل.</div>
