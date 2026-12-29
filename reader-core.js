@@ -277,8 +277,17 @@ let pendingNavTarget = null;
    خياريان: نسخة احتياطية قابلة للنقل إلى جهاز آخر، لا ضرورة يومية. */
 // LOCAL_STORAGE_KEY: معرّف في صفحة القارئ نفسها
 let localStorageOK = true;
+function warnSaveFailed(){
+  if(document.getElementById('save-fail-bar') || !document.body) return;
+  const bar = document.createElement('div');
+  bar.id = 'save-fail-bar'; bar.setAttribute('role','alert'); bar.dir = 'rtl';
+  bar.style.cssText = 'position:fixed;top:64px;left:8px;right:8px;max-width:560px;margin:0 auto;z-index:99991;padding:10px 12px;border-radius:12px;border:2px solid #b91c1c;background:#fee2e2;color:#450a0a;font:15px/1.6 system-ui,sans-serif';
+  bar.textContent = '⚠ تعذّر الحفظ على هذا الجهاز (قد تكون مساحة المتصفح ممتلئة). لا تغلق الصفحة قبل التأكد من المزامنة أو تنزيل ملف التظليلات. (اضغط للإخفاء)';
+  bar.onclick = () => bar.remove();
+  document.body.appendChild(bar);
+}
 function saveUserDataLocal(){
-  if(!localStorageOK) return;
+  if(!localStorageOK){ warnSaveFailed(); try{ if(window.ReaderCloud) ReaderCloud.schedulePush(); }catch(_e){} return; }
   try{
     const payload = {
       _type:'my-reader-userdata', _version:1, savedAt:new Date().toISOString(),
@@ -288,7 +297,8 @@ function saveUserDataLocal(){
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(payload));
     try{ if(window.ReaderCloud) ReaderCloud.schedulePush(); }catch(_e){} // مزامنة سحابية (cloud-sync.js) — لا تؤثر على الحفظ المحلي إن غابت
   }catch(err){
-    localStorageOK = false; // نتجنّب محاولات متكررة فاشلة (وضع تصفح خاص، أو تخزين معطَّل)
+    warnSaveFailed(); // نعيد المحاولة مع التغيير التالي، ونرسل إلى السحابة ما في الذاكرة
+    try{ if(window.ReaderCloud) ReaderCloud.schedulePush(); }catch(_e){}
   }
 }
 function loadUserDataLocal(){
@@ -337,6 +347,27 @@ function exportUserData(){
   dataDirty = false; updateSaveIndicator();
   toast('✓ تم حفظ نسخة بياناتك — احتفظي بالملف كنسخة احتياطية أو لنقلها إلى جهاز آخر');
 }
+/* دمج ملف مستورد مع الموجود: لا يُحذف شيء. ما سبق حذفه يعود بمفتاح جديد كي لا تحذفه المزامنة ثانية. */
+function mergeImportedData(data){
+  let tomb = {};
+  try{ tomb = (JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY + '_cloudstate') || '{}').tomb || {}).b || {}; }catch(_e){}
+  let now = Date.now();
+  (data.bookmarks || []).forEach(old => {
+    if(!old || old.ts == null) return;
+    const t = bookmarks.find(c => c.bookId === old.bookId && (c.ts === old.ts || c.orig === old.ts));
+    if(t){
+      if(old.note && String(t.note || '').indexOf(old.note) < 0){ t.note = t.note ? t.note + '\n— من الملف: ' + old.note : old.note; t.nts = now++; }
+      return;
+    }
+    const copy = Object.assign({}, old);
+    if(tomb[old.bookId + '|' + old.ts]){ copy.orig = old.orig || old.ts; copy.ts = now++; if(copy.note) copy.nts = copy.ts; }
+    bookmarks.push(copy);
+  });
+  (data.notes || []).forEach(n => { if(n && !notes.some(c => c.bookId === n.bookId && c.ts === n.ts)) notes.push(n); });
+  (data.savedThemes || []).forEach(x => { if(savedThemes.indexOf(x) < 0) savedThemes.push(x); });
+  readStatus = Object.assign({}, data.readStatus || {}, readStatus);
+  readingPosition = Object.assign({}, data.readingPosition || {}, readingPosition);
+}
 function triggerImportUserData(){ document.getElementById('import-file-inp').click(); }
 function importUserData(evt){
   const file = evt.target.files && evt.target.files[0]; if(!file) return;
@@ -345,8 +376,7 @@ function importUserData(evt){
     try{
       const data = JSON.parse(e.target.result);
       if(data._type !== 'my-reader-userdata') throw new Error('bad-type');
-      bookmarks = data.bookmarks || []; notes = data.notes || [];
-      savedThemes = data.savedThemes || []; readStatus = data.readStatus || {}; readingPosition = data.readingPosition || {};
+      mergeImportedData(data);
       dataDirty = false; updateSaveIndicator();
       saveUserDataLocal(); // البيانات المستوردة تصبح فوراً هي النسخة المحفوظة تلقائياً في هذا المتصفح
       buildSB(); renderBM(); renderSavedThemes();

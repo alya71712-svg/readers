@@ -116,6 +116,8 @@ function merge(local, remote, state, now){
   var goneT = snap.t.filter(function(k){ return !curT[k]; });
   var goneCount = goneB.length + goneN.length + goneT.length;
   if(goneCount > 20 && snapCount && goneCount / snapCount > 0.6) suspicious = true;
+  /* لم يبقَ محلياً أي عنصر من المتزامن سابقاً (اثنان فأكثر): فقدان بيانات المتصفح لا حذف */
+  if((goneB.length > 1 && goneB.length === snap.b.length) || (goneN.length > 1 && goneN.length === snap.n.length)) suspicious = true;
   if(!suspicious){
     goneB.forEach(function(k){ localTomb.b[k] = now; });
     goneN.forEach(function(k){ localTomb.n[k] = now; });
