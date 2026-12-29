@@ -24,7 +24,7 @@
   <div id="sb-head">
     <h1>📜 فلافيوس يوسيفوس</h1>
     <p id="sb-stat">0 مصدر</p>
-    <div id="sb-status"><span class="dot"></span> محتوى مدمج دائم — يفتح على أي جهاز</div>
+    <div id="sb-status"><span class="dot"></span> الكتب تصل من سحابتك بعد ربط الجهاز</div>
     <div id="proj-progress">
       <div id="proj-progress-label">تقدّم القراءة: <span id="proj-progress-text">0 / 31</span></div>
       <div id="proj-progress-bar"><div id="proj-progress-fill" style="width: 0%;"></div></div>
@@ -88,11 +88,11 @@
   </div>
   <div id="content-area">
     <div class="pane" id="pane1">
-      <div class="cw" id="cw1"><div id="empty-state"><div class="es-icon">📜</div><h2>لا توجد كتب ظاهرة بعد</h2><p>إن لم يكن هذا الجهاز مربوطاً فاربطه من «المزامنة» في لوحة التحكم.<br>وإن كان مربوطاً فانتظر قليلاً حتى تصل كتبك، أو أضف كتاباً بزر «➕ إضافة كتاب».</p></div></div>
+      <div class="cw" id="cw1"><div id="empty-state" dir="rtl"><div class="es-icon">📜</div><h2>لا توجد كتب ظاهرة بعد</h2><p>إن لم يكن هذا الجهاز مربوطاً فاربطه من «المزامنة» في لوحة التحكم.<br>وإن كان مربوطاً فانتظر قليلاً حتى تصل كتبك، أو أضف كتاباً بزر «➕ إضافة كتاب».</p></div></div>
     </div>
     <div class="pane" id="pane2" style="display:none">
       <div class="pane-nav">
-        <select class="pane-sel" id="p2sel" onchange="showBook2(this.value)"></select>
+        <select class="pane-sel" id="p2sel" aria-label="كتاب اللوحة الثانية" onchange="showBook2(this.value)"></select>
         <button class="tbtn" onclick="closeComparisonMode()">✕ إغلاق المقارنة</button>
       </div>
       <div id="read-progress2"><div id="read-progress-fill2"></div></div>
@@ -240,7 +240,7 @@
     <div class="ab-field">
       <label>النص الكامل *</label>
       <div class="ab-file-row">
-        <input type="file" id="ab-file-inp" accept=".txt,.md,.html,.htm" onchange="loadBookFile(event)">
+        <input type="file" id="ab-file-inp" aria-label="اختيار ملف الكتاب" accept=".txt,.md,.html,.htm" onchange="loadBookFile(event)">
         <span>أو الصقي النص مباشرة أدناه</span>
       </div>
       <textarea class="ab-inp" id="ab-content" placeholder="الصقي النص الكامل هنا…"></textarea>
@@ -302,11 +302,11 @@
     <div class="ct-preview" id="ct-preview">هذا نص تجريبي لمعاينة التباين بين لون الخلفية ولون النص أثناء التعديل.</div>
     <div class="ct-row">
       <label><span>درجة الخلفية (فتح/تعتيم)</span><span id="ct-bg-val">6%</span></label>
-      <input type="range" id="ct-bg-slider" min="2" max="40" value="6" step="1" oninput="ctBgChange(this.value)">
+      <input type="range" id="ct-bg-slider" aria-label="تباين الخلفية" min="2" max="40" value="6" step="1" oninput="ctBgChange(this.value)">
     </div>
     <div class="ct-row">
       <label><span>درجة النص (خفوت/سطوع)</span><span id="ct-text-val">90%</span></label>
-      <input type="range" id="ct-text-slider" min="55" max="98" value="90" step="1" oninput="ctTextChange(this.value)">
+      <input type="range" id="ct-text-slider" aria-label="تباين النص" min="55" max="98" value="90" step="1" oninput="ctTextChange(this.value)">
     </div>
     <div id="ct-ratio-line">نسبة التباين الحالية: <b id="ct-ratio">—</b></div>
     <button class="tbtn" onclick="ctReset()">↺ استعادة تباين فيلو الافتراضي</button>
@@ -369,7 +369,7 @@ const timelineEvents = [
   {year:100, label:"وفاته التقريبية في روما", sub:""},
 ];
 </script>
-<script src="../reader-core.js?v=6"></script>
+<script src="../reader-core.js?v=7"></script>
 
 
 </div><script>

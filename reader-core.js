@@ -189,7 +189,7 @@ async function saveReaderCopy(){
   docClone.querySelectorAll('#goog-gt-tt, iframe[name="votingFrame"]').forEach(el => el.remove());
   const cw1c = docClone.querySelector('#cw1'), cw2c = docClone.querySelector('#cw2');
   const tbTitleC = docClone.querySelector('#tb-title');
-  if(cw1c) cw1c.innerHTML = '<div id="empty-state"><div class="es-icon">📜</div><h2>لا توجد كتب ظاهرة بعد</h2><p>إن لم يكن هذا الجهاز مربوطاً فاربطه من «المزامنة» في لوحة التحكم.<br>وإن كان مربوطاً فانتظر قليلاً حتى تصل كتبك، أو أضف كتاباً بزر «➕ إضافة كتاب».</p></div>';
+  if(cw1c) cw1c.innerHTML = '<div id="empty-state" dir="rtl"><div class="es-icon">📜</div><h2>لا توجد كتب ظاهرة بعد</h2><p>إن لم يكن هذا الجهاز مربوطاً فاربطه من «المزامنة» في لوحة التحكم.<br>وإن كان مربوطاً فانتظر قليلاً حتى تصل كتبك، أو أضف كتاباً بزر «➕ إضافة كتاب».</p></div>';
   if(cw2c) cw2c.innerHTML = '';
   if(tbTitleC) tbTitleC.textContent = READER.tbTitle;
   docClone.querySelectorAll('#read-progress-fill, #read-progress-fill2').forEach(el => { el.style.width = '0%'; });
@@ -375,7 +375,9 @@ function buildSB(){
   updateProjProgress();
   updateCategoryList();
   if(!library.length){
-    bl.innerHTML = '<div class="empty-panel">لا مصادر مدمجة بعد.<br>استخدمي زر "➕ إضافة كتاب" أعلاه لبدء المكتبة.</div>';
+    bl.innerHTML = (window.ReaderCloud && !ReaderCloud.getCode())
+      ? '<div class="empty-panel">هذا الجهاز غير مربوط بالمزامنة.<br><a href="../index.html#sync" style="display:inline-block;padding:10px 14px;color:var(--gold)">☁ ربط الجهاز</a></div>'
+      : '<div class="empty-panel">لا كتب ظاهرة بعد.<br>استخدم زر «➕ إضافة كتاب» لبدء المكتبة.</div>';
     buildP2Sel();
     return;
   }
