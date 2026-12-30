@@ -68,7 +68,7 @@
     <header class="head">
       <div>
         <h1>ملفات البحث</h1>
-        <p class="sub">اجمعي مقتطفات من قرّاء مختلفين، وأضيفي ملاحظاتك، ثم صدّريها مع بيانات المصدر.</p>
+        <p class="sub">اجمع مقتطفات من قرّاء مختلفين، وأضف ملاحظاتك، ثم صدّرها مع بيانات المصدر.</p>
       </div>
       <div class="head-actions">
         <a href="./index.html">العودة إلى المكتبة</a>
@@ -88,7 +88,7 @@
         </form>
         <h2>ملفاتي</h2>
         <div class="file-list" id="fileList"></div>
-        <p class="notice">تُحفظ الملفات على هذا الجهاز والمتصفح فقط. استخدمي النسخة الاحتياطية لنقلها أو حفظها.</p>
+        <p class="notice">تُحفظ الملفات على هذا الجهاز والمتصفح فقط. استخدم النسخة الاحتياطية لنقلها أو حفظها.</p>
       </aside>
 
       <section class="panel" aria-live="polite">
@@ -137,17 +137,17 @@
       }
       function manualBox(file){
         const box = el('div', {className:'add-box'});
-        const text = el('textarea', {rows:'4', maxlength:'6000', placeholder:'اكتبي أو الصقي المقتطف أو الفكرة هنا…', 'aria-label':'نص المقتطف'});
+        const text = el('textarea', {rows:'4', maxlength:'6000', placeholder:'اكتب أو الصق المقتطف أو الفكرة هنا…', 'aria-label':'نص المقتطف'});
         const book = el('input', {type:'text', maxlength:'240', placeholder:'المصدر (اختياري): الكتاب أو المؤلف', 'aria-label':'المصدر'});
         const para = el('input', {type:'text', maxlength:'80', placeholder:'رقم الفقرة (اختياري)', 'aria-label':'رقم الفقرة'});
         const note = el('textarea', {rows:'2', maxlength:'5000', placeholder:'ملاحظتي (اختياري)', 'aria-label':'ملاحظتي'});
         const add = el('button', {type:'button', text:'➕ إضافة إلى الملف', onclick:() => {
           const t = text.value.trim(), n = note.value.trim();
-          if(!t && !n){ say('اكتبي نصاً أو ملاحظة أولاً.'); return; }
+          if(!t && !n){ say('اكتب نصاً أو ملاحظة أولاً.'); return; }
           if(api.addEntry(file.id, {text: t || n, book: book.value, paragraph: para.value, note: t ? n : '', kind: 'manual'})){ say('✓ أُضيف إلى الملف.'); render(); }
           else say('تعذّرت الإضافة في التخزين المحلي.');
         }});
-        box.append(el('h3', {text:'✍️ إضافة يدوية'}), el('p', {className:'meta', text:'اكتبي ما تريدين حفظه في هذا الملف.'}), text, el('div', {className:'add-row'}, [book, para]), note, el('div', {className:'add-row'}, [add]));
+        box.append(el('h3', {text:'✍️ إضافة يدوية'}), el('p', {className:'meta', text:'اكتب ما تريد حفظه في هذا الملف.'}), text, el('div', {className:'add-row'}, [book, para]), note, el('div', {className:'add-row'}, [add]));
         return box;
       }
       function pickerBox(file){
@@ -156,7 +156,7 @@
         box.appendChild(toggle);
         if(!pickerOpen) return box;
         const RB = window.ReaderBridge, T = window.ExportShare && window.ExportShare._t;
-        if(!RB || !RB.listNumbered || !T){ box.appendChild(el('p', {className:'meta', text:'تعذّر تحميل وحدة التصدير؛ أعيدي تحميل الصفحة.'})); return box; }
+        if(!RB || !RB.listNumbered || !T){ box.appendChild(el('p', {className:'meta', text:'تعذّر تحميل وحدة التصدير؛ أعد تحميل الصفحة.'})); return box; }
         let items = [];
         try{ items = RB.listNumbered({reader:'all', kinds:{highlights:true, notes:true, bookmarks:true}, groupBy:'book'}).entries; }catch(e){ box.appendChild(el('p', {className:'meta', text:'تعذّر قراءة التظليلات: ' + e.message})); return box; }
         if(!items.length){ box.appendChild(el('p', {className:'meta', text:'لا تظليلات أو ملاحظات على هذا المتصفح بعد.'})); return box; }
@@ -181,7 +181,7 @@
         nums.addEventListener('input', () => { const w = T.parseNumbers(nums.value, maxN); items.forEach(e => setSel(e.n, !!w[e.n])); refresh(); });
         const addBtn = el('button', {type:'button', text:'➕ إضافة المحدد إلى الملف', onclick:() => {
           const chosen = items.filter(e => sel[e.n]);
-          if(!chosen.length){ say('حدّدي عنصراً واحداً على الأقل.'); return; }
+          if(!chosen.length){ say('حدّد عنصراً واحداً على الأقل.'); return; }
           let ok = 0;
           chosen.forEach(e => {
             const isNote = e.kind === 'note';
@@ -198,7 +198,7 @@
         const files = api.listFiles();
         if(!files.some(file => file.id === activeId)) activeId = files.length ? files[0].id : null;
         list.replaceChildren();
-        if(!files.length) list.appendChild(el('div', {className:'empty', text:'لا توجد ملفات بعد. أنشئي ملفًا، ثم أضيفي إليه مقتطفات من أي قارئ.'}));
+        if(!files.length) list.appendChild(el('div', {className:'empty', text:'لا توجد ملفات بعد. أنشئ ملفًا، ثم أضف إليه مقتطفات من أي قارئ.'}));
         files.forEach(file => {
           const button = el('button', {type:'button', className:'file-choice' + (file.id === activeId ? ' active' : ''), onclick:() => { activeId = file.id; say(''); render(); focusDetail(); }});
           button.append(el('strong', {text:file.title}), el('small', {text:file.entries.length + ' مقتطفات'}));
@@ -206,10 +206,10 @@
         });
         detail.replaceChildren();
         const file = activeId && api.getFile(activeId);
-        if(!file){ detail.appendChild(el('div', {className:'empty', text:'اختاري ملفًا من القائمة أو أنشئي ملفًا جديدًا للبدء.'})); return; }
+        if(!file){ detail.appendChild(el('div', {className:'empty', text:'اختر ملفًا من القائمة أو أنشئ ملفًا جديدًا للبدء.'})); return; }
 
         const toolbar = el('div', {className:'toolbar'});
-        const rename = el('form', {className:'rename', onsubmit:event => { event.preventDefault(); if(api.renameFile(file.id, renameInput.value)){ say('تم تحديث عنوان الملف.'); render(); } else say('اكتبي عنوانًا صالحًا للملف.'); }});
+        const rename = el('form', {className:'rename', onsubmit:event => { event.preventDefault(); if(api.renameFile(file.id, renameInput.value)){ say('تم تحديث عنوان الملف.'); render(); } else say('اكتب عنوانًا صالحًا للملف.'); }});
         const renameInput = el('input', {type:'text', maxlength:'120', value:file.title, 'aria-label':'عنوان ملف البحث'});
         rename.append(renameInput, el('button', {type:'submit', text:'حفظ العنوان'}));
         toolbar.append(rename,
@@ -217,12 +217,12 @@
           el('button', {type:'button', className:'secondary', text:'طباعة / PDF', onclick:() => window.print()}),
           el('button', {type:'button', className:'danger', text:'حذف الملف', onclick:() => { if(window.confirm('حذف هذا الملف وكل مقتطفاته من هذا المتصفح؟')){ api.deleteFile(file.id); activeId = null; say('حُذف الملف.'); render(); } }}));
         detail.appendChild(toolbar);
-        detail.appendChild(el('div', {className:'help'}, [el('strong', {text:'كيف أستخدم الملف؟'}), (() => { const ol = el('ol'); ['اكتبي مقتطفاً أو فكرة بنفسك في «إضافة يدوية» أدناه.', 'أو اختاري من تظليلاتك وملاحظاتك بأرقامها (نفس أرقام «تصدير مرتب»).', 'أو من أي قارئ: حدّدي نصاً ← 🔬 منصات البحث العلمي ← «حفظ في ملف بحث».', 'ثم أضيفي «ملاحظتي» تحت كل مقتطف، وصدّري الملف Markdown أو PDF.'].forEach(t => ol.appendChild(el('li', {text:t}))); return ol; })()]));
+        detail.appendChild(el('div', {className:'help'}, [el('strong', {text:'كيف أستخدم الملف؟'}), (() => { const ol = el('ol'); ['اكتب مقتطفاً أو فكرة بنفسك في «إضافة يدوية» أدناه.', 'أو اختر من تظليلاتك وملاحظاتك بأرقامها (نفس أرقام «تصدير مرتب»).', 'أو من أي قارئ: حدّد نصاً ← 🔬 منصات البحث العلمي ← «حفظ في ملف بحث».', 'ثم أضف «ملاحظتي» تحت كل مقتطف، وصدّر الملف Markdown أو PDF.'].forEach(t => ol.appendChild(el('li', {text:t}))); return ol; })()]));
         detail.appendChild(manualBox(file));
         detail.appendChild(pickerBox(file));
         detail.appendChild(el('p', {className:'meta', text:'آخر تحديث: ' + new Date(file.updatedAt || Date.now()).toLocaleString('ar')}));
         const entries = el('div', {className:'entries'});
-        if(!file.entries.length) entries.appendChild(el('div', {className:'empty', text:'الملف فارغ. افتحي أحد القرّاء، حدّدي مقتطفًا، ثم اختاري «حفظ في ملف بحث» من لوحة البحث العلمي.'}));
+        if(!file.entries.length) entries.appendChild(el('div', {className:'empty', text:'الملف فارغ. افتح أحد القرّاء، حدّد مقتطفًا، ثم اختر «حفظ في ملف بحث» من لوحة البحث العلمي.'}));
         file.entries.forEach((entry, index) => {
           const card = el('article', {className:'entry'});
           card.appendChild(el('div', {className:'meta', text:'مقتطف ' + (index + 1)}));
@@ -231,7 +231,7 @@
           if(source) card.appendChild(el('div', {className:'meta', text:source}));
           if(entry.url){ const sourceLink = el('a', {href:entry.url, target:'_blank', rel:'noopener noreferrer', text:'فتح صفحة المصدر'}); card.appendChild(sourceLink); }
           const label = el('label', {text:'ملاحظتي'});
-          const note = el('textarea', {'aria-label':'ملاحظتي على المقتطف', placeholder:'اكتبي تعليقًا أو فكرة للمتابعة…'}); note.value = entry.note || '';
+          const note = el('textarea', {'aria-label':'ملاحظتي على المقتطف', placeholder:'اكتب تعليقًا أو فكرة للمتابعة…'}); note.value = entry.note || '';
           note.addEventListener('change', () => { if(api.updateEntry(file.id, entry.id, {note:note.value})) say('حُفظت الملاحظة.'); else say('تعذّر حفظ الملاحظة في التخزين المحلي.'); });
           label.appendChild(note); card.appendChild(label);
           const foot = el('div', {className:'entry-foot'});
@@ -246,8 +246,8 @@
         event.preventDefault();
         const input = document.getElementById('newTitle');
         const file = api.createFile(input.value);
-        if(!file){ say('تعذّر إنشاء الملف. تحققي من العنوان أو مساحة التخزين.'); return; }
-        activeId = file.id; input.value = ''; say('✓ أُنشئ الملف «' + file.title + '» وفُتح أدناه — أضيفي إليه مقتطفاً من الخانات التي ظهرت.'); render(); focusDetail();
+        if(!file){ say('تعذّر إنشاء الملف. تحقق من العنوان أو مساحة التخزين.'); return; }
+        activeId = file.id; input.value = ''; say('✓ أُنشئ الملف «' + file.title + '» وفُتح أدناه — أضف إليه مقتطفاً من الخانات التي ظهرت.'); render(); focusDetail();
       });
       document.getElementById('backup').addEventListener('click', () => download('research-files-backup.json', api.exportBackup(), 'application/json;charset=utf-8'));
       document.getElementById('importButton').addEventListener('click', () => document.getElementById('importFile').click());
@@ -256,9 +256,9 @@
         if(!file) return;
         const reader = new FileReader();
         reader.onload = () => {
-          if(!window.confirm('ستُستبدل ملفات البحث الحالية بالنسخة المختارة. هل تريدين المتابعة؟')) return;
+          if(!window.confirm('ستُستبدل ملفات البحث الحالية بالنسخة المختارة. هل تريد المتابعة؟')) return;
           if(api.importBackup(String(reader.result || ''), true)){ activeId = null; say('استُعيدت النسخة الاحتياطية.'); render(); }
-          else say('تعذّر استيراد الملف؛ تحققي من أنه نسخة صادرة من مساحة البحث.');
+          else say('تعذّر استيراد الملف؛ تحقق من أنه نسخة صادرة من مساحة البحث.');
           event.target.value = '';
         };
         reader.onerror = () => say('تعذّر قراءة الملف.');
@@ -267,7 +267,7 @@
       function cloudText(){
         const s = api.syncStatus();
         if(!s.configured) return '☁ المزامنة السحابية غير مفعّلة في الموقع؛ الملفات محفوظة على هذا الجهاز فقط.';
-        if(!s.hasCode) return '☁ لم يُفعَّل رمز المزامنة على هذا الجهاز: افتحي الصفحة الرئيسية ← لوحة التحكم ← المزامنة، ثم عودي — فتُحفظ الملفات في السحابة وتظهر على أجهزتك كلها.';
+        if(!s.hasCode) return '☁ لم يُفعَّل رمز المزامنة على هذا الجهاز: افتح الصفحة الرئيسية ← لوحة التحكم ← المزامنة، ثم عد — فتُحفظ الملفات في السحابة وتظهر على أجهزتك كلها.';
         if(s.running) return '☁ جارٍ المزامنة…';
         if(s.lastError) return '☁ تعذّرت المزامنة (' + s.lastError + ') — الملفات محفوظة على الجهاز وستُرسل تلقائياً لاحقاً.';
         if(s.pending) return '☁ تغييرات بانتظار الإرسال…';

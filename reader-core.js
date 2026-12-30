@@ -86,14 +86,14 @@ function loadBookFile(ev){
     }
     setAbStatus('✓ تم تحميل الملف (' + text.length.toLocaleString() + ' حرف)', 'ok');
   };
-  rdr.onerror = () => setAbStatus('✕ تعذّرت قراءة الملف — جرّبي لصق النص مباشرة', 'err');
+  rdr.onerror = () => setAbStatus('✕ تعذّرت قراءة الملف — جرّب لصق النص مباشرة', 'err');
   rdr.readAsText(file, 'utf-8');
 }
 function submitAddBook(){
   const title = document.getElementById('ab-title').value.trim();
   const content = document.getElementById('ab-content').value.trim();
   if(!title){ setAbStatus('✕ العنوان مطلوب', 'err'); document.getElementById('ab-title').focus(); return; }
-  if(!content){ setAbStatus('✕ النص الكامل مطلوب — الصقيه أعلاه أو ارفعي ملفاً نصياً', 'err'); return; }
+  if(!content){ setAbStatus('✕ النص الكامل مطلوب — الصقه أعلاه أو ارفع ملفاً نصياً', 'err'); return; }
   const book = {
     id: genBookId(),
     title,
@@ -113,13 +113,13 @@ function submitAddBook(){
   ['ab-title','ab-author','ab-category','ab-period','ab-url','ab-content'].forEach(id=>{ document.getElementById(id).value=''; });
   document.getElementById('ab-ispd').checked = true;
   document.getElementById('ab-file-inp').value = '';
-  toast('✓ أُضيف الكتاب — لا تنسي "📚 حفظ" ليبقى دائماً في الملف');
+  toast('✓ أُضيف الكتاب — لا تنسَ "📚 حفظ" ليبقى دائماً في الملف');
 }
 function deleteBook(id){
   const book = getBookById(id); if(!book) return;
   const extra = (bookmarks.some(b=>b.bookId===id) || notes.some(n=>n.bookId===id))
     ? '\nستُحذف أيضاً أي إشارات مرجعية أو ملاحظات مرتبطة به.' : '';
-  if(!confirm('هل تريدين حذف "'+book.title+'" نهائياً من المكتبة؟'+extra+'\n(لن يُثبَّت الحذف في الملف إلا بعد "📚 حفظ")')) return;
+  if(!confirm('هل تريد حذف "'+book.title+'" نهائياً من المكتبة؟'+extra+'\n(لن يُثبَّت الحذف في الملف إلا بعد "📚 حفظ")')) return;
 
   const wasCurId  = (cur  >= 0 && library[cur])  ? library[cur].id  : null;
   const wasCur2Id = (cur2 >= 0 && library[cur2]) ? library[cur2].id : null;
@@ -133,7 +133,7 @@ function deleteBook(id){
   if(wasCurId === id){
     cur = -1;
     findMatchEls = null; lastFindQuery = '';
-    document.getElementById('cw1').innerHTML = '<div class="empty-panel">اختاري مصدراً من القائمة</div>';
+    document.getElementById('cw1').innerHTML = '<div class="empty-panel">اختر مصدراً من القائمة</div>';
     document.getElementById('tb-title').textContent = READER.tbTitle;
   } else if(wasCurId){
     cur = indexOfBookId(wasCurId);
@@ -145,7 +145,7 @@ function deleteBook(id){
   }
 
   buildSB(); renderBM();
-  toast('🗑 حُذف "'+book.title+'" — اضغطي "📚 حفظ" لتثبيت الحذف');
+  toast('🗑 حُذف "'+book.title+'" — اضغط "📚 حفظ" لتثبيت الحذف');
 }
 
 /* يحفظ نسخة كاملة من ملف القارئ (بكل نصوصه الحالية) على جهاز
@@ -164,7 +164,7 @@ async function saveReaderCopy(){
   const isTranslated = document.documentElement.classList.contains('translated-ltr')
                      || document.documentElement.classList.contains('translated-rtl');
   if(isTranslated){
-    const proceed = confirm('يبدو أن ترجمة كروم مفعّلة حالياً على الصفحة.\nإن تابعتِ سيُحفَظ النص المترجَم بدل الأصلي داخل الملف.\nللعودة للنص الأصلي أولاً: زر الترجمة في شريط عنوان كروم ← "إظهار النص الأصلي"، ثم أعيدي "📚 حفظ".\n\nالمتابعة رغم ذلك؟');
+    const proceed = confirm('يبدو أن ترجمة كروم مفعّلة حالياً على الصفحة.\nإن تابعتَ سيُحفَظ النص المترجَم بدل الأصلي داخل الملف.\nللعودة للنص الأصلي أولاً: زر الترجمة في شريط عنوان كروم ← "إظهار النص الأصلي"، ثم أعد "📚 حفظ".\n\nالمتابعة رغم ذلك؟');
     if(!proceed) return;
   }
 
@@ -179,7 +179,7 @@ async function saveReaderCopy(){
   // تكسر مبدأ العمل بلا اتصال، وعناصر فقاعة الترجمة العائمة عديمة الفائدة
   // بلا الإضافة نفسها). في المقابل نُبقي سمة style وdata-ct-* على body كما
   // هي دون أي لمس — فيهما تباين النص/الخلفية المخصَّص الحالي (إن كان قد
-  // ضُبط) فيُحفَظ تلقائياً مع هذه النسخة (راجعي applyContrast أعلاه
+  // ضُبط) فيُحفَظ تلقائياً مع هذه النسخة (راجع applyContrast أعلاه
   // وrestoreSavedContrast التي تقرأه عند فتح هذا الملف المحفوظ لاحقاً).
   const docClone = document.documentElement.cloneNode(true);
   docClone.classList.remove('translated-ltr', 'translated-rtl');
@@ -223,9 +223,9 @@ async function saveReaderCopy(){
     a.download = READER.fileName;
     document.body.appendChild(a); a.click(); a.remove();
     libraryDirty = false; updateLibrarySaveIndicator();
-    toast('✓ نزّل المتصفح نسخة كاملة جديدة — استبدلي بها الملف القديم على جهازك');
+    toast('✓ نزّل المتصفح نسخة كاملة جديدة — استبدل بها الملف القديم على جهازك');
   }catch(err){
-    toast('✕ تعذّر الحفظ — جرّبي متصفح Chrome أو Edge');
+    toast('✕ تعذّر الحفظ — جرّب متصفح Chrome أو Edge');
   }
 }
 
@@ -258,11 +258,11 @@ let bmOpenGroups = new Set(); // أسماء (bookId) المجموعات المف
 let notes      = [];
 let savedThemes= [];
 let readStatus = {};   // مفتاحه id الكتاب الثابت، وليس ترتيبه في المصفوفة
-let readingPosition = {}; // نسبة موضع القراءة (0 إلى 1) لكل كتاب، لاستئناف القراءة من حيث توقفتِ
+let readingPosition = {}; // نسبة موضع القراءة (0 إلى 1) لكل كتاب، لاستئناف القراءة من حيث توقفتَ
 let dataDirty = false;
 /* هدف قفز محدَّد (إشارة مرجعية/ملاحظة/نتيجة بحث عالمي) قيد التنفيذ حالياً.
    يُقرَأ من watchForLateContentRewrite ليعيد فرض القفزة نفسها بدل موضع
-   القراءة العام المحفوظ عند كل محاولة تصحيح متأخرة — راجعي applyPendingNavTarget. */
+   القراءة العام المحفوظ عند كل محاولة تصحيح متأخرة — راجع applyPendingNavTarget. */
 let pendingNavTarget = null;
 
 /* ============================================================
@@ -345,7 +345,7 @@ function exportUserData(){
   a.download = READER.exportName + '-reader-بياناتي-' + new Date().toISOString().slice(0,10) + '.json';
   a.click();
   dataDirty = false; updateSaveIndicator();
-  toast('✓ تم حفظ نسخة بياناتك — احتفظي بالملف كنسخة احتياطية أو لنقلها إلى جهاز آخر');
+  toast('✓ تم حفظ نسخة بياناتك — احتفظ بالملف كنسخة احتياطية أو لنقلها إلى جهاز آخر');
 }
 /* دمج ملف مستورد مع الموجود: لا يُحذف شيء. ما سبق حذفه يعود بمفتاح جديد كي لا تحذفه المزامنة ثانية. */
 function mergeImportedData(data){
@@ -381,7 +381,7 @@ function importUserData(evt){
       saveUserDataLocal(); // البيانات المستوردة تصبح فوراً هي النسخة المحفوظة تلقائياً في هذا المتصفح
       buildSB(); renderBM(); renderSavedThemes();
       toast('✓ تم استيراد بياناتك ودمجها في الحفظ التلقائي لهذا المتصفح');
-    }catch(err){ toast('✕ الملف غير صالح — تأكدي أنه ملف تصدير من هذا القارئ'); }
+    }catch(err){ toast('✕ الملف غير صالح — تأكد أنه ملف تصدير من هذا القارئ'); }
     evt.target.value = '';
   };
   reader.readAsText(file);
@@ -547,7 +547,7 @@ function jumpToParagraph(n){
   scrollToParagraphAnchor(n);
 }
 /* رقم أول فقرة ظاهرة حالياً أعلى الشاشة — أساس نظام "العودة عبر الفقرة"
-   المستقل بجانب نظام الصفحة (انظري saveCurrentParagraphAsPosition
+   المستقل بجانب نظام الصفحة (انظر saveCurrentParagraphAsPosition
    وrestoreScrollForCurrentBook). نمسح شارات .para-num بترتيب ظهورها في
    المستند (نفس ترتيب DOM) ونتوقف عند أول شارة لم تتجاوز حافة الشاشة
    العلوية بعد — فالشارة السابقة لها هي "أول فقرة ظاهرة". النطاق محصور
@@ -614,7 +614,7 @@ function getParagraphTextRange(container, pid){
    في لحظة الطلب نفسها — لا تحاول "تذكّر" أو "استعادة" أي شيء من جلسة سابقة،
    فلا تتأثر إطلاقاً بمتى تنتهي ترجمة كروم من إعادة كتابة الصفحة: أياً كان
    النص المعروض فعلياً في تلك اللحظة (عربياً أصلياً أو مترجَماً)، النسبة
-   تعكس موضعك الحقيقي عليه. الاستخدام يدوي بالكامل: تفتحين النافذة لتري رقم
+   تعكس موضعك الحقيقي عليه. الاستخدام يدوي بالكامل: تفتح النافذة لترى رقم
    صفحتك الحالية وتتذكّرينها بنفسك، وتكتبينها لاحقاً في نفس النافذة للعودة
    إليها — لا حفظ تلقائي هنا يعتمد على تطابق نص أو توقيت. ===== */
 function getTotalPages(book){
@@ -702,7 +702,7 @@ function saveCurrentPageAsPosition(){
 function saveCurrentParagraphAsPosition(){
   // نظير saveCurrentPageAsPosition أعلاه لكن عبر رقم الفقرة الثابت بدل
   // رقم الصفحة التقريبي — أدقّ لأنه لا يتأثر أبداً بإعادة معايرة نظام
-  // ترقيم الصفحات مستقبلاً (راجعي KNOWN_PAGE_RANGES وتعليقات فهرس
+  // ترقيم الصفحات مستقبلاً (راجع KNOWN_PAGE_RANGES وتعليقات فهرس
   // الصفحات أعلاه). كلا الزرّين يعملان معاً: الدمج عبر Object.assign
   // يُبقي page/ratio المحفوظين سلفاً كما هما، فقط activeMode يتحوّل هنا
   // إلى 'pid' ليصبح هو المعتمَد عند فتح الكتاب من جديد.
@@ -713,7 +713,7 @@ function saveCurrentParagraphAsPosition(){
   // مقطع نصي احتياطي قصير من بداية الفقرة — يتيح لاحقاً العثور عليها حتى لو
   // اختفى معرّف "para"+pid من الصفحة (تغيّر بنيتها، كترجمة كروم التلقائية
   // مثلاً)، تماماً كما تفعل الإشارات المرجعية والملاحظات بالفعل عبر فكرة
-  // مطابقة مشابهة (m.snip) — راجعي restoreScrollForCurrentBook أدناه.
+  // مطابقة مشابهة (m.snip) — راجع restoreScrollForCurrentBook أدناه.
   let pidSnip = '';
   const bookTextEl = document.getElementById('bookText');
   if(bookTextEl){
@@ -872,7 +872,7 @@ function offsetToPageFromAnchors(anchors, offset){
   return last.page;
 }
 /* رقم الصفحة التقريبي (بنفس فلسفة نظام الصفحات القائم بأكمله: تقريبي
-   دوماً، راجعي فهرس الصفحات وrestoreScrollForCurrentBook) الموافق لموضع
+   دوماً، راجع فهرس الصفحات وrestoreScrollForCurrentBook) الموافق لموضع
    حرفي معيّن داخل book.content — نمرّر موضعاً من مساحة content الخام
    مباشرة (لا displayContent) لتبسيط الاستدعاء من findTwoWordCooccurrences؛
    الفارق بينهما هو طول نصوص علامات الصفحة المُزالة فقط، وهو ضئيل نسبياً
@@ -1560,7 +1560,7 @@ function restoreScrollForCurrentBook(){
   const book = library[cur];
   const savedPos = readingPosition[book.id];
   if(!savedPos) return;
-  // نظاما الصفحة والفقرة مستقلّان ويعملان معاً (راجعي saveCurrentPageAsPosition
+  // نظاما الصفحة والفقرة مستقلّان ويعملان معاً (راجع saveCurrentPageAsPosition
   // وsaveCurrentParagraphAsPosition) — activeMode يسجّل آخر اختيار صريح
   // للمستخدم بينهما. نعتمد الفقرة أولاً حين تكون هي المختارة صراحةً ووُجد
   // عنصرها فعلاً في العرض الحالي؛ التراجع لمنطق الصفحة/النسبة أدناه يبقى
@@ -1727,7 +1727,7 @@ function applyPendingNavTarget(){
    التظليلات (بحث عن نص مترجَم داخل نص مترجَم مرة أخرى، لأن الإشارة نفسها
    سُجِّلت من النص المعروض وقتها) وتصحيح موضع القراءة على الارتفاع الجديد.
    نتوقف نهائياً فور تبديل الكتاب، ونكفّ عن فرض الموضع (لا التظليل) فور
-   أن تبدئي التمرير بنفسك، حتى لا نُنازع قراءتك. */
+   أن تبدأ التمرير بنفسك، حتى لا نُنازع قراءتك. */
 function isChromeTranslated(){
   return /\btranslated-(ltr|rtl)\b/.test(document.documentElement.className);
 }
@@ -1781,7 +1781,7 @@ function showBook(i, forceRebuild){
     <div class="sm-row"><span class="sm-label">المؤلف</span><span>${escapeHtml(book.author||'—')}</span></div>
     <div class="sm-row"><span class="sm-label">التصنيف</span><span>${escapeHtml(book.category||'—')}</span></div>
     <div class="sm-row"><span class="sm-label">التاريخ</span><span>${escapeHtml(book.period||'—')}</span></div>
-    <div class="sm-row"><span class="sm-label">النوع</span><span>${book.isPD?'نص كامل مضمّن':'صفحة مرجعية — راجعي الرابط الأصلي للنص الكامل'}</span></div>
+    <div class="sm-row"><span class="sm-label">النوع</span><span>${book.isPD?'نص كامل مضمّن':'صفحة مرجعية — راجع الرابط الأصلي للنص الكامل'}</span></div>
     ${srcRow}
   </div>`;
   // كتاب بفواصل أقسام طويل: يُعرض على أجزاء أيضاً، فلا نبني HTML الكتاب كله بل فهرس الأقسام فقط
@@ -2202,7 +2202,7 @@ function ctReset(){
 }
 function openContrast(){ closeAllPanels(); document.getElementById('ctp').classList.add('show'); updateContrastDisplay(); }
 /* تُستدعى مرة واحدة من init(): إن كان هذا الملف نسخة محفوظة سابقاً
-   بتباين مخصَّص (راجعي التعليق داخل applyContrast)، تُزامِن ctBgL/ctTextL
+   بتباين مخصَّص (راجع التعليق داخل applyContrast)، تُزامِن ctBgL/ctTextL
    وموضع المنزلقين مع القيم المحفوظة بالفعل — المظهر البصري نفسه لا
    يحتاج شيئاً هنا لأنه أصلاً ساكن داخل سمة style على body ويُطبَّق فور
    تحليل الصفحة؛ هذه الدالة فقط تُطلع الكود على تلك القيمة. */
@@ -2225,7 +2225,7 @@ function fixTranslateDir(){
   const on = cw1.classList.toggle('force-rtl');
   cw2.classList.toggle('force-rtl', on);
   cw1.dir = on ? 'rtl' : ''; cw2.dir = on ? 'rtl' : '';
-  toast(on ? '✓ فُرض الاتجاه يمين ← يسار يدويًا (اضغطي الزر مجدداً للإلغاء)' : '↺ أُلغي الإجبار اليدوي — الاتجاه رجع لوضعه التلقائي');
+  toast(on ? '✓ فُرض الاتجاه يمين ← يسار يدويًا (اضغط الزر مجدداً للإلغاء)' : '↺ أُلغي الإجبار اليدوي — الاتجاه رجع لوضعه التلقائي');
 }
 
 /* ===== FIND IN PAGE ===== */
@@ -2656,7 +2656,7 @@ function doSP(){
 }
 function renderSP(){
   const res = document.getElementById('sp-res'); res.innerHTML='';
-  document.getElementById('sp-stat-t').textContent = spGlobalHits.length + (spTwoWordMode ? ' صفحة تحوي الكلمتين معاً' : ' نتيجة') + (spTruncated ? ' (توقّف العدّ عند '+SP_MAX_HITS_PER_BOOK+' لكل كتاب — دقّقي الكلمة لنتائج أقل وأدق)' : '');
+  document.getElementById('sp-stat-t').textContent = spGlobalHits.length + (spTwoWordMode ? ' صفحة تحوي الكلمتين معاً' : ' نتيجة') + (spTruncated ? ' (توقّف العدّ عند '+SP_MAX_HITS_PER_BOOK+' لكل كتاب — دقّق الكلمة لنتائج أقل وأدق)' : '');
   const frag = document.createDocumentFragment();
   if(spTruncated){ const tn=document.createElement('div'); tn.innerHTML=truncNoteHtml(spTruncBooks, spFuzzyRun); if(tn.firstChild) frag.appendChild(tn.firstChild); }
   const byBook = {}; // نحسبها هنا مرة واحدة — يستخدمها تبويب "حسب الكتاب" وزر الذكاء الاصطناعي معاً
@@ -2707,7 +2707,7 @@ function renderSP(){
   if(spGlobalHits.length){
     const aiBtn=document.createElement('button'); aiBtn.className='tbtn';
     aiBtn.style.cssText='width:100%;margin-top:8px;padding:8px';
-    aiBtn.textContent='🧠 جهّزي سؤالاً للذكاء الاصطناعي عن هذا الموضوع';
+    aiBtn.textContent='🧠 جهّز سؤالاً للذكاء الاصطناعي عن هذا الموضوع';
     aiBtn.onclick=()=>{
       const q = document.getElementById('sp-inp').value.trim();
       const groups = Object.keys(byBook).map(bid=>{
@@ -2896,7 +2896,7 @@ function doThemeSearch(){
   });
   window.__lastThemeSearch = {q:q, q2:q2, fuzzy:fuzzy, rootMode:rootMode, byBook:byBook}; // يقرؤها زر «تصدير النتائج» (reader-ai.js)
   if(!byBook.length){
-    res.innerHTML='<div class="empty-panel">'+(q2 ? 'لا صفحة تحوي الكلمتين معاً' : 'لا نتائج لهذا الموضوع'+(rootMode?'<br><span style="font-size:11px">جرّبي تعطيل "بحث بمشتقات الكلمة" لبحث حرفي دقيق</span>':''))+'</div>';
+    res.innerHTML='<div class="empty-panel">'+(q2 ? 'لا صفحة تحوي الكلمتين معاً' : 'لا نتائج لهذا الموضوع'+(rootMode?'<br><span style="font-size:11px">جرّب تعطيل "بحث بمشتقات الكلمة" لبحث حرفي دقيق</span>':''))+'</div>';
     return;
   }
   const frag = document.createDocumentFragment();
@@ -2934,7 +2934,7 @@ function doThemeSearch(){
     const hitBooks = byBook.map(x=>x.book.id);
     const cmp=document.createElement('button'); cmp.className='tbtn on';
     cmp.style.cssText='width:100%;margin-top:8px;padding:8px';
-    cmp.textContent='⚡ قارني أول مصدرين يذكران هذا الموضوع';
+    cmp.textContent='⚡ قارن أول مصدرين يذكران هذا الموضوع';
     cmp.onclick=()=>{
       closePanel('s2p'); startSplitWithBooks(indexOfBookId(hitBooks[0]), indexOfBookId(hitBooks[1]));
     };
@@ -2942,7 +2942,7 @@ function doThemeSearch(){
   }
   const aiBtn=document.createElement('button'); aiBtn.className='tbtn';
   aiBtn.style.cssText='width:100%;margin-top:8px;padding:8px';
-  aiBtn.textContent='🧠 جهّزي سؤالاً للذكاء الاصطناعي عن هذا الموضوع';
+  aiBtn.textContent='🧠 جهّز سؤالاً للذكاء الاصطناعي عن هذا الموضوع';
   aiBtn.onclick=()=>{
     const groups = byBook.map(({book,hits})=>({title:book.title, snippets:hits.map(h=>h.snip)}));
     renderAIQuestionBox('theme-ai-box', q, groups, rootMode?'(وصيغه المشتقة)':'');
@@ -2984,7 +2984,7 @@ function copyToClipboard(text, successMsg, ta){
       if(document.execCommand('copy')){ toast(successMsg); if(tempTa) ta.remove(); return; }
     }catch(err){}
     if(tempTa) ta.remove(); else ta.select();
-    toast(tempTa ? 'تعذّر النسخ التلقائي — حاولي مجدداً' : 'تعذّر النسخ التلقائي — النص محدد أعلاه، اضغطي Ctrl+C');
+    toast(tempTa ? 'تعذّر النسخ التلقائي — حاول مجدداً' : 'تعذّر النسخ التلقائي — النص محدد أعلاه، اضغط Ctrl+C');
   }
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(()=>{ toast(successMsg); if(tempTa) ta.remove(); }).catch(legacyFallback);
@@ -3048,10 +3048,10 @@ function addBM(){
     pendingHlAbs = _meta ? {ts:bm.ts, a:_meta.a, b:_meta.b} : null;
   } else {
     // بلا تحديد نص: نسجّل نسبة موضع التمرير الحالي داخل الإشارة نفسها،
-    // حتى تُعيدك jumpToSnippet لاحقاً لنفس النقطة بدقة مهما تحرّكتِ
+    // حتى تُعيدك jumpToSnippet لاحقاً لنفس النقطة بدقة مهما تحرّكتَ
     // بعدها في الكتاب — لا تعتمد فقط على متتبّع الموضع العام للكتاب.
     // pid هنا (أول فقرة ظاهرة أعلى الشاشة الآن) نظير resume-position
-    // بالضبط — يُفضَّل عند الاستعادة على النسبة الخام (انظري jumpToSnippet).
+    // بالضبط — يُفضَّل عند الاستعادة على النسبة الخام (انظر jumpToSnippet).
     bm.ratio = getViewRatio();
     bm.pid = getFirstVisibleParagraphPid();
   }
@@ -3154,7 +3154,7 @@ function highlightSelection(color, forceNote){
   // على بعض الأجهزة تُلغي لمسةُ زر التظليل التحديدَ قبل تنفيذها: نعود لنص التحديد المحفوظ ما دامت النافذة ظاهرة
   const _pop = document.getElementById('sel-popup');
   const sel = window.getSelection().toString().trim() || ((_pop && _pop.classList.contains('show')) ? String(selText || '').trim() : '');
-  if(!sel){ toast('حدّدي نصاً أولاً'); return; }
+  if(!sel){ toast('حدّد نصاً أولاً'); return; }
   const hlTs = Date.now(), hlBook = library[cur].id;
   const hlBm = {bookId:hlBook, title:library[cur].title, snip: sel.slice(0,BM_SNIP_MAX), ts:hlTs, color, pid: selPid};
   const _meta = computeSelMeta();
@@ -3606,7 +3606,7 @@ document.addEventListener('keydown', function(e){
 function openStats(){ closeAllPanels(); document.getElementById('stp').classList.add('show'); renderStats(); }
 function renderStats(){
   const el=document.getElementById('st-body'); el.innerHTML='';
-  if(cur<0){ el.innerHTML='<div class="empty-panel">افتحي مصدراً أولاً</div>'; return; }
+  if(cur<0){ el.innerHTML='<div class="empty-panel">افتح مصدراً أولاً</div>'; return; }
   const text=library[cur].content;
   const words=text.toLowerCase().split(/\W+/).filter(w=>w.length>2);
   const stopWords=new Set(['the','and','was','for','that','with','his','had','but','not','who','they','were','from','all','are','this','have','has','him','her','their','which','when','also','into','upon','them','been','then','what','out','one','its','any','our','did','she','said','now','shall','came','went','made','come','those','there','will','would','could','should','than','more','after','before','being','some','such','even','very','most','these','your','about','over','through','while']);
@@ -3713,7 +3713,7 @@ function renderEntityList(){
   const entries = Object.entries(entityIndexCache)
     .map(([name,refs])=>[name, refs.reduce((s,r)=>s+r.count,0), refs.length])
     .sort((a,b)=>b[1]-a[1]).slice(0,60);
-  if(!entries.length){ el.innerHTML='<div class="empty-panel">لا أعلام كافية بعد — أضيفي مزيداً من المصادر</div>'; return; }
+  if(!entries.length){ el.innerHTML='<div class="empty-panel">لا أعلام كافية بعد — أضف مزيداً من المصادر</div>'; return; }
   el.innerHTML = entries.map(([name,total,nBooks])=>
     `<span class="ai-tag ent-tag" onclick="showEntityDetail('${name.replace(/'/g,"\\'")}')">${escapeHtml(name)} ×${total}${nBooks>1?' <b>('+nBooks+' مصادر)</b>':''}</span>`
   ).join('');
@@ -3766,10 +3766,10 @@ function hideSelPopup(){ document.getElementById('sel-popup').classList.remove('
 /* ===== كواشف متقاطعة (cross-reference) =====
    تُشغّل البحث الموضوعي (doThemeSearch) بالنص المحدَّد نفسه بدل كتابة استعلام
    يدوياً — فتستفيد تلقائياً من كل ما فيه أصلاً: التجميع حسب الكتاب، زر
-   "قارني أول مصدرين"، وتطبيع الأحرف — بلا أي منطق مطابقة جديد منفصل. */
+   "قارن أول مصدرين"، وتطبيع الأحرف — بلا أي منطق مطابقة جديد منفصل. */
 function crossRefSelection(){
   const q = (selText||'').trim();
-  if(!q){ toast('حدّدي نصاً أولاً'); return; }
+  if(!q){ toast('حدّد نصاً أولاً'); return; }
   hideSelPopup();
   openSearch2();
   document.getElementById('theme-inp').value = q;
@@ -4126,7 +4126,7 @@ function init(){
   let startIdx = 0;
   if(restored && restored.lastBookId){
     const i = indexOfBookId(restored.lastBookId);
-    if(i>=0) startIdx = i; // نفتح آخر كتاب كنتِ تقرئينه، لا الكتاب الأول في المكتبة دائماً
+    if(i>=0) startIdx = i; // نفتح آخر كتاب كنتَ تقرئينه، لا الكتاب الأول في المكتبة دائماً
   }
   // يُطوى على الهاتف حتى لو كانت المكتبة فارغة الآن: الكتب تصل من السحابة بعد الفتح، وكان الشريط الجانبي المفتوح يقصّ أزرار اللوحة العلوية
   collapseSBIfNarrow(false);
@@ -4206,7 +4206,7 @@ window.addEventListener('beforeunload', function(e){
   // خاص فقط بتعديلات المكتبة (إضافة/حذف كتب) التي تتطلّب "📚 حفظ" يدوياً.
   if(libraryDirty){
     e.preventDefault();
-    e.returnValue = 'أضفتِ أو حذفتِ كتباً ولم تحفظي نسخة القارئ بعد — اضغطي "📚 حفظ" أولاً وإلا سيُفقد التعديل.';
+    e.returnValue = 'أضفتَ أو حذفتَ كتباً ولم تحفظ نسخة القارئ بعد — اضغط "📚 حفظ" أولاً وإلا سيُفقد التعديل.';
     return e.returnValue;
   }
 });
@@ -4293,7 +4293,7 @@ function searchPresetTheme(i){
     const hitBooks = byBook.map(x=>x.book.id);
     const cmp=document.createElement('button'); cmp.className='tbtn on';
     cmp.style.cssText='width:100%;margin-top:8px;padding:8px';
-    cmp.textContent='⚡ قارني أول مصدرين يذكران هذا الموضوع';
+    cmp.textContent='⚡ قارن أول مصدرين يذكران هذا الموضوع';
     cmp.onclick=()=>{
       closePanel('s2p'); startSplitWithBooks(indexOfBookId(hitBooks[0]), indexOfBookId(hitBooks[1]));
     };
@@ -4301,7 +4301,7 @@ function searchPresetTheme(i){
   }
   const aiBtn=document.createElement('button'); aiBtn.className='tbtn';
   aiBtn.style.cssText='width:100%;margin-top:8px;padding:8px';
-  aiBtn.textContent='🧠 جهّزي سؤالاً للذكاء الاصطناعي عن هذا الموضوع';
+  aiBtn.textContent='🧠 جهّز سؤالاً للذكاء الاصطناعي عن هذا الموضوع';
   aiBtn.onclick=()=>{
     const groups = byBook.map(({book,hits})=>({title:book.title, snippets:hits.map(h=>h.snip)}));
     renderAIQuestionBox('theme-ai-box', t.name, groups);

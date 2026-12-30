@@ -7,7 +7,7 @@
 
   const PLATFORMS = [
     { group: 'البحث في الأدبيات والأدلة', items: [
-      { id: 'consensus', mode: 'question', name: 'Consensus', url: 'https://consensus.app/search/', note: 'ألصقي الحزمة؛ يبدأ النص المحدد في أولها' },
+      { id: 'consensus', mode: 'question', name: 'Consensus', url: 'https://consensus.app/search/', note: 'ألصق الحزمة؛ يبدأ النص المحدد في أولها' },
       { id: 'elicit', mode: 'question', name: 'Elicit', url: 'https://elicit.com/', note: 'وكيل بحث ومراجعة أدبيات' },
       { id: 'answerthis', mode: 'question', name: 'AnswerThis', url: 'https://answerthis.io/', note: 'بحث بالأطروحة أو DOI أو العنوان أو المؤلف؛ يمكن ربط الحساب عبر MCP' },
       { id: 'bohrium', mode: 'question', name: 'Bohrium', url: 'https://www.bohrium.com/en', note: 'بحث أكاديمي مدعوم بالذكاء الاصطناعي، ومراجعة الأدبيات وقراءة الأوراق والبحث المتعمق وإدارة المراجع' },
@@ -734,11 +734,11 @@
     const context = activeContext();
     const api = window.ReaderResearchFiles;
     if (!context || !safeText(context.text).trim()) {
-      showToast('حدّدي نصاً في القارئ أو اختاري ملاحظة/تظليلاً محفوظاً أولاً.');
+      showToast('حدّد نصاً في القارئ أو اختر ملاحظة/تظليلاً محفوظاً أولاً.');
       return;
     }
     if (!api) {
-      showToast('تعذّر تحميل ملفات البحث. أعيدي تحميل صفحة القارئ.');
+      showToast('تعذّر تحميل ملفات البحث. أعد تحميل صفحة القارئ.');
       return;
     }
     const files = api.listFiles();
@@ -750,13 +750,13 @@
     box.style.cssText = 'width:min(94vw,480px);max-height:90vh;overflow:auto;padding:16px;border:1px solid var(--border,#bbb);border-radius:10px;background:var(--bg2,#fff);color:var(--text,#222);box-shadow:0 14px 40px rgba(0,0,0,.3)';
     const title = document.createElement('h2'); title.id = 'reader-file-title'; title.textContent = 'حفظ المقتطف في ملف بحث'; title.style.cssText = 'font-size:17px;margin:0 0 8px';
     const excerpt = document.createElement('blockquote'); excerpt.textContent = '«' + safeText(context.text).slice(0, 500) + (context.text.length > 500 ? '…' : '') + '»'; excerpt.style.cssText = 'margin:0 0 12px;padding:8px 10px;border-inline-start:3px solid var(--gold,#a7864a);background:rgba(127,127,127,.08);max-height:120px;overflow:auto';
-    const label = document.createElement('label'); label.textContent = 'اختاري ملفاً أو أنشئي ملفاً جديداً'; label.style.cssText = 'display:block;margin:9px 0 4px';
+    const label = document.createElement('label'); label.textContent = 'اختر ملفاً أو أنشئ ملفاً جديداً'; label.style.cssText = 'display:block;margin:9px 0 4px';
     const select = document.createElement('select'); select.style.cssText = 'width:100%;padding:9px;border:1px solid var(--border,#bbb);border-radius:7px;background:var(--bg,#fff);color:inherit;font:inherit';
     const newOption = document.createElement('option'); newOption.value = 'new'; newOption.textContent = '＋ إنشاء ملف جديد'; select.appendChild(newOption);
     files.forEach(file => { const option = document.createElement('option'); option.value = file.id; option.textContent = file.title + ' (' + file.entries.length + ')'; select.appendChild(option); });
     const name = document.createElement('input'); name.type = 'text'; name.maxLength = 120; name.placeholder = 'عنوان ملف البحث'; name.setAttribute('aria-label', 'عنوان ملف البحث الجديد'); name.style.cssText = 'width:100%;margin-top:7px;padding:9px;border:1px solid var(--border,#bbb);border-radius:7px;background:var(--bg,#fff);color:inherit;font:inherit';
     const noteLabel = document.createElement('label'); noteLabel.textContent = 'ملاحظة على هذا المقتطف (اختياري)'; noteLabel.style.cssText = 'display:block;margin:10px 0 4px';
-    const note = document.createElement('textarea'); note.rows = 3; note.maxLength = 5000; note.placeholder = 'اكتبي فكرة أو تعليقاً…'; note.style.cssText = 'width:100%;box-sizing:border-box;padding:9px;border:1px solid var(--border,#bbb);border-radius:7px;background:var(--bg,#fff);color:inherit;font:inherit;resize:vertical';
+    const note = document.createElement('textarea'); note.rows = 3; note.maxLength = 5000; note.placeholder = 'اكتب فكرة أو تعليقاً…'; note.style.cssText = 'width:100%;box-sizing:border-box;padding:9px;border:1px solid var(--border,#bbb);border-radius:7px;background:var(--bg,#fff);color:inherit;font:inherit;resize:vertical';
     if (context.note) note.value = context.note;
     const actions = document.createElement('div'); actions.style.cssText = 'display:flex;gap:8px;margin-top:12px';
     const save = document.createElement('button'); save.type = 'button'; save.textContent = 'حفظ المقتطف'; save.className = 'reader-research-secondary'; save.style.cssText = 'flex:1;padding:9px;border:1px solid var(--gold,#a7864a);border-radius:7px;background:rgba(127,127,127,.08);color:inherit;font:inherit;cursor:pointer';
@@ -770,7 +770,7 @@
       let fileId = select.value;
       if (fileId === 'new') {
         const created = api.createFile(name.value);
-        if (!created) { name.focus(); showToast('اكتبي عنواناً للملف أو تحققي من مساحة التخزين.'); return; }
+        if (!created) { name.focus(); showToast('اكتب عنواناً للملف أو تحقق من مساحة التخزين.'); return; }
         fileId = created.id;
       }
       const readerTitle = document.title;
@@ -801,7 +801,7 @@
     const panelTitle = databaseMode ? '📚 قواعد البيانات العلمية' : '🔬 منصات البحث العلمي';
     const panelDescription = databaseMode
       ? 'فهارس ومكتبات أكاديمية متخصصة للبحث في الدراسات والكتب والدوريات والمصادر الأولية. اضغط ☆ لإضافة قاعدة إلى المفضلة.'
-      : 'تُنسخ الحزمة دائماً؛ مساعدات الذكاء الاصطناعي تتلقى توجيهاً للإجابة بالعربية، أما محركات وفهارس الأوراق فتعرض النتائج بلغاتها الأصلية. المنصات المكتوب عليها «بالاستعلام جاهزاً» تُفتح والسؤال فيها؛ والباقي الصقي فيه الحزمة المنسوخة. اضغط ☆ لتثبيت منصة في المفضلة. حدود الاستخدام المجاني قد تتغير؛ أدوات الخرائط تحتاج غالباً ورقة أو DOI، والدفاتر تتطلب إضافة النص كمصدر.';
+      : 'تُنسخ الحزمة دائماً؛ مساعدات الذكاء الاصطناعي تتلقى توجيهاً للإجابة بالعربية، أما محركات وفهارس الأوراق فتعرض النتائج بلغاتها الأصلية. المنصات المكتوب عليها «بالاستعلام جاهزاً» تُفتح والسؤال فيها؛ والباقي الصق فيه الحزمة المنسوخة. اضغط ☆ لتثبيت منصة في المفضلة. حدود الاستخدام المجاني قد تتغير؛ أدوات الخرائط تحتاج غالباً ورقة أو DOI، والدفاتر تتطلب إضافة النص كمصدر.';
     panel.innerHTML = '<div class="reader-research-head"><div><strong>' + panelTitle + '</strong><div class="reader-research-sub">' + panelDescription + '</div></div><button type="button" class="reader-research-close" aria-label="إغلاق">×</button></div>' +
       (databaseMode ? '<div class="reader-research-presets">' + FINDERS.databases.scopes.map(sc => '<button type="button" class="reader-research-chip" data-scope="' + sc[0] + '"' + (sc[0] === 'passage' ? ' style="border-color:var(--gold,#a7864a)"' : '') + '>' + (sc[0] === 'passage' ? '✓ ' : '') + sc[1] + '</button>').join('') + '</div>' : '') +
       '<div class="reader-research-context"></div>' +

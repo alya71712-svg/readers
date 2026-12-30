@@ -13,7 +13,7 @@
 <script src="../cloud-sync.js?v=7"></script>
 <script src="../reader-ai.js?v=21"></script>
 <script src="../research-files.js?v=2"></script>
-<script src="../reader-academic.js?v=30"></script>
+<script src="../reader-academic.js?v=31"></script>
 <script src="../reader-numbers.js?v=1"></script>
 <script src="../reader-menu.js?v=15"></script>
 <script src="../reader-fixes.js?v=5"></script>
@@ -58,7 +58,7 @@
     <button class="tbtn" onclick="chFS(1)">A+</button>
     <button class="tbtn" id="theme-btn" onclick="toggleTheme()">☀ نهار</button>
     <button class="tbtn" id="contrast-btn" onclick="openContrast()" title="تحكم دقيق في درجة لون الخلفية والنص">🎚️ التباين</button>
-    <button class="tbtn" onclick="fixTranslateDir()" title="عادةً يتصحّح الاتجاه تلقائياً بمجرد ترجمة كروم. لو ظلّ معكوساً، اضغطي هنا لفرضه يدوياً — واضغطي مرة ثانية لإلغاء الفرض">↔ تصحيح الاتجاه</button>
+    <button class="tbtn" onclick="fixTranslateDir()" title="عادةً يتصحّح الاتجاه تلقائياً بمجرد ترجمة كروم. لو ظلّ معكوساً، اضغط هنا لفرضه يدوياً — واضغط مرة ثانية لإلغاء الفرض">↔ تصحيح الاتجاه</button>
     <button class="tbtn" onclick="nav(-1)">◀</button>
     <button class="tbtn" onclick="nav(1)">▶</button>
   </div>
@@ -70,7 +70,7 @@
     <button class="tbtn" onclick="openStats()">📊 إحصاء</button>
     <button class="tbtn" onclick="openEntities()">👤 فهرس الأعلام</button>
     <button class="tbtn" onclick="openTimeline()">🕐 الخط الزمني</button>
-    <button class="tbtn" id="chunk-size-btn" onclick="cycleChunkSize()" title="عرض الكتب الطويلة على أجزاء قصيرة كي لا تتراجع ترجمة كروم — اضغطي لتغيير حجم الجزء (10 آلاف / 20 ألف / 40 ألف / كامل)">📖 أجزاء: 20 ألف</button>
+    <button class="tbtn" id="chunk-size-btn" onclick="cycleChunkSize()" title="عرض الكتب الطويلة على أجزاء قصيرة كي لا تتراجع ترجمة كروم — اضغط لتغيير حجم الجزء (10 آلاف / 20 ألف / 40 ألف / كامل)">📖 أجزاء: 20 ألف</button>
     <span class="tb-pair"><button class="tbtn" onclick="exportCurrentBook()">📤 تصدير النص</button>
     <button class="tbtn" id="save-reader-btn" style="border-color:var(--gold);color:var(--gold)" onclick="saveReaderCopy()" title="يحفظ نسخة كاملة من ملف القارئ بكل الكتب المضافة، لتحلّ محل الملف القديم">
       📚 حفظ<span id="lib-save-indicator" style="display: inline-flex;">●</span>
@@ -83,7 +83,7 @@
     <label class="fuzzy-toggle" title="يسمح باختلافات هجائية بسيطة في الكلمات الإنجليزية والعربية"><input id="find-fuzzy" type="checkbox"> بحث ضبابي</label>
     <button class="tbtn" onclick="findNext(-1)" title="السابق">▲</button>
     <button class="tbtn" onclick="findNext(1)" title="التالي">▼</button>
-    <button class="tbtn" onclick="renderFindHereAIBox()" title="جهّزي سؤالاً للذكاء الاصطناعي عن كل مواضع هذه الكلمة في الكتاب">🧠</button>
+    <button class="tbtn" onclick="renderFindHereAIBox()" title="جهّز سؤالاً للذكاء الاصطناعي عن كل مواضع هذه الكلمة في الكتاب">🧠</button>
     <span id="find-stat"></span>
     <button class="tbtn" onclick="closeFind()">✕</button>
   </div>
@@ -199,7 +199,7 @@
   <div class="rp-head"><h2>👤 فهرس الأعلام</h2><button class="tbtn" onclick="closePanel('entp')">✕</button></div>
   <div class="rp-body">
     <div style="font-size:11px;color:var(--text2);font-family:sans-serif;margin-bottom:10px">
-      قائمة بأبرز الأسماء المذكورة عبر كل المصادر المدمجة — انقري اسماً لرؤية كل مواضع ذكره دفعة واحدة.
+      قائمة بأبرز الأسماء المذكورة عبر كل المصادر المدمجة — انقر اسماً لرؤية كل مواضع ذكره دفعة واحدة.
     </div>
     <div id="ent-index-list"></div>
     <div id="ent-index-detail"></div>
@@ -242,10 +242,10 @@
       <label>النص الكامل *</label>
       <div class="ab-file-row">
         <input type="file" id="ab-file-inp" aria-label="اختيار ملف الكتاب" accept=".txt,.md,.html,.htm" onchange="loadBookFile(event)">
-        <span>أو الصقي النص مباشرة أدناه</span>
+        <span>أو الصق النص مباشرة أدناه</span>
       </div>
-      <textarea class="ab-inp" id="ab-content" placeholder="الصقي النص الكامل هنا…"></textarea>
-      <div class="ab-hint">لفصل النص إلى أقسام قابلة للنقر في الفهرس، افصلي بين الأقسام بسطر مثل:<br>====================<br>عنوان القسم<br>====================</div>
+      <textarea class="ab-inp" id="ab-content" placeholder="الصق النص الكامل هنا…"></textarea>
+      <div class="ab-hint">لفصل النص إلى أقسام قابلة للنقر في الفهرس، افصل بين الأقسام بسطر مثل:<br>====================<br>عنوان القسم<br>====================</div>
     </div>
     <div class="ab-status ok" id="ab-status">✓ تم تحميل الملف (47,542 حرف)</div>
     <div style="display:flex;gap:7px">
@@ -281,7 +281,7 @@
   <button onclick="hideSelPopup()">✕</button>
 </div>
 
-<div id="toast" class="">✓ أُضيف الكتاب — لا تنسي "📚 حفظ" ليبقى دائماً في الملف</div>
+<div id="toast" class="">✓ أُضيف الكتاب — لا تنسَ "📚 حفظ" ليبقى دائماً في الملف</div>
 
 <!-- لوحة تنقل نتائج البحث داخل الصفحة — موضع ثابت (fixed) على الشاشة
      حتى لا تتأثر أبداً بأي التفاف أو قصّ في شريط الأدوات العلوي،
@@ -318,14 +318,14 @@
   <h3>📍 موضعك في الكتاب</h3>
   <div class="pp-hint">هذا ترقيم تقريبي موجود داخل القارئ، وليس رقم الصفحة في النسخة المطبوعة الورقية.</div>
   <div class="pp-big" id="pp-big">صفحة 1 من 1</div>
-  <button class="tbtn on" id="pp-save-btn" onclick="saveCurrentPageAsPosition()" style="width:100%;margin-bottom:14px">💾 احفظي هذه الصفحة لتعودي إليها تلقائياً</button>
-  <input id="pp-inp" type="number" min="1" inputmode="numeric" placeholder="أو اكتبي رقم صفحة أخرى للذهاب إليها" onkeydown="if(event.key==='Enter')goToPageFromInput()">
+  <button class="tbtn on" id="pp-save-btn" onclick="saveCurrentPageAsPosition()" style="width:100%;margin-bottom:14px">💾 احفظ هذه الصفحة لتعود إليها تلقائياً</button>
+  <input id="pp-inp" type="number" min="1" inputmode="numeric" placeholder="أو اكتب رقم صفحة أخرى للذهاب إليها" onkeydown="if(event.key==='Enter')goToPageFromInput()">
   <div class="pp-btns-row" style="margin-bottom:14px"><button class="tbtn" onclick="goToPageFromInput()">اذهب إلى الصفحة</button></div>
 
   <div class="pp-hint" style="padding-top:14px;border-top:1px dashed var(--border)">🔖 رقم الفقرة ثابت ولا يتغيّر أبداً — أدقّ من رقم الصفحة أعلاه (وهو تقريبي) للعودة إلى موضعك بالضبط.</div>
   <div class="pp-big" id="pp-pid-big">الفقرة —</div>
-  <button class="tbtn on" id="pp-pid-save-btn" onclick="saveCurrentParagraphAsPosition()" style="width:100%;margin-bottom:14px">🔖 احفظي هذه الفقرة لتعودي إليها تلقائياً</button>
-  <input id="pp-pid-inp" type="number" min="1" inputmode="numeric" placeholder="أو اكتبي رقم فقرة أخرى للذهاب إليها" onkeydown="if(event.key==='Enter')goToParagraphFromInput()">
+  <button class="tbtn on" id="pp-pid-save-btn" onclick="saveCurrentParagraphAsPosition()" style="width:100%;margin-bottom:14px">🔖 احفظ هذه الفقرة لتعود إليها تلقائياً</button>
+  <input id="pp-pid-inp" type="number" min="1" inputmode="numeric" placeholder="أو اكتب رقم فقرة أخرى للذهاب إليها" onkeydown="if(event.key==='Enter')goToParagraphFromInput()">
   <div class="pp-btns-row">
     <button class="tbtn" onclick="goToParagraphFromInput()">اذهب إلى الفقرة</button>
     <button class="tbtn" onclick="closePanel('pp')">إغلاق</button>
@@ -391,7 +391,7 @@ const timelineEvents = [
   {year:661, label:"مقتل علي بن أبي طالب — بداية الخلافة الأموية"},
 ];
 </script>
-<script src="../reader-core.js?v=8"></script>
+<script src="../reader-core.js?v=9"></script>
 
 
 </div><script>
