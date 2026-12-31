@@ -188,6 +188,12 @@ function saveHtmlFile(name,text){
   return blob.size;
 }
 function fmtSize(n){ return n>=1048576?(n/1048576).toFixed(1)+' ميجابايت':Math.max(1,Math.round(n/1024))+' كيلوبايت'; }
+/* كل «قارئ فارغ» بمفتاح حفظ خاص به، كي لا تختلط كتبه وإشاراته مع القالب أو مع قارئ فارغ آخر */
+function freshKey(html){
+  if(html.indexOf("'myreader_userdata_template_base_v1'")<0) throw new Error('لم أجد مفتاح الحفظ في القالب');
+  var id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  return html.split('template_base').join(id);
+}
 function downloadReader(kind){
   var today=new Date().toISOString().slice(0,10), name, url, mine=kind==='mine';
   if(mine&&!library.length){ setDlStatus('✕ لا كتب ظاهرة بعد. انتظر وصول كتبك ثم أعد المحاولة.',true); return; }
@@ -198,6 +204,7 @@ function downloadReader(kind){
       fname=fname.replace(/\.html?$/i,'').replace(/_\d{4}-\d\d-\d\d$/,'')+'_mine_'+today+'.html';
       done=' فيه '+library.length+' كتاباً و'+bookmarks.length+' إشارة/تظليلاً.';
     }
+    if(kind==='empty') html=freshKey(html);
     var size=saveHtmlFile(fname,absolutizeScripts(html));
     setDlStatus('✓ نزّل المتصفح الملف «'+fname+'» ('+fmtSize(size)+').'+done+' ابحث عنه في مجلد التنزيلات.',false);
   };
