@@ -266,6 +266,51 @@ function remove(id){
   });
 }
 
+/* ---------- القارئ المخصّص = القالب + بياناته ----------
+   القارئ المصنوع من القالب يُبنى من أحدث my_reader.html، وتُنقل إليه من النسخة المحفوظة بياناتها فقط
+   (الكتب، مفتاح الحفظ، الاسم، ترتيب الكتب وأسماؤها)، فيكون كبقية القراء. يستعمله المحمّل _custom.html و«⬇ تحميل القارئ».
+   يعيد null إن تعذّر القالب أو كان الملف المرفوع من نوع آخر (عندها تُعرض النسخة المحفوظة). */
+var TPL_LIB_RE = /(<script[^>]*\bid="library-data"[^>]*>)([\s\S]*?)(<\/script>)/;
+var TPL_MARK = '<meta name="rc-from-template" content="1">';
+function template(){
+  return fetch(SITE_BASE + 'readers/my_reader.html', { cache:'no-cache' })
+    .then(function(r){ return r.ok ? r.text() : ''; }).catch(function(){ return ''; });
+}
+function compose(saved, tpl, id){
+  var lib = TPL_LIB_RE.exec(saved), key = KEYDECL_RE.exec(saved);
+  if(!tpl || !lib || !key || !TPL_LIB_RE.test(tpl) || !KEYDECL_RE.test(tpl)) return null;
+  // العلامة تبقى بعد «📚 حفظ»؛ الشرط الثاني للنسخ المحفوظة قبل إضافتها
+  if(saved.indexOf('name="rc-from-template"') < 0 && (saved.indexOf('<h1>📜 قارئي<') < 0 || saved.indexOf('openTimeline()') >= 0)) return null;
+  var tm = /<title>([^<]*)<\/title>/.exec(saved);
+  var name = (tm && tm[1].trim()) || 'قارئ جديد';     // مُهرَّب لـ HTML كما هو في الملف
+  var plain = name.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
+  var out = tpl.split('template_base').join(id)
+    .replace(KEYDECL_RE, function(m, a, k, c){ return a + key[2] + c; })
+    .replace(TPL_LIB_RE, function(m, a, b, c){ return a + lib[2] + c; })
+    // اسم القارئ نفسه بدل أسماء القالب
+    .replace(/<title>[^<]*<\/title>/, function(){ return '<title>' + name + '</title>' + TPL_MARK; })
+    .replace('<h1>📜 قارئي</h1>', function(){ return '<h1>📜 ' + name + '</h1>'; })
+    .replace('id="tb-title">مكتبة المشروع<', function(){ return 'id="tb-title">' + name + '<'; })
+    .replace("tbTitle: 'مكتبة المشروع'", function(){ return 'tbTitle: ' + JSON.stringify(plain).replace(/</g,'\\u003c'); })
+    .replace("fileName: 'my_reader.html'", function(){ return "fileName: 'reader_" + id + ".html'"; })
+    // قائمة النواقص خاصة بقارئ القالب وحده؛ القارئ الجديد يحسب تقدّم القراءة كغيره
+    .replace(/const missingSourcesRegistry = \[[\s\S]*?\n\];/, 'const missingSourcesRegistry = [];')
+    .replace('تقدم المشروع:', 'تقدّم القراءة:');
+  var seeds = '';
+  ['reader-book-order-data', 'reader-book-title-data'].forEach(function(n){
+    var m = new RegExp('<script[^>]*\\bid="' + n + '"[^>]*>[\\s\\S]*?<\\/script>').exec(saved);
+    if(m) seeds += m[0] + '\n';
+  });
+  // البذور قبل السكربتات المشتركة كي يقرأها reader-book-order.js عند تحميله
+  var at = out.search(/<script\b[^>]*\bsrc="\.\.\/reader-ai\.js/);
+  if(seeds){ if(at < 0) return null; out = out.slice(0, at) + seeds + out.slice(at); }
+  return out;
+}
+/* النسخة التي يراها القارئ فعلاً عند الفتح */
+function getFreshHtml(id, progress){
+  return Promise.all([getHtml(id, progress), template()]).then(function(r){ return compose(r[0], r[1], id) || r[0]; });
+}
+
 /* كائن قارئ بصيغة قائمة لوحة التحكم (READERS) من سجلّ سحابي */
 function toReader(e){
   var m = e.meta || {}, texts = m.texts || 0;
@@ -277,6 +322,6 @@ function toReader(e){
 
 window.ReaderCustom = {
   supported:supported, inspect:inspect, prepare:prepare, publish:publish, list:list, cached:cached,
-  getHtml:getHtml, update:update, remove:remove, toReader:toReader, keyFor:keyFor, idFromKey:function(k){ var m = KEY_RE.exec(k || ''); return m ? m[1] : ''; }
+  getHtml:getHtml, getFreshHtml:getFreshHtml, compose:compose, template:template, update:update, remove:remove, toReader:toReader, keyFor:keyFor, idFromKey:function(k){ var m = KEY_RE.exec(k || ''); return m ? m[1] : ''; }
 };
 })();

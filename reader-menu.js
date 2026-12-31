@@ -195,7 +195,7 @@ function downloadReader(kind){
     var done='';
     if(mine){
       html=embedPersonal(html);
-      fname=fname.replace(/\.html?$/i,'')+'_mine_'+today+'.html';
+      fname=fname.replace(/\.html?$/i,'').replace(/_\d{4}-\d\d-\d\d$/,'')+'_mine_'+today+'.html';
       done=' فيه '+library.length+' كتاباً و'+bookmarks.length+' إشارة/تظليلاً.';
     }
     var size=saveHtmlFile(fname,absolutizeScripts(html));
@@ -207,7 +207,7 @@ function downloadReader(kind){
     // التعرّف على القارئ عند إعادة رفعه يتم من مفتاحه داخل الملف لا من اسمه.
     var cname='reader_'+window.__customReaderId+'_'+today+'.html';
     setDlBusy(true); setDlStatus('جارٍ تجهيز الملف…',false);
-    window.ReaderCustom.getHtml(window.__customReaderId,function(t){ setDlStatus(t,false); }).then(function(html){
+    window.ReaderCustom.getFreshHtml(window.__customReaderId,function(t){ setDlStatus(t,false); }).then(function(html){
       finish(html,cname);
     }).catch(function(e){
       setDlStatus('✕ تعذّر التحميل: '+((e&&e.message)||e),true);
