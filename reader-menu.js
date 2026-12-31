@@ -1,5 +1,6 @@
-/* reader-menu.js v9 — القائمة الجانبية المنسدلة للوحة الأدوات العلوية (مشتركة بين القراء العشرة)
+/* reader-menu.js v10 — القائمة الجانبية المنسدلة للوحة الأدوات العلوية (مشتركة بين القراء العشرة)
  *
+ * v10: خيار تحميل القارئ بكتبه مع الإشارات والتظليلات وملاحظاتها.
  * v9: القارئ المخصّص (المرفوع من الصفحة الرئيسية) يحمّل نسخته من السحابة بدل ملف الموقع.
  * v8: زر «⬇ تحميل القارئ» في مجموعة المكتبة: تحميل قارئ فارغ (القالب my_reader.html) لتعبئته بالكتب ورفعه كقارئ جديد،
  *     أو تحميل ملف القارئ الحالي كما هو منشور. الملف المحمَّل تُحوَّل فيه مسارات السكربتات النسبية (../x.js) إلى روابط
@@ -188,7 +189,18 @@ function saveHtmlFile(name,text){
 }
 function fmtSize(n){ return n>=1048576?(n/1048576).toFixed(1)+' ميجابايت':Math.max(1,Math.round(n/1024))+' كيلوبايت'; }
 function downloadReader(kind){
-  var today=new Date().toISOString().slice(0,10), name, url;
+  var today=new Date().toISOString().slice(0,10), name, url, mine=kind==='mine';
+  if(mine&&!library.length){ setDlStatus('✕ لا كتب ظاهرة بعد. انتظر وصول كتبك ثم أعد المحاولة.',true); return; }
+  var finish=function(html,fname){
+    var done='';
+    if(mine){
+      html=embedPersonal(html);
+      fname=fname.replace(/\.html?$/i,'')+'_mine_'+today+'.html';
+      done=' فيه '+library.length+' كتاباً و'+bookmarks.length+' إشارة/تظليلاً.';
+    }
+    var size=saveHtmlFile(fname,absolutizeScripts(html));
+    setDlStatus('✓ نزّل المتصفح الملف «'+fname+'» ('+fmtSize(size)+').'+done+' ابحث عنه في مجلد التنزيلات.',false);
+  };
   if(kind==='empty'){ url=fetchUrl('my_reader.html'); name='new_reader_'+today+'.html'; }
   else if(window.__customReaderId&&window.ReaderCustom){   // قارئ مخصّص: ملفه في السحابة (نسخة محلية إن وُجدت)
     // اسم لاتيني دائماً: بعض المتصفحات تُسقط الاسم العربي فيخرج الملف بلا امتداد .html فلا يمكن رفعه لاحقاً.
@@ -196,8 +208,7 @@ function downloadReader(kind){
     var cname='reader_'+window.__customReaderId+'_'+today+'.html';
     setDlBusy(true); setDlStatus('جارٍ تجهيز الملف…',false);
     window.ReaderCustom.getHtml(window.__customReaderId,function(t){ setDlStatus(t,false); }).then(function(html){
-      var size=saveHtmlFile(cname,absolutizeScripts(html));
-      setDlStatus('✓ نزّل المتصفح الملف «'+cname+'» ('+fmtSize(size)+'). ابحث عنه في مجلد التنزيلات.',false);
+      finish(html,cname);
     }).catch(function(e){
       setDlStatus('✕ تعذّر التحميل: '+((e&&e.message)||e),true);
     }).then(function(){ setDlBusy(false); });
@@ -215,11 +226,26 @@ function downloadReader(kind){
     return r.text();
   }).then(function(html){
     if(!/<\/html>\s*$/i.test(html)||html.indexOf('<body')<0) throw new Error('الملف المستلم غير مكتمل');
-    var size=saveHtmlFile(name,absolutizeScripts(html));
-    setDlStatus('✓ نزّل المتصفح الملف «'+name+'» ('+fmtSize(size)+'). ابحث عنه في مجلد التنزيلات.',false);
+    finish(html,name);
   }).catch(function(e){
     setDlStatus('✕ تعذّر التحميل: '+((e&&e.message)||e)+' — تحقق من الاتصال ثم أعد المحاولة.',true);
   }).then(function(){ setDlBusy(false); });
+}
+/* نسخة شخصية: ملف القارئ المنشور + الكتب الظاهرة الآن + الإشارات والتظليلات وملاحظاتها.
+   library نص JS لا تلمسه ترجمة كروم، فتُحفظ الكتب بلغتها الأصلية. */
+function embedPersonal(html){
+  var jsonTag=function(id,data){ return '<script type="application/json" id="'+id+'">'+toEmbeddableJSON(data)+'</scr'+'ipt>'; };
+  var libRe=/<script[^>]*\bid="library-data"[^>]*>[\s\S]*?<\/script>/;
+  if(!libRe.test(html)) throw new Error('لم أجد موضع الكتب في ملف القارئ');
+  var pe=null; try{ pe=localStorage.getItem(LOCAL_STORAGE_KEY+'_paraedits'); }catch(e){}
+  var seed={ id:Date.now().toString(36), paraedits:pe, data:{
+    _type:'my-reader-userdata', _version:1, bookmarks:bookmarks, notes:notes, savedThemes:savedThemes,
+    readStatus:readStatus, readingPosition:readingPosition,
+    lastBookId:(cur>=0&&library[cur])?library[cur].id:null } };
+  var parts=jsonTag('library-data',library)+'\n'+jsonTag('reader-userdata-seed',seed);
+  if(window.ReaderBookOrder) parts+='\n'+jsonTag('reader-book-order-data',ReaderBookOrder.getOrder());
+  html=html.replace(/<script[^>]*\bid="(?:reader-userdata-seed|reader-book-order-data)"[^>]*>[\s\S]*?<\/script>/g,'');
+  return html.replace(libRe,function(){ return parts; });
 }
 function closeDownloadDialog(){ if(dlBack) dlBack.classList.remove('show'); }
 function openDownloadDialog(){
@@ -228,17 +254,21 @@ function openDownloadDialog(){
     var oEmpty=mk('button',{type:'button',class:'rm-dl-o'},[
       mk('strong',{text:'📄 قارئ فارغ للتعبئة'}),
       mk('small',{text:'قالب بلا كتب. أضف إليه كتبك ثم اضغط «📚 حفظ» ليُحفظ الملف بكتبه، ثم ارفعه إلى مجلد readers في المستودع وسجّله في index.html ليظهر قارئاً جديداً في المكتبة.'})]);
+    var oMine=mk('button',{type:'button',class:'rm-dl-o'},[
+      mk('strong',{text:'📝 هذا القارئ مع كتبي وإشاراتي وتظليلاتي'}),
+      mk('small',{text:'نسخة شخصية فيها الكتب الظاهرة الآن والإشارات والتظليلات وملاحظاتها. لا ترفعها إلى المستودع العام ولا تشاركها: فيها ملاحظاتك ونصوص كتبك.'})]);
     var oThis=mk('button',{type:'button',class:'rm-dl-o'},[
       mk('strong',{text:'📥 هذا القارئ كما هو منشور'}),
-      mk('small',{text:'نسخة من ملف هذا القارئ على الموقع (قد يبلغ عشرات الميجابايت). ما أضفتَه بنفسك من كتب يُحفظ عبر «📚 حفظ».'})]);
+      mk('small',{text:'ملف القارئ كما في الموقع، بلا كتبك ولا إشاراتك ولا تظليلاتك.'})]);
     dlStatus=mk('div',{id:'rm-dl-st',role:'status','aria-live':'polite'});
     var box=mk('div',{id:'rm-dl',role:'dialog','aria-label':'تحميل القارئ'},[
       mk('div',{id:'rm-dl-head'},[mk('strong',{text:'⬇ تحميل القارئ'}),x]),
-      oEmpty,oThis,dlStatus,
+      oMine,oEmpty,oThis,dlStatus,
       mk('div',{id:'rm-dl-note',text:'يعمل الملف المحمَّل على الهاتف أو الحاسوب، لكنه يحتاج اتصالاً بالإنترنت لتحميل سكربتات القارئ المشتركة (القائمة والذكاء والمزامنة) من الموقع.'})]);
     dlBack=mk('div',{id:'rm-dl-back',translate:'no'},[box]);
     document.body.appendChild(dlBack);
-    dlBtns=[oEmpty,oThis];
+    dlBtns=[oMine,oEmpty,oThis];
+    oMine.addEventListener('click',function(){ downloadReader('mine'); });
     oEmpty.addEventListener('click',function(){ downloadReader('empty'); });
     oThis.addEventListener('click',function(){ downloadReader('this'); });
     x.addEventListener('click',closeDownloadDialog);

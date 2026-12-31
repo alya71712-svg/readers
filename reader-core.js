@@ -321,6 +321,29 @@ function loadUserDataLocal(){
   }
 }
 
+/* بيانات مضمَّنة في نسخة محمَّلة («⬇ تحميل القارئ ← مع إشاراتي»). تُدمج مرة واحدة لكل ملف،
+   فلا يعود ما حذفتَه بعدها. لا تُطبَّق على الموقع نفسه: هناك المزامنة هي المصدر. */
+function readUserDataSeed(){
+  if(location.hostname === 'alya71712-svg.github.io') return null;
+  const el = document.getElementById('reader-userdata-seed'); if(!el) return null;
+  try{ const s = JSON.parse(el.textContent); return (s && s.id && s.data) ? s : null; }catch(_e){ return null; }
+}
+/* الوصل والفصل يدوياً: يُكتب الآن قبل أن يقرأه reader-paraedit.js، ولا يغلب تعديلاً محلياً موجوداً */
+(function(){
+  const s = readUserDataSeed(); if(!s || !s.paraedits) return;
+  try{ const k = LOCAL_STORAGE_KEY + '_paraedits'; if(localStorage.getItem(k) === null) localStorage.setItem(k, s.paraedits); }catch(_e){}
+})();
+function applyUserDataSeed(){
+  const s = readUserDataSeed(); if(!s) return false;
+  const flag = LOCAL_STORAGE_KEY + '_seed_' + s.id;
+  try{ if(localStorage.getItem(flag)) return false; }catch(_e){}
+  mergeImportedData(s.data);
+  preferredLastBookId = preferredLastBookId || s.data.lastBookId || null;
+  saveUserDataLocal();
+  try{ localStorage.setItem(flag, '1'); }catch(_e){}
+  return true;
+}
+
 function markDirty(){ dataDirty = true; updateSaveIndicator(); saveUserDataLocal(); }
 function updateSaveIndicator(){
   const el = document.getElementById('save-indicator');
@@ -4111,7 +4134,8 @@ function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg
 function init(){
   restoreSavedContrast();
   tagUIChromeNoTranslate();
-  const restored = loadUserDataLocal();
+  let restored = loadUserDataLocal();
+  if(applyUserDataSeed()) restored = restored || { lastBookId: preferredLastBookId };
   // معالجا التمرير يعملان الآن مرة واحدة كحدّ أقصى لكل إطار رسم (rAF) بدل كل حدث تمرير خام —
   // كل استدعاء يقرأ scrollHeight/يكتب العرض فيُجبر إعادة حساب التخطيط، وعلى كتب ضخمة كان هذا يُثقل التمرير.
   const _rafThrottle = fn => { let q = 0; return function(){ if(q) return; q = requestAnimationFrame(()=>{ q = 0; fn(); }); }; };
