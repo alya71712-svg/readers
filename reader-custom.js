@@ -287,15 +287,13 @@ function compose(saved, tpl, id){
   var out = tpl.split('template_base').join(id)
     .replace(KEYDECL_RE, function(m, a, k, c){ return a + key[2] + c; })
     .replace(TPL_LIB_RE, function(m, a, b, c){ return a + lib[2] + c; })
-    // اسم القارئ نفسه بدل أسماء القالب
-    .replace(/<title>[^<]*<\/title>/, function(){ return '<title>' + name + '</title>' + TPL_MARK; })
-    .replace('<h1>📜 قارئي</h1>', function(){ return '<h1>📜 ' + name + '</h1>'; })
-    .replace('id="tb-title">مكتبة المشروع<', function(){ return 'id="tb-title">' + name + '<'; })
-    .replace("tbTitle: 'مكتبة المشروع'", function(){ return 'tbTitle: ' + JSON.stringify(plain).replace(/</g,'\\u003c'); })
-    .replace("fileName: 'my_reader.html'", function(){ return "fileName: 'reader_" + id + ".html'"; })
-    // قائمة النواقص خاصة بقارئ القالب وحده؛ القارئ الجديد يحسب تقدّم القراءة كغيره
-    .replace(/const missingSourcesRegistry = \[[\s\S]*?\n\];/, 'const missingSourcesRegistry = [];')
-    .replace('تقدم المشروع:', 'تقدّم القراءة:');
+    // اسم القارئ نفسه بدل اسم القالب (أياً كان اسم القالب)
+    .replace(/<title>[^<]*<\/title>/, function(){ return '<title>' + name + '</title>'; })
+    .replace(/(<div id="sb-head">\s*<h1>)[^<]*(<\/h1>)/, function(m, a, b){ return a + '📜 ' + name + b; })
+    .replace(/(<span id="tb-title">)[^<]*(<)/, function(m, a, b){ return a + name + b; })
+    .replace(/tbTitle: '[^']*'/, function(){ return 'tbTitle: ' + JSON.stringify(plain).replace(/</g,'\\u003c'); })
+    .replace("fileName: 'my_reader.html'", function(){ return "fileName: 'reader_" + id + ".html'"; });
+  if(out.indexOf(TPL_MARK) < 0) out = out.replace('</title>', '</title>' + TPL_MARK);
   var seeds = '';
   ['reader-book-order-data', 'reader-book-title-data'].forEach(function(n){
     var m = new RegExp('<script[^>]*\\bid="' + n + '"[^>]*>[\\s\\S]*?<\\/script>').exec(saved);
