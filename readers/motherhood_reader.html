@@ -22,11 +22,11 @@
 
 <div id="sb" dir="rtl" class="hide" translate="no">
   <div id="sb-head">
-    <h1>📜 قارئي</h1>
+    <h1>📜 الأمومة</h1>
     <p id="sb-stat">0 مصدر</p>
     <div id="sb-status"><span class="dot"></span> الكتب تصل من سحابتك بعد ربط الجهاز</div>
     <div id="proj-progress">
-      <div id="proj-progress-label">تقدم المشروع: <span id="proj-progress-text">1 / 29</span></div>
+      <div id="proj-progress-label">تقدّم القراءة: <span id="proj-progress-text">0 / 0</span></div>
       <div id="proj-progress-bar"><div id="proj-progress-fill" style="width: 3%;"></div></div>
     </div>
   </div>
@@ -44,7 +44,7 @@
   </div>
   <div class="tb" id="tb1" translate="no">
     <button class="tbtn" onclick="toggleSB()">☰</button>
-    <span id="tb-title">مكتبة المشروع</span>
+    <span id="tb-title">الأمومة</span>
     <button class="tbtn add-btn" onclick="openAddBook()">➕ إضافة كتاب</button>
     <button class="tbtn" onclick="openSP()">🔍 بحث عالمي</button>
     <button class="tbtn" onclick="toggleFind()">ابحث هنا</button>
@@ -328,40 +328,11 @@
 <script>
 /* إعدادات هذا القارئ وبياناته — الكود نفسه في ../reader-core.js */
 const LOCAL_STORAGE_KEY = 'myreader_userdata_motherhood_v1';
-const READER = { tbTitle: 'مكتبة المشروع', fileName: 'my_reader.html', exportName: 'motherhood' };
+const READER = { tbTitle: 'الأمومة', fileName: 'my_reader.html', exportName: 'motherhood' };
 const KNOWN_PAGE_RANGES = {
   'b_msjar3qy_tra49q': { start: 1, end: 357 }, // Powers, Muhammad Is Not the Father of Any of Your Men (Penn 2009)
 };
 const missingSourcesRegistry = [
-  {cat:"سرياني", title:"يوحنا بر بنكايي — الكتاب الخامس عشر", status:"done", note:"نص كامل، Public Domain (ترجمة Pearse)"},
-  {cat:"سرياني", title:"سجل خوزستان (Khuzistan Chronicle)", status:"needed", note:"محمي بحقوق نشر — صفحة مرجعية جاهزة، النص الكامل يحتاج رفع من نسخة مشتراة"},
-  {cat:"سرياني", title:"Doctrina Jacobi Nuper Baptizati", status:"needed", note:"ترجمة andrewjacobs.org متاحة مجاناً — لم تُدمج بعد"},
-  {cat:"سرياني", title:"سجل توما القس (Thomas the Presbyter)", status:"needed", note:""},
-  {cat:"سرياني", title:"سجل سنة 640 (Chronicle ad 640)", status:"needed", note:""},
-  {cat:"سرياني", title:"رسائل إيشوعياب الثالث", status:"needed", note:""},
-  {cat:"سرياني", title:"السجل الماروني (Maronite Chronicle)", status:"needed", note:""},
-  {cat:"سرياني", title:"يعقوب الرهاوي — السجل والرسائل", status:"needed", note:""},
-  {cat:"سرياني", title:"رؤيا مثوديوس الزائف (Apocalypse of Pseudo-Methodius)", status:"needed", note:""},
-  {cat:"سرياني", title:"السيرة السريانية لمكسيموس المعترف (معادية)", status:"needed", note:""},
-  {cat:"يوناني", title:"جورج البسيدي — Expeditio Persica", status:"needed", note:""},
-  {cat:"يوناني", title:"جورج البسيدي — Bellum Avaricum", status:"needed", note:""},
-  {cat:"يوناني", title:"جورج البسيدي — Heraclias", status:"needed", note:""},
-  {cat:"يوناني", title:"جورج البسيدي — In Restitutionem S. Crucis", status:"needed", note:""},
-  {cat:"يوناني", title:"السجل الفصحي (Chronicon Paschale)", status:"needed", note:""},
-  {cat:"يوناني", title:"ثيوفيلاكت سيموكاتا — التاريخ", status:"needed", note:""},
-  {cat:"يوناني", title:"البطريرك نيكيفوروس — Breviarium", status:"needed", note:""},
-  {cat:"يوناني", title:"ثيوفانس المعترف — Chronographia", status:"needed", note:""},
-  {cat:"لاهوتي يوناني", title:"أنسطاسيوس السينائي — عظات ونصوص", status:"needed", note:""},
-  {cat:"لاهوتي يوناني", title:"صفرونيوس أورشليم — عظة الميلاد 636 وغيرها", status:"needed", note:""},
-  {cat:"لاهوتي يوناني", title:"مكسيموس المعترف — الرسائل", status:"needed", note:""},
-  {cat:"لاهوتي يوناني", title:"يوحنا موسخوس — البستان الروحي", status:"needed", note:""},
-  {cat:"قبطي", title:"يوحنا أسقف نيقيوس — السجل", status:"needed", note:"ترجمة كاملة متاحة على tertullian.org"},
-  {cat:"مختارات حديثة", title:"Michael Penn — When Christians First Met Muslims", status:"needed", note:"يترجم كل المصادر السريانية"},
-  {cat:"مختارات حديثة", title:"Andrew Palmer — The Seventh Century in the West-Syrian Chronicles", status:"needed", note:""},
-  {cat:"مختارات حديثة", title:"Robert Hoyland — Seeing Islam as Others Saw It", status:"needed", note:""},
-  {cat:"دراسة حديثة", title:"Walter Kaegi — Heraclius: Emperor of Byzantium", status:"needed", note:""},
-  {cat:"دراسة حديثة", title:"Walter Kaegi — Byzantium and the Early Islamic Conquests", status:"needed", note:""},
-  {cat:"دراسة حديثة", title:"James Howard-Johnston — Witnesses to a World Crisis", status:"needed", note:""},
 ];
 </script>
 <script src="../reader-core.js?v=10"></script>
