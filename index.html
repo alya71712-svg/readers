@@ -57,6 +57,7 @@ button.ghost{background:var(--soft);color:var(--accent);border:1px solid color-m
 .card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
 .num{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--card-accent,var(--accent));color:#fff;font-weight:800;font-size:14px}
 .badge{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--card-accent,var(--accent));font-weight:800;border:1px solid var(--line)}
+.badges{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
 .badge.last{background:var(--card-accent,var(--accent));color:#fff;border-color:transparent}
 .badge.missing{background:#fee2e2;color:#b91c1c;border-color:#fecaca}
 .card h3{margin:2px 0 0;font-size:calc(var(--font-size) + 3px);line-height:1.4}
@@ -332,9 +333,12 @@ function render(){
   if(!list.length)grid.appendChild(el('div',{class:'empty',text:'لا توجد نتائج مطابقة للبحث.'}));
   list.forEach(r=>{
     const idx=READERS.indexOf(r)+1,missing=availability[r.id]===false;
-    const badge=missing?el('span',{class:'badge missing',text:'الملف غير موجود'}):(last&&last.id===r.id?el('span',{class:'badge last',text:'آخر ما قرأت'}):el('span',{class:'badge',text:badgeText(r)}));
+    const badges=el('div',{class:'badges'},missing?[el('span',{class:'badge missing',text:'الملف غير موجود'})]:[
+      last&&last.id===r.id&&el('span',{class:'badge last',text:'آخر ما قرأت'}),
+      el('span',{class:'badge count',text:badgeText(r)})
+    ]);
     const a=el('a',{class:'card'+(missing?' missing':''),href:r.file,style:`--card-accent:${r.accent}`,'data-id':r.id,onclick:()=>markOpened(r)},[
-      el('div',{class:'card-top'},[el('span',{class:'num',text:String(idx)}),badge]),
+      el('div',{class:'card-top'},[el('span',{class:'num',text:String(idx)}),badges]),
       el('h3',{text:r.title}),
       el('p',{text:r.desc}),
       el('div',{class:'card-foot'},[el('span',{text:r.sub,dir:'ltr'}),el('span',{class:'open',text:'فتح القارئ ←'})])
